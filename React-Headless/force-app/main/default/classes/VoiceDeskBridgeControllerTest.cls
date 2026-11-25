@@ -47,6 +47,17 @@ private class VoiceDeskBridgeControllerTest {
     }
 
     @IsTest
+    static void saveLinesRejectsUnreadableCall() {
+        Id callId = Id.valueOf(VoiceCall.SObjectType.getDescribe().getKeyPrefix() + '000000000001');
+        try {
+            VoiceDeskBridgeController.saveLines(lineJson('e1', callId, 'Hello'));
+            System.assert(false, 'expected an error');
+        } catch (AuraHandledException e) {
+            System.assertEquals(0, [SELECT COUNT() FROM Voice_Transcript_Line__c]);
+        }
+    }
+
+    @IsTest
     static void heartbeatSetsLastSeen() {
         VoiceDeskBridgeController.heartbeat();
         System.assertNotEquals(null, Voice_Desk_Presence__c.getInstance(UserInfo.getUserId()).Last_Seen__c);

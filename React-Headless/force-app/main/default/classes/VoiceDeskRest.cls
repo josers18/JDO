@@ -5,6 +5,10 @@
  */
 @RestResource(urlMapping='/voice/*')
 global with sharing class VoiceDeskRest {
+    /** Tests can't create AgentWork, so they inject the work state() would otherwise look up. */
+    @TestVisible
+    private static AgentWork testWork;
+
     @HttpGet
     global static void state() {
         Long after = 0;
@@ -12,17 +16,8 @@ global with sharing class VoiceDeskRest {
         if (String.isNotBlank(raw) && raw.isNumeric()) after = Long.valueOf(raw);
 
         Id userId = UserInfo.getUserId();
-        AgentWork work = newestVoiceWork(
-            [SELECT Id, Status, WorkItemId FROM AgentWork WHERE UserId = :userId AND Status IN ('Assigned', 'Opened') ORDER BY CreatedDate DESC LIMIT 5]
-        );
-        Boolean ended = false;
-        if (work == null) {
-            Datetime since = System.now().addMinutes(-10);
-            work = newestVoiceWork(
-                [SELECT Id, Status, WorkItemId FROM AgentWork WHERE UserId = :userId AND Status = 'Closed' AND CreatedDate >= :since ORDER BY CreatedDate DESC LIMIT 5]
-            );
-            ended = work != null;
-        }
+        AgentWork work = testWork != null ? testWork : currentWork(userId);
+        Boolean ended = work != null && work.Status == 'Closed';
 
         List<Object> lines = new List<Object>();
         Object workOut = null;
@@ -56,6 +51,18 @@ global with sharing class VoiceDeskRest {
         );
         Database.SaveResult r = EventBus.publish(cmd);
         respond(r.isSuccess() ? 200 : 500, new Map<String, Object>{ 'success' => r.isSuccess(), 'workId' => cmd.Work_Id__c });
+    }
+
+    /** The user's live voice work, else the one that closed within the last 10 minutes. */
+    private static AgentWork currentWork(Id userId) {
+        AgentWork work = newestVoiceWork(
+            [SELECT Id, Status, WorkItemId FROM AgentWork WHERE UserId = :userId AND Status IN ('Assigned', 'Opened') ORDER BY CreatedDate DESC LIMIT 5]
+        );
+        if (work != null) return work;
+        Datetime since = System.now().addMinutes(-10);
+        return newestVoiceWork(
+            [SELECT Id, Status, WorkItemId FROM AgentWork WHERE UserId = :userId AND Status = 'Closed' AND CloseDateTime >= :since ORDER BY CloseDateTime DESC LIMIT 5]
+        );
     }
 
     private static AgentWork newestVoiceWork(List<AgentWork> works) {

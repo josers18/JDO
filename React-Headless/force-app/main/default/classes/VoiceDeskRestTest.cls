@@ -31,4 +31,58 @@ private class VoiceDeskRestTest {
         Test.stopTest();
         System.assertEquals(200, RestContext.response.statusCode);
     }
+
+    static Id makeCall() {
+        VoiceCall vc = new VoiceCall(
+            VendorType = 'ContactCenter',
+            CallType = 'Inbound',
+            FromPhoneNumber = '+15555550100',
+            ToPhoneNumber = '+15555550101',
+            CallStartDateTime = System.now()
+        );
+        insert vc;
+        return vc.Id;
+    }
+
+    // AgentWork fields are read-only for DML, but JSON deserialization can populate them.
+    static AgentWork fakeWork(String status, Id callId) {
+        return (AgentWork) JSON.deserialize(JSON.serialize(new Map<String, Object>{ 'Status' => status, 'WorkItemId' => callId }), AgentWork.class);
+    }
+
+    static void addLine(String eventId, Id callId, Long at) {
+        insert new Voice_Transcript_Line__c(Event_Id__c = eventId, Voice_Call__c = callId, Role__c = 'EndUser', Line_Text__c = 'line ' + at, Spoken_At__c = at);
+    }
+
+    @IsTest
+    static void stateReturnsLinesAfterCursor() {
+        Id callId = makeCall();
+        Id otherCallId = makeCall();
+        addLine('e3', callId, 3000);
+        addLine('e1', callId, 1000);
+        addLine('e2', callId, 2000);
+        addLine('x1', otherCallId, 2500);
+        VoiceDeskRest.testWork = fakeWork('Opened', callId);
+        RestContext.request = new RestRequest();
+        RestContext.request.params.put('after', '1500');
+        RestContext.response = new RestResponse();
+        VoiceDeskRest.state();
+        Map<String, Object> out = (Map<String, Object>) JSON.deserializeUntyped(RestContext.response.responseBody.toString());
+        List<Object> lines = (List<Object>) out.get('lines');
+        System.assertEquals(2, lines.size());
+        System.assertEquals(2000, ((Map<String, Object>) lines[0]).get('at'));
+        System.assertEquals(3000, ((Map<String, Object>) lines[1]).get('at'));
+        System.assertEquals(false, out.get('ended'));
+        System.assertEquals(String.valueOf(callId), (String) ((Map<String, Object>) out.get('work')).get('voiceCallId'));
+    }
+
+    @IsTest
+    static void stateEndedForClosedWork() {
+        Id callId = makeCall();
+        addLine('e1', callId, 1000);
+        VoiceDeskRest.testWork = fakeWork('Closed', callId);
+        Map<String, Object> out = callState();
+        System.assertEquals(true, out.get('ended'));
+        System.assertEquals('Closed', ((Map<String, Object>) out.get('work')).get('status'));
+        System.assertEquals(1, ((List<Object>) out.get('lines')).size());
+    }
 }
