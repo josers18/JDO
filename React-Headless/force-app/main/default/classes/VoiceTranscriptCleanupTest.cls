@@ -30,9 +30,10 @@ private class VoiceTranscriptCleanupTest {
     @IsTest
     static void scheduleDailyReturnsJobId() {
         Test.startTest();
-        String jobId = VoiceTranscriptCleanup.scheduleDaily();
+        String jobId = VoiceTranscriptCleanup.scheduleDaily('Voice transcript cleanup test ' + System.currentTimeMillis());
         Test.stopTest();
         System.assertNotEquals(null, jobId);
-        System.assertEquals(1, [SELECT COUNT() FROM CronTrigger WHERE Id = :jobId]);
+        CronTrigger ct = [SELECT CronExpression FROM CronTrigger WHERE Id = :jobId];
+        System.assertEquals('0 0 3 * * ?', ct.CronExpression);
     }
 }

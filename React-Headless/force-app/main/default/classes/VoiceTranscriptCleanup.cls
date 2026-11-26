@@ -2,7 +2,11 @@ public with sharing class VoiceTranscriptCleanup implements Schedulable, Databas
     public static final String JOB_NAME = 'Voice transcript cleanup';
 
     public static String scheduleDaily() {
-        return System.schedule(JOB_NAME, '0 0 3 * * ?', new VoiceTranscriptCleanup());
+        return scheduleDaily(JOB_NAME);
+    }
+
+    public static String scheduleDaily(String jobName) {
+        return System.schedule(jobName, '0 0 3 * * ?', new VoiceTranscriptCleanup());
     }
 
     public void execute(SchedulableContext sc) {
