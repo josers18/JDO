@@ -8,6 +8,10 @@ import { ScheduleDetailModal } from '@shared/components/home/ScheduleDetailModal
 import { useCrmAction } from '@shared/components/home/useCrmAction';
 import { WHITESPACE_LEAD_SOURCE } from '@shared/data/whitespace';
 import { accountId, bookNames, field, label, readBook, readHoldings, type BookNode } from './retailData';
+import Triage from './retailTriage';
+import { LiveAssist, LiveCallBanner } from './retailLiveAssist';
+import { LIVE_CALL } from './retailLiveAssistLogic';
+import { useVoiceDesk } from './voiceDesk';
 import { AccountLink, Choices, count, date, Facts, Header, initials, Paging, RecordLink, relationship, SourceNotice, useCrmList, useFilters, useSource, useWorkspace, type Draft } from './retailUi';
 
 const serviceSteps = [
@@ -41,21 +45,23 @@ export default function Workbench({ ownerId }: { ownerId: string }) {
   const view = choice('view', views.map(([value]) => value), 'desk');
   const [title, description] = headings[view];
   const planned = view === 'meetings' && choice('agenda', ['recorded', 'planned'], 'recorded') === 'planned';
+  const lens = choice('lens', ['service', 'commitments', 'triage'], 'service');
   const [generation, setGeneration] = useState(0);
   const onSaved = () => setGeneration(value => value + 1);
   const utilities = <div className="ps-work-utilities"><Choices className="chips" items={views} selected={view}
-    update={value => update({ view: value, record: null, cursor: null, step: null, priority: null, agenda: null, date: null, account: null })} />
+    update={value => update({ view: value, record: null, cursor: null, step: null, priority: null, agenda: null, date: null, account: null, call: null })} />
     <div className="retail-work-actions" role="group" aria-label="Create work"><button className="secondary" onClick={() => open({ kind: 'task', name: 'New commitment', subject: '', onSaved })}>Create task</button>
       <button className="secondary" onClick={() => open({ kind: 'meeting', name: 'New meeting', subject: 'Meeting', onSaved })}>Schedule</button>
       <button className="secondary" onClick={() => open({ kind: 'email', name: 'Customer' })}>Email</button></div></div>;
   return <>
     {view !== 'meetings' && <Header title={title} description={description} />}
     {!planned && utilities}
-    {view === 'desk' ? <Desk ownerId={ownerId} key={generation} /> : view === 'drafts' ? <DraftShelf ownerId={ownerId} /> : <Collection key={`${view}:${generation}`} ownerId={ownerId} view={view} utilities={utilities} />}
+    {view === 'desk' ? (lens === 'triage' ? <Triage ownerId={ownerId} key={generation} /> : <Desk ownerId={ownerId} key={generation} />) : view === 'drafts' ? <DraftShelf ownerId={ownerId} /> : <Collection key={`${view}:${generation}`} ownerId={ownerId} view={view} utilities={utilities} />}
   </>;
 }
 function Desk({ ownerId }: { ownerId: string }) {
   const { params, update, choice } = useFilters();
+  const voice = useVoiceDesk();
   const mode = choice('lens', ['service', 'commitments'], 'service');
   const root = mode === 'service' ? 'Case' : 'Task';
   const record = params.get('record');
@@ -70,11 +76,15 @@ function Desk({ ownerId }: { ownerId: string }) {
   const rows = source.data?.rows ?? [];
   const selected = record ? rows.find(row => row.Id === selectedId) ?? exact.data?.rows[0] :
     rows.find(row => label(row, 'Priority') === 'Critical') ?? rows[0];
+  const end = () => update({ call: null });
+  if (voice.mode === 'live' || voice.mode === 'ended') return <LiveAssist ownerId={ownerId} end={end} real={voice} />;
+  if (params.get('call') === LIVE_CALL.accountId) return <LiveAssist ownerId={ownerId} end={end} />;
   return <section className="ps-retail-desk" data-persona-scene="retail-work">
     <aside>
+      <LiveCallBanner ownerId={ownerId} mode={voice.mode} answerVoice={voice.answer} answer={() => update({ call: LIVE_CALL.accountId, record: null, step: null })} />
       <div className="ps-section-title"><div><h2>Your working queue</h2>
         {source.data && <p>{source.data.totalCount.toLocaleString()} {mode === 'service' ? 'open service cases' : 'open commitments'}</p>}</div></div>
-      <Choices className="ps-switches" items={[[ 'service','Service' ], ['commitments','Commitments']]} selected={mode} update={value => { setCursors([]); update({ lens: value, record: null, step: null, cursor: null }); }} label="Retail work queue" />
+      <Choices className="ps-switches" items={[[ 'service','Service' ], ['commitments','Commitments'], ['triage','Triage']]} selected={mode} update={value => { setCursors([]); update({ lens: value, record: null, step: null, cursor: null }); }} label="Retail work queue" />
       <SourceNotice source={source} empty={!rows.length} />
       <div className="ps-work-queue" aria-label={mode === 'service' ? 'CRM service cases' : 'Open commitments'}>{rows.map(row => <button key={row.Id} aria-pressed={selected?.Id === row.Id} onClick={() => update({ record: `${root}:${row.Id}`, step: null })}>
         <span className={`ps-queue-dot ${priorityClass(label(row, 'Priority'))}`} /><strong>{label(row, 'Subject')}</strong>
