@@ -86,4 +86,13 @@ private class VoiceDeskRestTest {
         System.assertEquals('Closed', ((Map<String, Object>) out.get('work')).get('status'));
         System.assertEquals(1, ((List<Object>) out.get('lines')).size());
     }
+
+    @IsTest
+    static void openedWorkIsStaleOnlyLongAfterCallEnds() {
+        AgentWork opened = fakeWork('Opened', null);
+        System.assertEquals(true, VoiceDeskRest.isStale(opened, System.now().addMinutes(-11)));
+        System.assertEquals(false, VoiceDeskRest.isStale(opened, System.now().addMinutes(-2)));
+        System.assertEquals(false, VoiceDeskRest.isStale(opened, null));
+        System.assertEquals(false, VoiceDeskRest.isStale(fakeWork('Assigned', null), System.now().addMinutes(-11)));
+    }
 }

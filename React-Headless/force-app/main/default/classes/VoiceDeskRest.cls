@@ -53,16 +53,29 @@ global with sharing class VoiceDeskRest {
         respond(r.isSuccess() ? 200 : 500, new Map<String, Object>{ 'success' => r.isSuccess(), 'workId' => cmd.Work_Id__c });
     }
 
-    /** The user's live voice work, else the one that closed within the last 10 minutes. */
+    /** The user's live voice work, else the one that closed within the last 10 minutes. Opened work left behind by a call that ended earlier is skipped. */
     private static AgentWork currentWork(Id userId) {
-        AgentWork work = newestVoiceWork(
-            [SELECT Id, Status, WorkItemId FROM AgentWork WHERE UserId = :userId AND Status IN ('Assigned', 'Opened') ORDER BY CreatedDate DESC LIMIT 5]
-        );
+        List<AgentWork> open = [SELECT Id, Status, WorkItemId FROM AgentWork WHERE UserId = :userId AND Status IN ('Assigned', 'Opened') ORDER BY CreatedDate DESC LIMIT 5];
+        Set<Id> callIds = new Set<Id>();
+        for (AgentWork w : open) if (w.WorkItemId != null) callIds.add(w.WorkItemId);
+        Map<Id, VoiceCall> calls = new Map<Id, VoiceCall>([SELECT Id, CallEndDateTime FROM VoiceCall WHERE Id IN :callIds]);
+        List<AgentWork> fresh = new List<AgentWork>();
+        for (AgentWork w : open) {
+            VoiceCall vc = calls.get(w.WorkItemId);
+            if (!isStale(w, vc == null ? null : vc.CallEndDateTime)) fresh.add(w);
+        }
+        AgentWork work = newestVoiceWork(fresh);
         if (work != null) return work;
         Datetime since = System.now().addMinutes(-10);
         return newestVoiceWork(
             [SELECT Id, Status, WorkItemId FROM AgentWork WHERE UserId = :userId AND Status = 'Closed' AND CloseDateTime >= :since ORDER BY CloseDateTime DESC LIMIT 5]
         );
+    }
+
+    /** An Opened work whose call ended over 10 minutes ago was never wrapped up in the console; treat it like old Closed work. */
+    @TestVisible
+    private static Boolean isStale(AgentWork work, Datetime callEnd) {
+        return work.Status == 'Opened' && callEnd != null && callEnd < System.now().addMinutes(-10);
     }
 
     private static AgentWork newestVoiceWork(List<AgentWork> works) {
