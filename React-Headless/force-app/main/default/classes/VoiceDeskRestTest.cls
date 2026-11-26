@@ -38,7 +38,8 @@ private class VoiceDeskRestTest {
             CallType = 'Inbound',
             FromPhoneNumber = '+15555550100',
             ToPhoneNumber = '+15555550101',
-            CallStartDateTime = System.now()
+            CallStartDateTime = System.now(),
+            CallEndDateTime = System.now().addMinutes(1)
         );
         insert vc;
         return vc.Id;
