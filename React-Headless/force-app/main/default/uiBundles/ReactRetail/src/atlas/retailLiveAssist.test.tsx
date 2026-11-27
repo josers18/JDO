@@ -72,6 +72,23 @@ it('offerAnswerCallsVoiceAnswer', async () => {
   await waitFor(() => expect(voice.current.answer).toHaveBeenCalledTimes(1));
 });
 
+it('answerShowsConnectingNotScripted', async () => {
+  setVoice('offer');
+  const { container } = renderDesk();
+  fireEvent.click(await screen.findByRole('button', { name: 'Answer call' }));
+  expect(await screen.findByText('Connecting…')).toBeTruthy();
+  expect(container.querySelector('[data-line="q1"]')).toBeNull();
+  expect(screen.queryByText('Recording-safe simulation')).toBeNull();
+});
+
+it('endCallClosesRealPanel', async () => {
+  setVoice('ended', [line('1', 'Caller', 'Bye', 1)]);
+  renderDesk();
+  fireEvent.click(await screen.findByRole('button', { name: 'End call' }));
+  expect(await screen.findByText(/Incoming call · Joshua U James/)).toBeTruthy();
+  expect(screen.queryByText('Bye')).toBeNull();
+});
+
 it('realLinesRender', async () => {
   setVoice('live', [line('1', 'Caller', 'Why did my payment change?', 1), line('2', 'Agent', 'Let me check.', 2), line('3', 'Caller', 'Will it happen again?', 3)]);
   const { container } = renderDesk();

@@ -76,9 +76,17 @@ function Desk({ ownerId }: { ownerId: string }) {
   const rows = source.data?.rows ?? [];
   const selected = record ? rows.find(row => row.Id === selectedId) ?? exact.data?.rows[0] :
     rows.find(row => label(row, 'Priority') === 'Critical') ?? rows[0];
-  const end = () => update({ call: null });
-  if (voice.mode === 'live' || voice.mode === 'ended') return <LiveAssist ownerId={ownerId} end={end} real={voice} />;
-  if (params.get('call') === LIVE_CALL.accountId) return <LiveAssist ownerId={ownerId} end={end} />;
+  // End call hides a real call's panel until the next call arrives.
+  const [ended, setEnded] = useState(false);
+  const [seenMode, setSeenMode] = useState(voice.mode);
+  if (seenMode !== voice.mode) {
+    setSeenMode(voice.mode);
+    if (voice.mode !== 'live' && voice.mode !== 'ended') setEnded(false);
+  }
+  const end = () => { setEnded(true); update({ call: null }); };
+  if ((voice.mode === 'live' || voice.mode === 'ended') && !ended) return <LiveAssist key="real" ownerId={ownerId} end={end} real={voice} />;
+  if (voice.mode === 'offer' && params.get('call') === LIVE_CALL.accountId) return <ConnectingCall end={end} />;
+  if (params.get('call') === LIVE_CALL.accountId) return <LiveAssist key="scripted" ownerId={ownerId} end={end} />;
   return <section className="ps-retail-desk" data-persona-scene="retail-work">
     <aside>
       <LiveCallBanner ownerId={ownerId} mode={voice.mode} answerVoice={voice.answer} answer={() => update({ call: LIVE_CALL.accountId, record: null, step: null })} />
@@ -100,6 +108,17 @@ function Desk({ ownerId }: { ownerId: string }) {
         <SourceNotice source={exact} />
         <p>{record && !exact.loading ? 'This source record is unavailable in the selected book.' : 'Choose a source record to understand the request and prepare the next step.'}</p>
       </div>}
+  </section>;
+}
+
+// Shown after Answer on a real offer, until the console reports the work as Opened.
+function ConnectingCall({ end }: { end: () => void }) {
+  return <section className="cx-live" data-state="connecting" aria-label="Live conversation assistant">
+    <header className="cx-live-head">
+      <div><h2>Live call · Joshua U James</h2><small>Live call</small></div>
+      <div><button type="button" className="text-button" onClick={end}>End call</button></div>
+    </header>
+    <p role="status">Connecting…</p>
   </section>;
 }
 
