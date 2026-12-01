@@ -153,10 +153,12 @@ function TriageWork({ item, ownerId, now, refreshInbox }: { item: InboxItem; own
   const held = useHeld(settled && !outside && !failed);
   const state = !reading ? 'idle' : outside || failed ? 'error' : held ? 'ready' : 'reading';
   const source = model.data?.source ?? 'rules';
+  const firstName = item.clientName.trim().split(/\s+/)[0];
+  const whose = firstName ? `${firstName}'s` : "the client's";
   const steps = [
     ['Reading the email', model.loading || source === 'model' ? 'Email from client · Agentforce model' : 'Email from client · triage rules, model unavailable', model.loading],
-    ['Checking his Salesforce history', 'Salesforce · tasks and cases', historyRead.loading || client.loading],
-    ['Matching his Data 360 card activity', 'Data 360 · card transactions', txns.loading || onFile.loading],
+    [`Checking ${whose} Salesforce history`, 'Salesforce · tasks and cases', historyRead.loading || client.loading],
+    [`Matching ${whose} Data 360 card activity`, 'Data 360 · card transactions', txns.loading || onFile.loading],
   ] as const;
   const triage = state === 'ready' ? deriveTriage({
     intent: model.data?.intent ?? classifyIntent(`${item.subject}\n${item.body}`), summary: model.data?.summary ?? '',
