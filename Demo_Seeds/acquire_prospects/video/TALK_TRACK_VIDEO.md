@@ -18,12 +18,12 @@ The recorder (`record.mjs`) logs in and opens Atlas Today as Allen Carter before
 - do: leads
 - do: point 4 row -- A referral, already routed to Allen
 
-**Say:** He opens Treasury and origination, then his leads and owner introductions. These are inbound prospects, already routed to him. At the top is Elizabeth Smith, at Northgate Point Group, a company the bank doesn't bank yet.
+**Say:** He opens Treasury and origination, then his leads and owner introductions. These are inbound prospects, already assigned to him. At the top is Elizabeth Smith, at Northgate Point Group, a company the bank doesn't bank yet.
 
 ## S03 · Three signals
 - do: spot 8 chips -- Why now | Three signals on one lead | Champion joined from Sandoval-Jordan Industries ; Intent ninety-four for equipment finance ; Raised a forty-eight million Series B
 
-**Say:** The lead doesn't just say who. It says why now. Three signals from Data 360. A champion moved companies. Northgate is researching equipment finance, with an intent score of ninety-four. And it just raised forty-eight million dollars.
+**Say:** The lead doesn't just say who. It says why now. Three signals from Dayta 360. A champion moved companies. Northgate is researching equipment finance, with an intent score of ninety-four. And it just raised forty-eight million dollars.
 
 ## S04 · The champion
 - do: point 5 leads:Champion joined from Sandoval-Jordan Industries -- She knows the bank already
@@ -39,7 +39,7 @@ The recorder (`record.mjs`) logs in and opens Atlas Today as Allen Carter before
 ## S05b · The company
 - do: company
 
-**Say:** Then he opens Northgate's company page. The bank doesn't bank them yet. So there are no accounts, and no open deals. But Data 360 is already bringing the CRM record and every outside signal together, in one view. Allen doesn't have to go looking.
+**Say:** Then he opens Northgate's company page. The bank doesn't bank them yet. So there are no accounts, and no open deals. But Dayta 360 is already bringing the CRM record and every outside signal together, in one view. Allen doesn't have to go looking.
 
 ## S05c · Who to call
 - do: point 5 priorities -- Who to call, and why now
@@ -84,4 +84,4 @@ The recorder (`record.mjs`) logs in and opens Atlas Today as Allen Carter before
 ## S10 · Close
 - do: card Data 360 finds the prospect · Agentforce prepares the call · Built with React on Salesforce Multi-Framework *That's the power of Data 360.*
 
-**Say:** Data 360 brought the signals together: the champion move, the intent, and the funding. Agentforce turned them into a conversation. And because this cockpit is built with React on Salesforce Multi-Framework, the bank can shape the banker's experience with the latest front-end tools, on the same trusted platform. That's the power of Data 360.
+**Say:** Dayta 360 brought the signals together: the champion move, the intent, and the funding. Agentforce turned them into a conversation. And because this cockpit is built with React on Salesforce Multi-Framework, the bank can shape the banker's experience with the latest front-end tools, on the same trusted platform. That's the power of Dayta 360.

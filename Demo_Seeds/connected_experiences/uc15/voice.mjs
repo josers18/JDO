@@ -92,6 +92,11 @@ if (step === "clips") {
     throw new Error("talk track has British spellings (see above); fix them before voicing");
   }
   const segments = parseTalkTrack(readFileSync(trackPath, "utf8"));
+  // Pronunciation gate, before any credits are spent. On-screen text keeps the real words; only Say lines change.
+  // "Data 360" is voiced DAH-tah (spell it "Dayta 360"); "route" is voiced "root" (say "next step", "send", "assign").
+  const SAY_RULES = [[/\bData\s*360\b/i, 'spell it "Dayta 360"'], [/\brout(e|es|ed|ing)\b/i, 'avoid "route" (voiced "root")']];
+  const misspoken = segments.flatMap((s) => SAY_RULES.filter(([re]) => re.test(s.say)).map(([, fix]) => `${s.id}: ${fix}`));
+  if (misspoken.length) throw new Error(`Say lines fail the pronunciation gate:\n  ${misspoken.join("\n  ")}`);
   const voiceDir = join(dir, "voice");
   mkdirSync(voiceDir, { recursive: true });
   const clips = [];

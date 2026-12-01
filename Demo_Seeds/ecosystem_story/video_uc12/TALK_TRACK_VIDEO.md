@@ -26,7 +26,7 @@ Draft v3. Opens on Today (the banker's home page), navigates to Growth. Counts a
 - do: spot 10 list -- Ranked list | Responders, ranked for me | Most campaigns answered ; Best predicted offer fit
 - do: point 4 top -- Top of my list
 
-**Say:** So what's a campaign responder? It's a customer who got one of our marketing campaigns — an email, an offer in the app — and actually responded. They clicked, they asked for more, they raised their hand! Data 360 brings those responses together with everything else we know about them. And look at this: three thousand, seven hundred and sixty-eight customers in my book answered at least one of our three live campaigns. No spreadsheet, no export — they're already ranked for me.
+**Say:** So what's a campaign responder? It's a customer who got one of our marketing campaigns — an email, an offer in the app — and actually responded. They clicked, they asked for more, they raised their hand! Dayta 360 brings those responses together with everything else we know about them. And look at this: three thousand, seven hundred and sixty-eight customers in my book answered at least one of our three live campaigns. No spreadsheet, no export — they're already ranked for me.
 
 ## S05 · Answered more than one
 - do: point 4 page:answered more than one -- Answered several
@@ -61,7 +61,7 @@ Draft v3. Opens on Today (the banker's home page), navigates to Growth. Counts a
 - do: point 5 facts -- Predicted offer fit, from Data 360
 - do: point 4 detail:Premier Checking offer fit -- Checking Plus · 36.3%
 
-**Say:** It comes from Data 360. Data 360 brings together her campaign responses, her life stage, and a predictive score for every offer we make. For Autumn, that model says there's a thirty-six percent chance she'll open Checking Plus, and thirteen percent for a HELOC.
+**Say:** It comes from Dayta 360. Dayta 360 brings together her campaign responses, her life stage, and a predictive score for every offer we make. For Autumn, that model says there's a thirty-six percent chance she'll open Checking Plus, and thirteen percent for a HELOC.
 
 ## S11 · One way to score
 - do: spot 9 formula -- An example score | Responses, plus predicted offer fit | Answered campaigns count the most ; Offer fit from Data 360 adds the rest
@@ -91,4 +91,4 @@ Draft v3. Opens on Today (the banker's home page), navigates to Growth. Counts a
 ## S15 · Close
 - do: card Campaign response. Full context. Action. One screen. | That's the power of Data 360.
 
-**Say:** That's the whole loop. A customer answers a campaign, Data 360 scores it, it lands in my book ranked — and I follow up before the next campaign even goes out. All in one screen!
+**Say:** That's the whole loop. A customer answers a campaign, Dayta 360 scores it, it lands in my book ranked — and I follow up before the next campaign even goes out. All in one screen!
