@@ -1,0 +1,4 @@
+Joshua 001am00002AYQkoAAH PersonMobilePhone before: +1-636-670-0040x952 (2026-11-29)
+2026-11-30T19:52:55Z Account 001am00002AYQkoAAH PersonOtherPhone '(302) 307-2809' -> '+17862829755' (real-call test; restore after)
+2026-12-01T03:01:03Z Deleted 5 test Cases from Fin test calls on Joshua 001am00002AYQkoAAH (Recycle Bin, undeletable 15 days): 00013398 500am00000z7Nw1AAE, 00013399 500am00000z7ODlAAM, 00013400 500am00000z7P9qAAE, 00013401 500am00000z7FnFAAU, 00013402 500am00000z7NUcAAM
+2026-12-01T03:37:01Z Deployed ApexClass LiveCallLookup (new TXNS = Financial_Transactions_BT_Snow__dll subquery), LiveCallPaymentLookup, LiveCallFeeLookup, LiveCallAccessLookup: read Snowflake DLO instead of ssot__FinancialAccountTransaction__dlm (Databricks union stalls ~3 min). Tests LiveCallLookupTest+LiveCallAssistRestTest pass. Revert: redeploy prior versions using FROM ssot__FinancialAccountTransaction__dlm

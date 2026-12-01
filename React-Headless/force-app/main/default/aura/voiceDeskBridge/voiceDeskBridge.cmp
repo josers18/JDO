@@ -1,0 +1,23 @@
+<aura:component implements="flexipage:availableForAllPageTypes,lightning:utilityItem" access="global" controller="VoiceDeskBridgeController">
+    <aura:attribute name="transcriptStatus" type="String" default="TRANSCRIPT: starting"/>
+    <aura:attribute name="commandStatus" type="String" default="Commands: starting"/>
+    <aura:attribute name="lastCommand" type="String" default="Last command: none"/>
+    <aura:attribute name="lastLine" type="String" default="Last line: none"/>
+    <aura:attribute name="lastError" type="String" default="Last error: none"/>
+    <lightning:omniToolkitAPI aura:id="omniToolkit"/>
+    <lightning:empApi aura:id="empApi"/>
+    <force:serviceCloudVoiceToolkitApi aura:id="voiceToolkitApi"/>
+    <aura:handler name="init" value="{!this}" action="{!c.init}"/>
+    <aura:handler name="destroy" value="{!this}" action="{!c.destroy}"/>
+    <aura:handler event="lightning:omniChannelWorkAssigned" action="{!c.onWorkAssigned}"/>
+    <div class="slds-p-around_small">
+        <p class="slds-text-title_caps">Voice Desk</p>
+        <ul class="slds-m-top_x-small">
+            <li class="slds-text-body_small">{!v.transcriptStatus}</li>
+            <li class="slds-text-body_small">{!v.commandStatus}</li>
+            <li class="slds-text-body_small">{!v.lastCommand}</li>
+            <li class="slds-text-body_small">{!v.lastLine}</li>
+            <li class="slds-text-body_small">{!v.lastError}</li>
+        </ul>
+    </div>
+</aura:component>

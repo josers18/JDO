@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>One Live Call Assistant routing result: the topic Agentforce chose for a caller line and the evidence its Data 360 lookup action returned. Read and deleted by LiveCallAssistRest.</description>
+    <externalSharingModel>Private</externalSharingModel>
+    <label>Live Call Insight</label>
+    <nameField>
+        <displayFormat>LCI-{00000000}</displayFormat>
+        <label>Insight</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Live Call Insights</pluralLabel>
+    <sharingModel>Private</sharingModel>
+    <enableReports>false</enableReports>
+    <enableSearch>false</enableSearch>
+</CustomObject>
