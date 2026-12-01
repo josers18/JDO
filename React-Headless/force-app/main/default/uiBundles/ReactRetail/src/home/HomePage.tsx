@@ -373,6 +373,8 @@ function HomeContent({ mode }: { mode: HomeMode }) {
     [data, dismissed],
   );
   const recsReveal = useReveal(visibleRecs, 3);
+  // R6 web-engagement card: show stale rows on demand. Declared before the loading return (rules of hooks).
+  const [showStaleWeb, setShowStaleWeb] = useState(false);
 
   if (loading || !data) {
     return <div className="animate-pulse p-8 text-muted">Loading your book…</div>;
@@ -530,7 +532,7 @@ function HomeContent({ mode }: { mode: HomeMode }) {
         { label: 'Channel', value: a.icon[0].toUpperCase() + a.icon.slice(1) },
       ],
       actions: (a.clientId || a.clientName)
-        ? [{ label: 'Open client 360 →', variant: 'accent', onClick: () => { setDetailView(null); setExplorer(null); a.clientId ? openFull(a.clientId) : open('quickview', a.clientName); } }]
+        ? [{ label: 'Open client 360 →', variant: 'accent', onClick: () => { setDetailView(null); setExplorer(null); if (a.clientId) openFull(a.clientId); else open('quickview', a.clientName); } }]
         : [],
     });
   };
@@ -1423,7 +1425,6 @@ function HomeContent({ mode }: { mode: HomeMode }) {
 
   // R6 — recognized clients on product pages, the book's latest week of activity (Growth tab).
   const web = data.webEngagement;
-  const [showStaleWeb, setShowStaleWeb] = useState(false);
   const webStale = !!web && isWebEngagementStale(web);
   const webDay = (ts: string) => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const webEngagementCard = web && web.rows.length > 0 && (

@@ -547,7 +547,7 @@ export function HomeContent({ review }: { review?: BookReviewTab }) {
         { label: 'Channel', value: a.icon[0].toUpperCase() + a.icon.slice(1) },
       ],
       actions: (a.clientId || a.clientName)
-        ? [{ label: 'Open client 360 →', variant: 'accent', onClick: () => { setDetailView(null); setExplorer(null); a.clientId ? openFull(a.clientId) : open('quickview', a.clientName); } }]
+        ? [{ label: 'Open client 360 →', variant: 'accent', onClick: () => { setDetailView(null); setExplorer(null); if (a.clientId) openFull(a.clientId); else open('quickview', a.clientName); } }]
         : [],
     });
   };
