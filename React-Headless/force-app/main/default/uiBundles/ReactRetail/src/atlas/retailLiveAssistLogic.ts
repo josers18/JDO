@@ -4,12 +4,21 @@
  */
 export const LIVE_CALL = {
   accountId: '001am00002AYQkoAAH', caseNumber: '00009189',
+  // The recording's call, both sides, in order. Sarah's reply is her own words, built from the suggested answer.
   lines: [
-    { key: 'q1', text: "Hi, my mortgage payment came out higher this month, and I didn't get any notice. Why did it change?" },
-    { key: 'q2', text: "Money's tight right now. I already got hit with an overdraft fee. Is this going to happen again?" },
+    { key: 'a1', role: 'agent', text: 'Thanks for calling, this is Sarah. How can I help?' },
+    { key: 'q1', role: 'caller', text: "Hi, my mortgage payment came out higher this month, and I didn't get any notice. Why did it change?" },
+    { key: 'a2', role: 'agent', text: 'Let me pull that up for you.' },
+    { key: 'q2', role: 'caller', text: "Well, money is tight right now. I already got hit with an overdraft fee. Is this going to happen again?" },
+    { key: 'a3', role: 'agent', text: "I can see it, Joshua. Your payment went up $16.49 on November 21. The reason isn't in what I can see, so I'm asking our servicing team to review it. I'm adding it to your overdraft case, and I'll call you Monday with what we find." },
+    { key: 'q3', role: 'caller', text: 'Okay. Thanks, Sarah.' },
   ],
 } as const;
 export type LineKey = typeof LIVE_CALL.lines[number]['key'];
+/** Who is on the line: from the call's From number on a real call, the recording's client otherwise. */
+export type Caller = { accountId: string; name: string; caseId: string | null; caseNumber: string | null };
+export const SCRIPTED_CALLER: Caller = { accountId: LIVE_CALL.accountId, name: 'Joshua U James', caseId: null, caseNumber: LIVE_CALL.caseNumber };
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'there';
 export const STREAM = { leadMs: 600, wordMs: 85, thinkMs: 900 };
 
 export type Txn = { dt: string; day: string; fa: string; typ: 'Debit' | 'Credit'; descr: string; category: string; amount: number };
@@ -127,15 +136,15 @@ export function buildFacts({ change, transfers, cushion, caseRow, profile, names
   }
   if (caseRow) facts.push({ id: 'case', title: `Case ${caseRow.number} · ${caseRow.subject}`,
     value: `${caseRow.priority} · ${caseRow.status} · open since ${shortDay(caseRow.created)}`, source: 'Salesforce Case', date: longDay(caseRow.created) });
-  if (profile) facts.push({ id: 'profile', title: 'Claritas profile', value: `Financial stress ${profile.stress} · ${profile.lifeStage}`,
-    source: 'Data 360 · Claritas', date: longDay(profile.month) });
+  if (profile) facts.push({ id: 'profile', title: 'Demographic profile', value: `Financial stress ${profile.stress} · ${profile.lifeStage}`,
+    source: 'Data 360', date: longDay(profile.month) });
   return facts;
 }
 
-export function composeReply(change: Change): string {
+export function composeReply(change: Change, name = 'Joshua'): string {
   const months = nameList(change.previousDays.map(monthName));
   const move = change.delta >= 0 ? 'up' : 'down';
-  return `I can see it, Joshua. Your mortgage payment posted at ${fmt(change.latest.amount)} on ${monthName(change.latest.day)} ${Number(change.latest.day.slice(8, 10))}. `
+  return `I can see it, ${name}. Your mortgage payment posted at ${fmt(change.latest.amount)} on ${monthName(change.latest.day)} ${Number(change.latest.day.slice(8, 10))}. `
     + `It was ${fmt(change.previousAmount)} in ${months}, so it went ${move} ${fmt(Math.abs(change.delta))}. `
     + "The reason isn't in what I can see, so I'm asking our servicing team to review it. "
     + "I'm also adding this to your open overdraft case so both get looked at together, and I'll call you Monday with what we find.";
@@ -156,14 +165,36 @@ export function nextMonday(isoDate: string): string {
   return dt.toISOString().slice(0, 10);
 }
 
-export function wordsShown(text: string, elapsedMs: number): number {
-  if (elapsedMs < STREAM.leadMs) return 0;
-  const words = text.split(/\s+/).filter(Boolean).length;
-  return Math.min(words, Math.floor((elapsedMs - STREAM.leadMs) / STREAM.wordMs) + 1);
+/**
+ * Words of a streaming line on screen. A recording passes the line's audio length, so the words keep pace with the voice.
+ * With audio, each word shows once it has been said, the way live transcription lags the voice. Without per-word times,
+ * the clip's speech time is shared by word length, and a comma or sentence end adds the pause the speaker takes there.
+ */
+export function lineTiming(text: string, audioMs?: number, wordAt?: number[]): { leadMs: number; wordMs: number; at?: number[] } {
+  const words = text.split(/\s+/).filter(Boolean);
+  // A recording can pass when each word is actually said (from the clip's transcription); that wins.
+  if (wordAt && wordAt.length === words.length) return { leadMs: wordAt[0] ?? 0, wordMs: 0, at: wordAt };
+  if (!audioMs || audioMs <= 0) return { leadMs: STREAM.leadMs, wordMs: STREAM.wordMs };
+  const leadMs = 100;
+  const tailMs = Math.min(700, audioMs * 0.25);
+  const speak = words.map(w => 2 + w.replace(/[^\p{L}\p{N}]/gu, '').length);
+  const pause = words.map((w): number => (/[.?!]$/.test(w) ? 9 : /[,;:]$/.test(w) ? 5 : 0));
+  const units = speak.reduce((a, b) => a + b, 0) + pause.slice(0, -1).reduce((a, b) => a + b, 0);
+  const unitMs = Math.max(1, audioMs - leadMs - tailMs) / Math.max(1, units);
+  let t = leadMs;
+  const at = words.map((_, i) => { t += speak[i] * unitMs; const shown = t; t += pause[i] * unitMs; return Math.round(shown); });
+  return { leadMs, wordMs: unitMs, at };
 }
 
-export function buildWrapUp({ change, cushion, caseId, accountId, ownerId, today, names }: {
-  change: Change; cushion: Cushion | null; caseId: string; accountId: string; ownerId: string; today: string; names: Record<string, string>;
+export function wordsShown(text: string, elapsedMs: number, timing: { leadMs: number; wordMs: number; at?: number[] } = { leadMs: STREAM.leadMs, wordMs: STREAM.wordMs }): number {
+  if (timing.at) return timing.at.filter(ms => ms <= elapsedMs).length;
+  if (elapsedMs < timing.leadMs) return 0;
+  const words = text.split(/\s+/).filter(Boolean).length;
+  return Math.min(words, Math.floor((elapsedMs - timing.leadMs) / timing.wordMs) + 1);
+}
+
+export function buildWrapUp({ change, cushion, caseId, caseNumber, accountId, ownerId, today, names, name = 'Joshua' }: {
+  change: Change; cushion: Cushion | null; caseId: string; caseNumber: string; accountId: string; ownerId: string; today: string; names: Record<string, string>; name?: string;
 }) {
   const days = nameList(change.previousDays.map(shortDay));
   const paychecks = cushion ? ` Last paychecks: ${cushion.checks.map(c => `${fmt(c.amount)} (${shortDay(c.day)})`).join(' and ')}.` : '';
@@ -178,7 +209,7 @@ export function buildWrapUp({ change, cushion, caseId, accountId, ownerId, today
     comment: { recordId: caseId, description },
     task: {
       subject: 'Follow-up call: mortgage payment change',
-      description: `Call Joshua with the servicing review result for the ${shortDay(change.latest.day)} payment change (${fmt(change.previousAmount)} to ${fmt(change.latest.amount)}). Linked to Case ${LIVE_CALL.caseNumber}.`,
+      description: `Call ${name} with the servicing review result for the ${shortDay(change.latest.day)} payment change (${fmt(change.previousAmount)} to ${fmt(change.latest.amount)}). Linked to Case ${caseNumber}.`,
       whatId: accountId, ownerId, dueDate: nextMonday(today), type: 'Call' as const, status: 'Not Started' as const,
     },
   };

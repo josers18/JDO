@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { deriveDeskMode, mergeLines, parseVoiceState, type VoiceState } from './voiceDesk';
+import { deriveDeskMode, groupThoughts, mergeLines, parseVoiceState, THOUGHT_GAP_MS, type VoiceState } from './voiceDesk';
 
 const base = (over: Partial<VoiceState> = {}): VoiceState => ({
-  work: { id: 'w1', status: 'Assigned', voiceCallId: 'v1' }, ended: false, consoleAlive: true, lines: [], ...over,
+  work: { id: 'w1', status: 'Assigned', voiceCallId: 'v1' }, ended: false, consoleAlive: true, lines: [], caller: null, ...over,
 });
 const raw = (lines: unknown[]) => ({ work: null, ended: false, consoleAlive: true, lines });
 
@@ -46,4 +46,19 @@ describe('deriveDeskMode', () => {
   it('offer', () => expect(deriveDeskMode(base())).toBe('offer'));
   it('live', () => expect(deriveDeskMode(base({ work: { id: 'w1', status: 'Opened', voiceCallId: 'v1' } }))).toBe('live'));
   it('ended', () => expect(deriveDeskMode(base({ ended: true }))).toBe('ended'));
+});
+
+describe('groupThoughts', () => {
+  const v = (id: string, at: number, text: string, role: 'Agent' | 'Caller' = 'Caller') => ({ id, role, text, at });
+  it('merges pieces of one sentence and closes a thought on a gap or another speaker', () => {
+    const lines = [v('a', 0, 'Hi.'), v('b', 2000, 'Mortgage payment came out higher.'), v('c', 3700, 'Why did it change?'),
+      v('d', 19500, 'Money is tight.'), v('e', 21600, 'Is this going to happen again?'), v('f', 22000, 'Let me check.', 'Agent')];
+    const out = groupThoughts(lines, 22100);
+    expect(out.map(t => [t.key, t.text, t.done])).toEqual([
+      ['a', 'Hi. Mortgage payment came out higher. Why did it change?', true],
+      ['d', 'Money is tight. Is this going to happen again?', true],
+      ['f', 'Let me check.', false],
+    ]);
+    expect(groupThoughts(lines, 22000 + THOUGHT_GAP_MS).slice(-1)[0]?.done).toBe(true);
+  });
 });

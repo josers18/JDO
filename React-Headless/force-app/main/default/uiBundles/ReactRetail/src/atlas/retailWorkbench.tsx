@@ -10,7 +10,7 @@ import { WHITESPACE_LEAD_SOURCE } from '@shared/data/whitespace';
 import { accountId, bookNames, field, label, readBook, readHoldings, type BookNode } from './retailData';
 import Triage from './retailTriage';
 import { LiveAssist, LiveCallBanner } from './retailLiveAssist';
-import { LIVE_CALL } from './retailLiveAssistLogic';
+import { SCRIPTED_CALLER } from './retailLiveAssistLogic';
 import { useVoiceDesk } from './voiceDesk';
 import { AccountLink, Choices, count, date, Facts, Header, initials, Paging, RecordLink, relationship, SourceNotice, useCrmList, useFilters, useSource, useWorkspace, type Draft } from './retailUi';
 
@@ -84,12 +84,15 @@ function Desk({ ownerId }: { ownerId: string }) {
     if (voice.mode !== 'live' && voice.mode !== 'ended') setEnded(false);
   }
   const end = () => { setEnded(true); update({ call: null }); };
-  if ((voice.mode === 'live' || voice.mode === 'ended') && !ended) return <LiveAssist key="real" ownerId={ownerId} end={end} real={voice} />;
-  if (voice.mode === 'offer' && params.get('call') === LIVE_CALL.accountId) return <ConnectingCall end={end} />;
-  if (params.get('call') === LIVE_CALL.accountId) return <LiveAssist key="scripted" ownerId={ownerId} end={end} />;
+  if ((voice.mode === 'live' || voice.mode === 'ended') && !ended) return voice.caller
+    ? <LiveAssist key={'real:' + voice.caller.accountId} ownerId={ownerId} end={end} real={voice} />
+    : <UnmatchedCall lines={voice.lines} end={end} />;
+  const caller = voice.mode === 'scripted' ? SCRIPTED_CALLER : voice.caller;
+  if (voice.mode === 'offer' && caller && params.get('call') === caller.accountId) return <ConnectingCall name={caller.name} end={end} />;
+  if (params.get('call') === SCRIPTED_CALLER.accountId) return <LiveAssist key="scripted" ownerId={ownerId} end={end} />;
   return <section className="ps-retail-desk" data-persona-scene="retail-work">
     <aside>
-      <LiveCallBanner ownerId={ownerId} mode={voice.mode} answerVoice={voice.answer} answer={() => update({ call: LIVE_CALL.accountId, record: null, step: null })} />
+      {caller && <LiveCallBanner ownerId={ownerId} mode={voice.mode} caller={caller} answerVoice={voice.answer} answer={() => update({ call: caller.accountId, record: null, step: null })} />}
       <div className="ps-section-title"><div><h2>Your working queue</h2>
         {source.data && <p>{source.data.totalCount.toLocaleString()} {mode === 'service' ? 'open service cases' : 'open commitments'}</p>}</div></div>
       <Choices className="ps-switches" items={[[ 'service','Service' ], ['commitments','Commitments'], ['triage','Triage']]} selected={mode} update={value => { setCursors([]); update({ lens: value, record: null, step: null, cursor: null }); }} label="Retail work queue" />
@@ -111,11 +114,25 @@ function Desk({ ownerId }: { ownerId: string }) {
   </section>;
 }
 
+// A real call whose number matches no client in the org: show the transcript only, never another client's data.
+function UnmatchedCall({ lines, end }: { lines: { id: string; role: string; text: string }[]; end: () => void }) {
+  return <section className="cx-live" data-state="unmatched" aria-label="Live conversation assistant">
+    <header className="cx-live-head">
+      <div><h2>Live call · caller not matched</h2><small>Live call · Service Cloud Voice</small></div>
+      <div><button type="button" className="text-button" onClick={end}>End call</button></div>
+    </header>
+    <p role="status">The calling number doesn't match a client record, so no client data is shown.</p>
+    <div className="cx-transcript" aria-label="Live transcript">
+      {lines.filter(line => line.role !== 'Other').map(line => <p key={line.id} className="cx-line"><b>{line.role === 'Caller' ? 'Caller' : 'Sarah'}</b> {line.text}</p>)}
+    </div>
+  </section>;
+}
+
 // Shown after Answer on a real offer, until the console reports the work as Opened.
-function ConnectingCall({ end }: { end: () => void }) {
+function ConnectingCall({ name, end }: { name: string; end: () => void }) {
   return <section className="cx-live" data-state="connecting" aria-label="Live conversation assistant">
     <header className="cx-live-head">
-      <div><h2>Live call · Joshua U James</h2><small>Live call</small></div>
+      <div><h2>Live call · {name}</h2><small>Live call · Service Cloud Voice</small></div>
       <div><button type="button" className="text-button" onClick={end}>End call</button></div>
     </header>
     <p role="status">Connecting…</p>

@@ -1,0 +1,40 @@
+{
+  "_note": "Both sides of the UC-15 call. Must match LIVE_CALL.lines in retailLiveAssistLogic.ts (record.mjs checks the rendered text). Sarah = Jessica, Joshua = Chris (ElevenLabs premade voices). `say`, when present, is what the voice reads (numbers spelled out); `text` is what the transcript shows.",
+  "voices": {
+    "agent": "cgSgspJ2msm6clMCkdW9",
+    "caller": "iP95p4xoKVk53GoZ742B"
+  },
+  "lines": [
+    {
+      "key": "a1",
+      "role": "agent",
+      "text": "Thanks for calling, this is Sarah. How can I help?"
+    },
+    {
+      "key": "q1",
+      "role": "caller",
+      "text": "Hi, my mortgage payment came out higher this month, and I didn't get any notice. Why did it change?"
+    },
+    {
+      "key": "a2",
+      "role": "agent",
+      "text": "Let me pull that up for you."
+    },
+    {
+      "key": "q2",
+      "role": "caller",
+      "text": "Well, money is tight right now. I already got hit with an overdraft fee. Is this going to happen again?"
+    },
+    {
+      "key": "a3",
+      "role": "agent",
+      "text": "I can see it, Joshua. Your payment went up $16.49 on November 21. The reason isn't in what I can see, so I'm asking our servicing team to review it. I'm adding it to your overdraft case, and I'll call you Monday with what we find.",
+      "say": "I can see it, Joshua. Your payment went up sixteen dollars and forty-nine cents on November twenty-first. The reason isn't in what I can see, so I'm asking our servicing team to review it. I'm adding it to your overdraft case, and I'll call you Monday with what we find."
+    },
+    {
+      "key": "q3",
+      "role": "caller",
+      "text": "Okay. Thanks, Sarah."
+    }
+  ]
+}

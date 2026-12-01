@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createDataSDK } from '@salesforce/platform-sdk';
+import type { Caller } from './retailLiveAssistLogic';
 
 export type VoiceLine = { id: string; role: 'Agent' | 'Caller' | 'Other'; text: string; at: number };
-export type VoiceState = { work: { id: string; status: string; voiceCallId: string } | null; ended: boolean; consoleAlive: boolean; lines: VoiceLine[] };
+export type VoiceState = { work: { id: string; status: string; voiceCallId: string } | null; ended: boolean; consoleAlive: boolean; lines: VoiceLine[]; caller: Caller | null };
 export type DeskMode = 'scripted' | 'offer' | 'live' | 'ended' | 'no-console';
 
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'" };
@@ -26,13 +27,40 @@ export function parseVoiceState(raw: unknown): VoiceState | null {
   const work = isObj(w) && typeof w.id === 'string'
     ? { id: w.id, status: String(w.status ?? ''), voiceCallId: String(w.voiceCallId ?? '') }
     : null;
-  return { work, ended: raw.ended === true, consoleAlive: raw.consoleAlive === true, lines };
+  const c = raw.caller;
+  const caller = isObj(c) && typeof c.accountId === 'string' && typeof c.name === 'string'
+    ? { accountId: c.accountId, name: c.name, caseId: typeof c.caseId === 'string' ? c.caseId : null, caseNumber: typeof c.caseNumber === 'string' ? c.caseNumber : null }
+    : null;
+  return { work, ended: raw.ended === true, consoleAlive: raw.consoleAlive === true, lines, caller };
 }
 
 export function mergeLines(previous: VoiceLine[], incoming: VoiceLine[]): VoiceLine[] {
   const byId = new Map<string, VoiceLine>();
   for (const l of [...previous, ...incoming]) if (!byId.has(l.id)) byId.set(l.id, l);
   return [...byId.values()].sort((a, b) => a.at - b.at);
+}
+
+/** Gap that separates two thoughts. Voice transcription splits one sentence into pieces ~1.5-3 s apart. */
+export const THOUGHT_GAP_MS = 2500;
+export type Thought = { key: string; role: VoiceLine['role']; text: string; done: boolean };
+
+/** Merge consecutive same-speaker pieces into one line per thought. A thought is done once another speaker
+ *  talks or `now` is a full gap past its last piece. Keyed by the first piece's id so the key never changes. */
+export function groupThoughts(lines: VoiceLine[], now: number, gapMs = THOUGHT_GAP_MS): Thought[] {
+  const out: (Thought & { last: number })[] = [];
+  for (const line of lines) {
+    const prev = out[out.length - 1];
+    if (prev && prev.role === line.role && line.at - prev.last < gapMs) {
+      prev.text = [prev.text, line.text.trim()].filter(Boolean).join(' ');
+      prev.last = line.at;
+    } else {
+      if (prev) prev.done = true;
+      out.push({ key: line.id, role: line.role, text: line.text.trim(), done: false, last: line.at });
+    }
+  }
+  const tail = out[out.length - 1];
+  if (tail && now - tail.last >= gapMs) tail.done = true;
+  return out.map(({ last: _last, ...thought }) => thought);
 }
 
 export function deriveDeskMode(state: VoiceState | null): DeskMode {
@@ -51,7 +79,7 @@ async function voiceFetch(path: string, method: 'GET' | 'POST'): Promise<unknown
   return res.json();
 }
 
-export function useVoiceDesk(): { mode: DeskMode; lines: VoiceLine[]; notice: string; answer: () => Promise<void> } {
+export function useVoiceDesk(): { mode: DeskMode; lines: VoiceLine[]; notice: string; caller: Caller | null; answer: () => Promise<void> } {
   const [state, setState] = useState<VoiceState | null>(null);
   const [lines, setLines] = useState<VoiceLine[]>([]);
   const [notice, setNotice] = useState('');
@@ -92,5 +120,5 @@ export function useVoiceDesk(): { mode: DeskMode; lines: VoiceLine[]; notice: st
     await voiceFetch('answer', 'POST');
   }, []);
 
-  return { mode, lines, notice, answer };
+  return { mode, lines, notice, caller: state?.caller ?? null, answer };
 }

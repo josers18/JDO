@@ -95,4 +95,25 @@ private class VoiceDeskRestTest {
         System.assertEquals(false, VoiceDeskRest.isStale(opened, null));
         System.assertEquals(false, VoiceDeskRest.isStale(fakeWork('Assigned', null), System.now().addMinutes(-11)));
     }
+
+    @IsTest
+    static void callerMatchesAccountPhoneAndOpenCase() {
+        Account acct = new Account(Name = 'Caller Test Co', Phone = '(555) 555-0100');
+        insert acct;
+        Case c = new Case(AccountId = acct.Id, Subject = 'Open question', Status = 'New');
+        insert c;
+        Id callId = makeCall();
+        Test.setFixedSearchResults(new List<Id>{ acct.Id });
+        Map<String, Object> caller = VoiceDeskRest.callerFor(callId);
+        System.assertEquals(String.valueOf(acct.Id), String.valueOf(caller.get('accountId')));
+        System.assertEquals('Caller Test Co', caller.get('name'));
+        System.assertEquals([SELECT CaseNumber FROM Case WHERE Id = :c.Id].CaseNumber, caller.get('caseNumber'));
+    }
+
+    @IsTest
+    static void callerNullWhenNoMatch() {
+        Id callId = makeCall();
+        Test.setFixedSearchResults(new List<Id>());
+        System.assertEquals(null, VoiceDeskRest.callerFor(callId));
+    }
 }

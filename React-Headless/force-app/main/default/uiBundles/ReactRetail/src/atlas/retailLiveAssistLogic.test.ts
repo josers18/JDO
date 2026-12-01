@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acceptReply, buildFacts, buildWrapUp, CAUSE_WORDS, composeReply, deriveChange, deriveCushion, nextMonday, pairTransfers, STREAM, toTxn, wordsShown,
+  acceptReply, buildFacts, buildWrapUp, CAUSE_WORDS, composeReply, deriveChange, deriveCushion, lineTiming, nextMonday, pairTransfers, STREAM, toTxn, wordsShown,
   type CaseInfo, type Profile, type Txn,
 } from './retailLiveAssistLogic';
 
@@ -82,6 +82,20 @@ describe('time helpers', () => {
     let last = 0;
     for (let ms = 0; ms < 2000; ms += 50) { const n = wordsShown(text, ms); expect(n).toBeGreaterThanOrEqual(last); last = n; }
   });
+  it('a word shows only once the voice has said it', () => {
+    const text = 'Let me pull that up for you.';
+    const timing = lineTiming(text, 2136, [150, 250, 460, 650, 820, 900, 1240]);
+    expect(wordsShown(text, 149, timing)).toBe(0);
+    expect(wordsShown(text, 459, timing)).toBe(2);
+    expect(wordsShown(text, 1240, timing)).toBe(7);
+  });
+  it('without word times, the first word waits until it could have been said and the last lands before the clip ends', () => {
+    const text = 'Thanks for calling, this is Sarah. How can I help?';
+    const timing = lineTiming(text, 3200);
+    expect(wordsShown(text, 200, timing)).toBe(0);
+    expect(wordsShown(text, 2400, timing)).toBeLessThan(10);
+    expect(wordsShown(text, 3000, timing)).toBe(10);
+  });
 });
 
 describe('reply and wrap-up', () => {
@@ -98,7 +112,7 @@ describe('reply and wrap-up', () => {
   });
   it('buildWrapUp', () => {
     const cushion = deriveCushion(txns, change.latest.amount);
-    const w = buildWrapUp({ change, cushion, caseId: '500am00000sY0JpAAK', accountId: '001am00002AYQkoAAH', ownerId: '005am000006ffBpAAI', today: '2026-11-25', names: { [CHK]: 'Checking - 1154', [MTG]: 'Mortgage - 9064' } });
+    const w = buildWrapUp({ change, cushion, caseId: '500am00000sY0JpAAK', caseNumber: '00009189', accountId: '001am00002AYQkoAAH', ownerId: '005am000006ffBpAAI', today: '2026-11-25', names: { [CHK]: 'Checking - 1154', [MTG]: 'Mortgage - 9064' } });
     for (const s of ['debit on checking 1154, credit on mortgage 9064', '$3,185.93', '$3,202.42', 'not a duplicate', 'servicing review', 'Aug 21, Sep 21, and Oct 21', '$601.22 (Nov 1)']) expect(w.comment.description).toContain(s);
     expect(w.task).toMatchObject({ dueDate: '2026-11-30', whatId: '001am00002AYQkoAAH', type: 'Call' });
     expect(CAUSE_WORDS.test(w.comment.description)).toBe(false);

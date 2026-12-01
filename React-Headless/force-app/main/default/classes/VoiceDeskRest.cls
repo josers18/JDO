@@ -1,6 +1,7 @@
 /**
  * The React desk's voice endpoint.
- *   GET  /services/apexrest/voice/state?after=<epoch ms> -> { work, ended, consoleAlive, lines }
+ *   GET  /services/apexrest/voice/state?after=<epoch ms> -> { work, ended, consoleAlive, lines, caller }
+ *        caller = { accountId, name, caseId, caseNumber } for the Account whose phone matches the call's From number, else null.
  *   POST /services/apexrest/voice/answer                 -> publishes Voice_Desk_Command__e; the console utility accepts the work.
  */
 @RestResource(urlMapping='/voice/*')
@@ -34,7 +35,8 @@ global with sharing class VoiceDeskRest {
 
         Datetime seen = Voice_Desk_Presence__c.getInstance(userId).Last_Seen__c;
         Boolean alive = seen != null && seen >= System.now().addSeconds(-10);
-        respond(200, new Map<String, Object>{ 'work' => workOut, 'ended' => ended, 'consoleAlive' => alive, 'lines' => lines });
+        Object caller = work == null ? null : callerFor(work.WorkItemId);
+        respond(200, new Map<String, Object>{ 'work' => workOut, 'ended' => ended, 'consoleAlive' => alive, 'lines' => lines, 'caller' => caller });
     }
 
     @HttpPost
@@ -76,6 +78,23 @@ global with sharing class VoiceDeskRest {
     @TestVisible
     private static Boolean isStale(AgentWork work, Datetime callEnd) {
         return work.Status == 'Opened' && callEnd != null && callEnd < System.now().addMinutes(-10);
+    }
+
+    /** Who is calling: the one Account whose phone matches the call's From number (SOSL normalizes formats), and its newest open Case. */
+    @TestVisible
+    private static Map<String, Object> callerFor(Id voiceCallId) {
+        List<VoiceCall> calls = [SELECT FromPhoneNumber FROM VoiceCall WHERE Id = :voiceCallId LIMIT 1];
+        String digits = calls.isEmpty() || calls[0].FromPhoneNumber == null ? '' : calls[0].FromPhoneNumber.replaceAll('[^0-9]', '');
+        if (digits.length() < 10) return null;
+        String phone = digits.right(10);
+        List<Account> matches = (List<Account>) [FIND :phone IN PHONE FIELDS RETURNING Account(Id, Name) LIMIT 2][0];
+        if (matches.size() != 1) return null;
+        Account acct = matches[0];
+        List<Case> open = [SELECT Id, CaseNumber FROM Case WHERE AccountId = :acct.Id AND IsClosed = false ORDER BY CreatedDate DESC LIMIT 1];
+        return new Map<String, Object>{
+            'accountId' => acct.Id, 'name' => acct.Name,
+            'caseId' => open.isEmpty() ? null : open[0].Id, 'caseNumber' => open.isEmpty() ? null : open[0].CaseNumber
+        };
     }
 
     private static AgentWork newestVoiceWork(List<AgentWork> works) {
