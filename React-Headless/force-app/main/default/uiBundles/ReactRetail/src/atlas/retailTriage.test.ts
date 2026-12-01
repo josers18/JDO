@@ -79,6 +79,10 @@ describe('deriveTriage reason detail', () => {
 });
 
 describe('deriveTriage', () => {
+  it('keeps a dollar amount whole in the dispute reason', () => {
+    const body = "Hi Sarah,\nI don't recognize a charge of $491.71 on my debit card from last Tuesday, November 24. Is my card safe?\nThanks";
+    expect(deriveTriage({ ...base, body }).reasons[0].detail).toBe("I don't recognize a charge of $491.71 on my debit card from last Tuesday, November 24.");
+  });
   it('is urgent with full evidence', () => {
     const t = deriveTriage(base);
     expect(t.urgency).toBe('High');
