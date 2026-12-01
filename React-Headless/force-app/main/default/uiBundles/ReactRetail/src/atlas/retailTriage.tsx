@@ -42,19 +42,18 @@ function RowState<T>({ source, children }: { source: Loadable<T>; children: (dat
   return <span className="tr-in">{children(source.data)}</span>;
 }
 
-// Once every source has answered, the read is shown step by step (one beat each) and the card fills in,
-// so the banker sees what Agentforce checked. The data is real; only the pace of showing it is set here.
-const STEP_MS = 650;
-function useStaged(active: boolean) {
-  const [step, setStep] = useState(0);
-  const [seen, setSeen] = useState(active);
-  if (seen !== active) { setSeen(active); setStep(0); }
+// Each step ticks when its own call answers (the model, the Salesforce history query, the Data 360 query), in the
+// order they really finish. Once all are done the checklist holds for a beat before the card fills in.
+const HOLD_MS = 600;
+function useHeld(active: boolean) {
+  const [held, setHeld] = useState(false);
+  if (!active && held) setHeld(false);
   useEffect(() => {
-    if (!active || step > 3) return;
-    const timer = setTimeout(() => setStep(n => n + 1), step === 3 ? 250 : STEP_MS);
+    if (!active) return;
+    const timer = setTimeout(() => setHeld(true), HOLD_MS);
     return () => clearTimeout(timer);
-  }, [active, step]);
-  return { step: active ? Math.min(3, step) : 0, done: active && step > 3 };
+  }, [active]);
+  return active && held;
 }
 
 export default function Triage({ ownerId }: { ownerId: string }) {
@@ -141,16 +140,24 @@ function TriageWork({ item, ownerId, now, refreshInbox }: { item: InboxItem; own
   const [reading, setReading] = useState(false);
   const client = useSource(`triage-client:${ownerId}:${item.clientId}`, () => readTriageClient(ownerId, item.clientId));
   const onFile = useSource(`triage-dc:${ownerId}:${item.id}`, () => readEmailOnFile(ownerId, item.clientId, item.fromAddress));
-  const txns = useSource(`triage-txn:${ownerId}:${item.id}`, () => readCardTransactions(ownerId, item.clientId, item.arrivedAt));
-  const history = useSource(`triage-history:${ownerId}:${item.clientId}`, () => readTriageHistory(ownerId, item.clientId));
-  const model = useSource(`triage-model:${item.id}`, () => readIntent(item.subject, item.body));
-  const settled = !client.loading && !onFile.loading && !txns.loading && !history.loading && !model.loading;
+  // The open-case row needs the history before the read; clicking Read runs the model, the history and the card
+  // transactions fresh, so each step below is the real call finishing.
+  const historyOnOpen = useSource(`triage-history:${ownerId}:${item.clientId}`, () => readTriageHistory(ownerId, item.clientId));
+  const txns = useSource(`triage-txn:${ownerId}:${item.id}:${reading}`, () => reading ? readCardTransactions(ownerId, item.clientId, item.arrivedAt) : Promise.resolve([]));
+  const historyRead = useSource(`triage-history-read:${ownerId}:${item.clientId}:${reading}`, () => reading ? readTriageHistory(ownerId, item.clientId) : Promise.resolve(null));
+  const model = useSource(`triage-model:${item.id}:${reading}`, () => reading ? readIntent(item.subject, item.body) : Promise.resolve(null));
+  const history = reading ? historyRead : historyOnOpen;
+  const settled = reading && !client.loading && !onFile.loading && !txns.loading && !historyRead.loading && !model.loading;
   const outside = client.error === NOT_IN_BOOK;
-  const failed = !!history.error || !!txns.error;
-  const staged = useStaged(reading && settled && !outside && !failed);
-  const state = !reading ? 'idle' : outside || failed ? 'error' : staged.done ? 'ready' : 'reading';
-  const steps = [['Reading the email', 'Email from client'], ['Checking his Salesforce history', 'Salesforce · tasks and cases'], ['Matching his Data 360 card activity', 'Data 360 · card transactions']] as const;
+  const failed = !!historyRead.error || !!txns.error;
+  const held = useHeld(settled && !outside && !failed);
+  const state = !reading ? 'idle' : outside || failed ? 'error' : held ? 'ready' : 'reading';
   const source = model.data?.source ?? 'rules';
+  const steps = [
+    ['Reading the email', model.loading || source === 'model' ? 'Email from client · Agentforce model' : 'Email from client · triage rules, model unavailable', model.loading],
+    ['Checking his Salesforce history', 'Salesforce · tasks and cases', historyRead.loading || client.loading],
+    ['Matching his Data 360 card activity', 'Data 360 · card transactions', txns.loading || onFile.loading],
+  ] as const;
   const triage = state === 'ready' ? deriveTriage({
     intent: model.data?.intent ?? classifyIntent(`${item.subject}\n${item.body}`), summary: model.data?.summary ?? '',
     body: item.body, arrivedAt: item.arrivedAt, txns: txns.data ?? [], tasks: history.data?.tasks ?? [], cases: history.data?.cases ?? [],
@@ -179,12 +186,12 @@ function TriageWork({ item, ownerId, now, refreshInbox }: { item: InboxItem; own
       {state === 'idle' && <><p className="tr-reading">Agentforce hasn't read this request yet.</p>
         <button type="button" className="primary" data-action="read" onClick={() => setReading(true)}>Read with Agentforce</button></>}
       {state === 'reading' && <ol className="tr-steps" role="status" aria-label="Agentforce is reading">
-        {steps.map(([text, from], i) => { const at = settled ? (staged.step > i ? 'done' : staged.step === i ? 'active' : 'waiting') : i === 0 ? 'active' : 'waiting';
+        {steps.map(([text, from, busy]) => { const at = busy ? 'active' : 'done';
           return <li key={text} data-step={at}><span className="tr-step-dot" aria-hidden="true">{at === 'done' ? <Check size={13} /> : null}</span>
             <span>{text}{at === 'active' ? '…' : ''}</span><small>{from}</small></li>; })}</ol>}
       {state === 'error' && (outside
         ? <p role="alert">This request isn't linked to a client in your book.</p>
-        : <p role="alert">Agentforce couldn't load the history it needs. <button type="button" className="text-button" onClick={() => { history.retry(); txns.retry(); }}>Retry</button></p>)}
+        : <p role="alert">Agentforce couldn't load the history it needs. <button type="button" className="text-button" onClick={() => { historyRead.retry(); txns.retry(); }}>Retry</button></p>)}
       {triage && <>
         <p className="tr-caption">{source === 'model' ? 'Agentforce · read from the email' : 'Agentforce triage rules · model unavailable'}</p>
         <div data-field="assessment" data-level={triage.urgency}>
