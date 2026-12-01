@@ -33,11 +33,56 @@
 .tr-card [data-level='High'] strong { color: #9e3048; }
 .tr-card button[data-action='route'] { margin-top: 12px; }
 .tr-context ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.tr-context li { min-height: 44px; padding: 8px 10px; border: 1px solid var(--m-line); border-radius: 8px; }
-.tr-context li small, .tr-context li .tr-source { display: block; }
-.tr-match { background: color-mix(in srgb, var(--m-accent) 12%, var(--m-paper)); border-color: var(--m-accent); }
+.tr-context li { min-height: 44px; padding: 10px 12px; border: 1px solid var(--m-line); border-radius: 10px; }
+.tr-match { background: color-mix(in srgb, var(--src) 8%, var(--m-paper)); border-color: color-mix(in srgb, var(--src) 55%, var(--m-line)); }
 .tr-history h3 { margin: 12px 0 6px; }
 .tr-source { color: var(--m-muted); font-size: 12px; }
-.tr-review { display: grid; gap: 12px; }
+/* Source palette, shared with the live-call panel: Data 360 teal, Salesforce blue, the client's email violet. */
+.tr-desk, .tr-review { --tr-dc: #0b827c; --tr-crm: #0176d3; --tr-email: #7f4cc8; --tr-task: #b35c00; }
+:is(.tr-desk, .tr-review) :is(li, small, a)[data-source] { --src: var(--tr-email); }
+:is(.tr-desk, .tr-review) :is(li, small, a)[data-source='dc'] { --src: var(--tr-dc); }
+:is(.tr-desk, .tr-review) :is(li, small, a)[data-source='crm'] { --src: var(--tr-crm); }
+.tr-source[data-source] { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 9px; border-radius: 999px; font-weight: 600; color: var(--src); background: color-mix(in srgb, var(--src) 10%, var(--m-paper)); }
+.tr-marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-note { display: block; color: var(--m-muted); font-size: 12px; }
+.tr-ctx-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--src); background: color-mix(in srgb, var(--src) 12%, transparent); }
+.tr-ctx-body { min-width: 0; line-height: 1.45; }
+.tr-ctx-body > strong { display: block; }
+.tr-ctx-body > small.tr-source[data-source] { display: flex; width: max-content; max-width: 100%; }
+.tr-context li[data-source], .tr-card ul[data-field] li[data-source] { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; border-left: 4px solid var(--src); }
+.tr-card ul[data-field] li[data-source] { padding: 10px 12px; margin-top: 8px; border: 1px solid var(--m-line); border-left: 4px solid var(--src); border-radius: 10px; }
+.tr-card ul[data-field='reasons'] { display: grid; grid-template-columns: 1fr; gap: 0; padding-top: 4px; }
+.tr-card ul[data-field='reasons'] > li { grid-column: 1 / -1; }
+.tr-card [data-field] > span { display: inline-flex; align-items: center; gap: 6px; }
+.tr-card [data-field] > span svg { color: var(--m-accent); }
+.tr-card [data-field='urgency'] ul li { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fde9e7; color: #a12b23; }
+.tr-request { border-top: 4px solid var(--tr-email); }
+.tr-request header > svg { color: var(--tr-email); }
+.tr-card { border-top: 4px solid var(--m-accent); }
+.tr-channel { background: color-mix(in srgb, var(--m-accent) 10%, var(--m-paper)); border-color: transparent; }
+/* Open Case: a solid Salesforce-blue button, so it reads differently from the rest of the panel. */
+:is(.atlas-retail-workspace, [role='dialog']) a.tr-open { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid var(--src); border-radius: 999px; background: var(--src); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--src) 60%, transparent); }
+:is(.atlas-retail-workspace, [role='dialog']) a.tr-open::after { content: '↗'; font-size: 12px; }
+:is(.atlas-retail-workspace, [role='dialog']) a.tr-open:hover { background: color-mix(in srgb, var(--src) 85%, #000); }
+:is(.atlas-retail-workspace, [role='dialog']) a.tr-open:focus-visible { outline: 2px solid var(--src); outline-offset: 2px; }
+
+/* Review route modal */
+.tr-review { display: grid; gap: 14px; color: var(--m-ink); }
+.tr-review-items { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.tr-review-item { --kind: var(--tr-crm); position: relative; display: grid; gap: 10px; justify-items: start; padding: 14px 16px 14px 20px; border: 1px solid var(--m-line); border-radius: 14px; background: var(--m-paper); box-shadow: 0 1px 2px rgba(3, 45, 96, .06), 0 6px 18px -10px rgba(3, 45, 96, .18); overflow: hidden; }
+.tr-review-item[data-item='task'] { --kind: var(--tr-task); }
+.tr-review-item::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--kind); }
+.tr-review-item > header { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+.tr-review-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; color: var(--kind); background: color-mix(in srgb, var(--kind) 12%, transparent); }
+.tr-review-heading { display: grid; gap: 1px; min-width: 0; }
+.tr-review-heading strong { font-size: 15px; }
+.tr-review-kind { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--kind); }
+.tr-review-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #fef1d6; color: #8c4b02; }
+.tr-review-pill[data-level='High'] { background: #fde9e7; color: #a12b23; }
+.tr-review-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-meta-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--m-muted); background: color-mix(in srgb, var(--kind) 8%, var(--m-paper)); }
+.tr-review-item > footer { display: flex; }
+.tr-review-item .tr-open { --src: var(--tr-crm); }
+.tr-review-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tr-review label { display: grid; gap: 4px; font-size: 13px; }
 @media (max-width: 900px) { .tr-desk { grid-template-columns: 1fr; } }
