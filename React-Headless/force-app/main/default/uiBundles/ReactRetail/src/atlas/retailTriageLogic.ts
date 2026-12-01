@@ -122,8 +122,9 @@ const monthName = (value: string) => {
 };
 const newest = <T>(rows: T[], when: (row: T) => string) => rows.reduce<T | undefined>((best, row) => !best || toMs(when(row)) > toMs(when(best)) ? row : best, undefined);
 
+// A sentence ends at . ! or ? followed by a space or the line's end, so "$491.71" stays whole.
 const disputeSentence = (body: string) =>
-  body.match(/[^.!?\n]*(?:recogni[sz]e|authori[sz]e|dispute|fraud)[^.!?\n]*[.!?]?/i)?.[0].trim() || firstLine(body);
+  body.match(/(?:[^.!?\n]|[.!?](?=\S))*(?:recogni[sz]e|authori[sz]e|dispute|fraud)(?:[^.!?\n]|[.!?](?=\S))*[.!?]?/i)?.[0].trim() || firstLine(body);
 
 export function deriveTriage(input: { intent: Intent; summary: string; body: string; arrivedAt: string;
   txns: Txn[]; tasks: HistoryTask[]; cases: HistoryCase[]; email: { id: string; date: string } }): Triage {
