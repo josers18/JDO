@@ -1,16 +1,33 @@
-.tr-desk { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; color: var(--m-ink); }
-.tr-aside, .tr-work { display: grid; gap: 14px; align-content: start; min-width: 0; }
-.tr-inbox { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.tr-inbox button { width: 100%; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-areas: 'icon name age' 'icon first chip'; column-gap: 10px; row-gap: 2px; align-items: center; text-align: left; padding: 10px 12px; border: 1px solid var(--m-line); border-radius: 10px; background: var(--m-paper); color: var(--m-ink); cursor: pointer; }
-.tr-inbox button[aria-pressed='true'] { border-color: var(--m-accent); background: var(--m-soft, var(--m-paper)); }
-.tr-channel { grid-area: icon; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--m-line); color: var(--m-accent); }
-.tr-channel svg { width: 16px; height: 16px; }
-.tr-inbox strong { grid-area: name; }
-.tr-first { grid-area: first; color: var(--m-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tr-age { grid-area: age; color: var(--m-muted); }
-.tr-chip { grid-area: chip; justify-self: end; padding: 1px 8px; border-radius: 999px; font-size: 11px; border: 1px solid #b7791f; color: #8a5a10; }
-.tr-chip[data-status='routed'] { background: var(--m-accent); border-color: var(--m-accent); color: var(--m-paper); }
-.tr-empty { padding: 24px; border: 1px dashed var(--m-line); border-radius: 12px; color: var(--m-muted); }
+.tr-desk { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: 20px; align-items: start; color: var(--m-ink); }
+.tr-aside, .tr-main { display: grid; gap: 14px; align-content: start; min-width: 0; }
+/* Email on the left with the triage under it, the connected context beside them. */
+.tr-work { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; min-width: 0; }
+.tr-inbox { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.tr-inbox button { width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'icon name age' 'icon subject subject' 'icon first first' 'icon tags tags'; column-gap: 12px; row-gap: 3px; align-items: start; text-align: left; padding: 14px 16px; border: 1px solid var(--m-line); border-radius: 12px; background: var(--m-paper); color: var(--m-ink); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.tr-inbox button:hover { border-color: color-mix(in srgb, var(--m-accent) 45%, var(--m-line)); }
+.tr-inbox button[aria-pressed='true'] { border-color: var(--m-accent); background: color-mix(in srgb, var(--m-accent) 5%, var(--m-paper)); box-shadow: inset 4px 0 0 var(--m-accent); }
+.tr-channel { grid-area: icon; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--m-accent); }
+.tr-channel svg { width: 18px; height: 18px; }
+.tr-inbox strong { grid-area: name; font-size: 15px; }
+.tr-subject { grid-area: subject; font-weight: 600; font-size: 14px; }
+.tr-first { grid-area: first; color: var(--m-muted); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tr-age { grid-area: age; color: var(--m-muted); font-size: 12px; white-space: nowrap; }
+.tr-tags { grid-area: tags; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tr-tag { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #eef1f5; color: var(--m-muted); }
+.tr-tag[data-status='open'] { background: #fef1d6; color: #8c4b02; }
+.tr-tag[data-status='routed'] { background: #e3f3e8; color: #2e844a; }
+/* Queue metrics strip */
+.tr-metrics { grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tr-metrics li { --src: var(--tr-dc); display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; align-items: start; padding: 12px 14px; border: 1px solid var(--m-line); border-left: 4px solid var(--src); border-radius: 10px; background: var(--m-paper); }
+.tr-metrics li[data-source='crm'] { --src: var(--tr-crm); }
+.tr-metric-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; color: var(--src); background: color-mix(in srgb, var(--src) 12%, transparent); }
+.tr-metrics small { display: block; color: var(--m-muted); font-size: 12px; }
+.tr-metrics strong { display: block; font-size: 22px; line-height: 1.2; }
+.tr-metrics p { margin: 2px 0 0; color: var(--m-muted); font-size: 12px; }
+.tr-empty { display: grid; justify-items: center; gap: 6px; padding: 40px 24px; border: 1px dashed var(--m-line); border-radius: 12px; text-align: center; color: var(--m-muted); background: color-mix(in srgb, var(--m-accent) 4%, var(--m-paper)); }
+.tr-empty > svg { width: 28px; height: 28px; color: var(--m-accent); }
+.tr-empty h2 { margin: 0; color: var(--m-ink); }
+.tr-empty p { margin: 0; max-width: 52ch; line-height: 1.5; }
 .tr-request, .tr-card, .tr-context { padding: 16px; border: 1px solid var(--m-line); border-radius: 12px; background: var(--m-paper); }
 .tr-request header { display: grid; grid-template-columns: 20px 1fr; column-gap: 8px; align-items: center; }
 .tr-request header h2 { margin: 0; }
@@ -20,51 +37,91 @@
 .tr-routed svg { width: 16px; height: 16px; }
 .tr-routed span { color: var(--m-muted); font-weight: 400; }
 .tr-card h2, .tr-context h2 { margin: 0 0 8px; }
+.tr-aside .ps-switches { margin-bottom: 4px; }
+.atlas-retail-workspace .tr-aside .ps-section-title { display: block; margin-bottom: 4px; }
+.atlas-retail-workspace .tr-aside .ps-section-title p { margin-top: 4px; }
 .tr-reading { margin: 0; color: var(--m-muted); animation: tr-pulse 1.4s ease-in-out infinite; }
 @keyframes tr-pulse { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .tr-reading { animation: none; } }
+/* Agentforce's read, one step at a time, then the card's fields arrive in order. */
+.tr-steps { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.tr-steps li { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; align-items: center; color: var(--m-muted); transition: color .2s; }
+.tr-steps li small { grid-column: 2; font-size: 12px; }
+.tr-steps li[data-step='active'], .tr-steps li[data-step='done'] { color: var(--m-ink); }
+.tr-step-dot { grid-row: span 2; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--m-line); color: #fff; }
+.tr-steps li[data-step='active'] .tr-step-dot { border-color: var(--m-accent); border-top-color: transparent; animation: tr-spin .8s linear infinite; }
+.tr-steps li[data-step='done'] .tr-step-dot { border-color: #2e844a; background: #2e844a; }
+@keyframes tr-spin { to { transform: rotate(360deg); } }
+.tr-card[data-triage='ready'] > :is(.tr-caption, [data-field], button) { animation: tr-rise .45s ease-out both; }
+.tr-card[data-triage='ready'] > [data-field='assessment'] { animation-delay: .1s; }
+.tr-card[data-triage='ready'] > [data-field='route'] { animation-delay: .45s; }
+.tr-card[data-triage='ready'] > [data-field='reasons'] { animation-delay: .8s; }
+.tr-card[data-triage='ready'] > button { animation-delay: 1.1s; }
+.tr-in { display: contents; }
+.tr-in > * { animation: tr-rise .4s ease-out both; }
+@keyframes tr-rise { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .tr-reading, .tr-write-pill, .tr-steps li .tr-step-dot, .tr-card > *, .tr-in > * { animation: none; } }
 .tr-caption { margin: 0 0 8px; color: var(--m-muted); font-size: 12px; }
 .tr-card [data-field] { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--m-line); }
 .tr-card [data-field] > span { color: var(--m-muted); font-size: 13px; }
 .tr-card [data-field] > :not(span, strong) { grid-column: 2; margin: 0; padding: 0; }
 .tr-card ul[data-field] { list-style: none; }
 .tr-card ul[data-field] li { display: grid; gap: 2px; padding: 4px 0; }
-.tr-card [data-field='urgency'] ul { list-style: none; display: flex; gap: 6px; flex-wrap: wrap; }
-.tr-card [data-level='High'] strong { color: #9e3048; }
+.tr-card [data-level='High'] .tr-assess:nth-child(2) strong { color: #9e3048; }
+.tr-card [data-field='assessment'] { display: grid; grid-template-columns: 1fr; gap: 6px; }
+/* :is(div, p, ul) outranks the generic `> :not(span, strong)` column-2 rule above. */
+.tr-card [data-field='assessment'] > :is(div, p, ul) { grid-column: 1; }
+.tr-assess { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+.tr-assess > span { display: inline-flex; align-items: center; gap: 6px; color: var(--m-muted); font-size: 13px; }
+.tr-card [data-field='assessment'] > p { grid-column: 1; margin: 2px 0 0; line-height: 1.5; }
+.tr-card [data-field='assessment'] > ul { grid-column: 1; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-card [data-field='assessment'] > ul li { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fef1d6; color: #8c4b02; }
+.tr-card [data-field='assessment'][data-level='High'] > ul li { background: #fde9e7; color: #a12b23; }
 .tr-card button[data-action='route'] { margin-top: 12px; }
-.tr-context ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.tr-context li { min-height: 44px; padding: 10px 12px; border: 1px solid var(--m-line); border-radius: 10px; }
+/* Suggested next step: the card's answer, so it is filled, not another white row. */
+.tr-card .tr-next[data-field] { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: center; margin: 10px 0 4px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--m-accent) 35%, transparent); border-radius: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--m-accent) 14%, var(--m-paper)), color-mix(in srgb, var(--m-accent) 5%, var(--m-paper))); }
+.tr-card .tr-next > .tr-next-icon, .tr-card .tr-next > .tr-next-icon svg { color: #fff; }
+.tr-card .tr-next > .tr-next-icon { display: grid; font-size: inherit; }
+.tr-next-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--m-accent); color: #fff; }
+.tr-next small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-accent); }
+.tr-next strong { display: block; font-size: 17px; line-height: 1.3; }
+.tr-next p { margin: 2px 0 0; color: var(--m-muted); font-size: 13px; }
+/* The client's tier: the one fact the banker should see first, so it is filled gold, not another source-colored chip. */
+.tr-tier { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; font-style: normal; color: #6b4300; background: linear-gradient(135deg, #ffe08a, #f8c24a); box-shadow: 0 1px 3px rgba(140, 90, 0, .25); }
+.tr-facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.tr-facts + .tr-facts { margin-top: 8px; }
+.tr-fact { --src: var(--tr-email); display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; min-height: 44px; padding: 12px 14px; border: 1px solid var(--m-line); border-left: 4px solid var(--src); border-radius: 10px; background: var(--m-paper); }
+.tr-fact .tr-ctx-icon { width: 36px; height: 36px; }
+.tr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tr-chip-tag { display: inline-block; padding: 2px 8px; border: 1px solid var(--m-line); border-radius: 999px; font-size: 11px; font-style: normal; color: var(--m-muted); }
 .tr-match { background: color-mix(in srgb, var(--src) 8%, var(--m-paper)); border-color: color-mix(in srgb, var(--src) 55%, var(--m-line)); }
-.tr-history h3 { margin: 12px 0 6px; }
 .tr-source { color: var(--m-muted); font-size: 12px; }
 /* Source palette, shared with the live-call panel: Data 360 teal, Salesforce blue, the client's email violet. */
 .tr-desk, .tr-review { --tr-dc: #0b827c; --tr-crm: #0176d3; --tr-email: #7f4cc8; --tr-task: #b35c00; }
-:is(.tr-desk, .tr-review) :is(li, small, a)[data-source] { --src: var(--tr-email); }
-:is(.tr-desk, .tr-review) :is(li, small, a)[data-source='dc'] { --src: var(--tr-dc); }
-:is(.tr-desk, .tr-review) :is(li, small, a)[data-source='crm'] { --src: var(--tr-crm); }
+:is(.tr-desk, .tr-review) :is(li, small, button)[data-source] { --src: var(--tr-email); }
+:is(.tr-desk, .tr-review) :is(li, small, button)[data-source='dc'] { --src: var(--tr-dc); }
+:is(.tr-desk, .tr-review) :is(li, small, button)[data-source='crm'] { --src: var(--tr-crm); }
 .tr-source[data-source] { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 9px; border-radius: 999px; font-weight: 600; color: var(--src); background: color-mix(in srgb, var(--src) 10%, var(--m-paper)); }
-.tr-marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-pending { color: var(--m-muted); font-style: italic; }
 .tr-note { display: block; color: var(--m-muted); font-size: 12px; }
 .tr-ctx-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--src); background: color-mix(in srgb, var(--src) 12%, transparent); }
 .tr-ctx-body { min-width: 0; line-height: 1.45; }
 .tr-ctx-body > strong { display: block; }
 .tr-ctx-body > small.tr-source[data-source] { display: flex; width: max-content; max-width: 100%; }
-.tr-context li[data-source], .tr-card ul[data-field] li[data-source] { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; border-left: 4px solid var(--src); }
+.tr-card ul[data-field] li[data-source] { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; border-left: 4px solid var(--src); }
 .tr-card ul[data-field] li[data-source] { padding: 10px 12px; margin-top: 8px; border: 1px solid var(--m-line); border-left: 4px solid var(--src); border-radius: 10px; }
 .tr-card ul[data-field='reasons'] { display: grid; grid-template-columns: 1fr; gap: 0; padding-top: 4px; }
 .tr-card ul[data-field='reasons'] > li { grid-column: 1 / -1; }
 .tr-card [data-field] > span { display: inline-flex; align-items: center; gap: 6px; }
 .tr-card [data-field] > span svg { color: var(--m-accent); }
-.tr-card [data-field='urgency'] ul li { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fde9e7; color: #a12b23; }
 .tr-request { border-top: 4px solid var(--tr-email); }
 .tr-request header > svg { color: var(--tr-email); }
 .tr-card { border-top: 4px solid var(--m-accent); }
 .tr-channel { background: color-mix(in srgb, var(--m-accent) 10%, var(--m-paper)); border-color: transparent; }
 /* Open Case: a solid Salesforce-blue button, so it reads differently from the rest of the panel. */
-:is(.atlas-retail-workspace, [role='dialog']) a.tr-open { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid var(--src); border-radius: 999px; background: var(--src); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--src) 60%, transparent); }
-:is(.atlas-retail-workspace, [role='dialog']) a.tr-open::after { content: '↗'; font-size: 12px; }
-:is(.atlas-retail-workspace, [role='dialog']) a.tr-open:hover { background: color-mix(in srgb, var(--src) 85%, #000); }
-:is(.atlas-retail-workspace, [role='dialog']) a.tr-open:focus-visible { outline: 2px solid var(--src); outline-offset: 2px; }
+.atlas-retail-workspace button.tr-open { display: inline-flex; cursor: pointer; font-family: inherit; line-height: 1.4; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid var(--src); border-radius: 999px; background: var(--src); color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--src) 60%, transparent); }
+.atlas-retail-workspace button.tr-open::after { content: '↗'; font-size: 12px; }
+.atlas-retail-workspace button.tr-open:hover { background: color-mix(in srgb, var(--src) 85%, #000); }
+.atlas-retail-workspace button.tr-open:focus-visible { outline: 2px solid var(--src); outline-offset: 2px; }
 
 /* Review route modal */
 .tr-review { display: grid; gap: 14px; color: var(--m-ink); }
@@ -81,8 +138,15 @@
 .tr-review-pill[data-level='High'] { background: #fde9e7; color: #a12b23; }
 .tr-review-meta { display: flex; flex-wrap: wrap; gap: 6px; }
 .tr-meta-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--m-muted); background: color-mix(in srgb, var(--kind) 8%, var(--m-paper)); }
-.tr-review-item > footer { display: flex; }
-.tr-review-item .tr-open { --src: var(--tr-crm); }
+.tr-review-pills { display: inline-flex; align-items: center; gap: 6px; }
+.tr-write-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #eef1f5; color: var(--m-muted); }
+.tr-write-pill[data-status='writing'] { background: #e5f1fb; color: #014486; animation: tr-pulse 1.4s ease-in-out infinite; }
+.tr-write-pill[data-status='written'] { background: #e3f3e8; color: #2e844a; }
+.tr-review-item[data-status='written'] { border-color: color-mix(in srgb, #2e844a 45%, var(--m-line)); }
+.tr-review-item[data-status='written']::before { background: #2e844a; }
+.tr-review-done { margin-right: auto; display: inline-flex; align-items: center; color: #2e844a; font-weight: 600; font-size: 13px; }
+.tr-review-note { margin-right: auto; color: var(--m-muted); font-size: 12px; }
 .tr-review-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tr-review label { display: grid; gap: 4px; font-size: 13px; }
-@media (max-width: 900px) { .tr-desk { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .tr-work { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .tr-desk { grid-template-columns: 1fr; } .tr-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

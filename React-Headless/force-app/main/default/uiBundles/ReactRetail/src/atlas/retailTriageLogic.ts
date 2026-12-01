@@ -88,13 +88,22 @@ export function matchCharge(txns: Txn[], arrivedAt: string, body: string): Charg
     return txn.type !== 'Credit' && txn.amount > 0 && at >= arrived - 7 * DAY && at <= arrived;
   });
   const dayStart = Math.floor(arrived / DAY) * DAY;
+  // The client named the amount: that exact debit in the last 30 days is the charge.
+  const named = body.match(/\$\s?(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)/)?.[1];
+  const amount = named ? Number(named.replace(/,/g, '')) : NaN;
+  const exact = Number.isNaN(amount) ? undefined : txns
+    .filter(txn => txn.type !== 'Credit' && Math.abs(txn.amount - amount) < 0.005 && toMs(txn.date) >= arrived - 30 * DAY && toMs(txn.date) <= arrived)
+    .reduce<Txn | undefined>((best, txn) => !best || toMs(txn.date) > toMs(best.date) ? txn : best, undefined);
   const yesterday = /\byesterday\b/i.test(body)
     ? inWindow.filter(txn => { const at = toMs(txn.date); return at >= dayStart - DAY && at < dayStart; })
     : [];
   const candidates = yesterday.length ? yesterday : inWindow;
-  const pick = candidates.reduce<Txn | null>((best, txn) => !best || txn.amount > best.amount ? txn : best, null);
+  const pick = exact ?? candidates.reduce<Txn | null>((best, txn) => !best || txn.amount > best.amount ? txn : best, null);
   if (!pick) return null;
-  const rest = inWindow.filter(txn => txn !== pick).map(txn => txn.amount);
+  // "This week" is the seven days up to the charge.
+  const pickAt = toMs(pick.date);
+  const week = exact ? txns.filter(txn => { const at = toMs(txn.date); return txn.type !== 'Credit' && txn.amount > 0 && at > pickAt - 7 * DAY && at <= pickAt; }) : inWindow;
+  const rest = week.filter(txn => txn !== pick).map(txn => txn.amount);
   return {
     txn: pick,
     largestThisWeek: rest.length > 0 && rest.every(amount => amount < pick.amount),

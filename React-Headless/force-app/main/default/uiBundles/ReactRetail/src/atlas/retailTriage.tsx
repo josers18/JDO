@@ -1,13 +1,11 @@
 import './retailTriage.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CalendarClock, Check, Cloud, CreditCard, Database, Gauge, LifeBuoy, Link2, Mail, MessageSquare, MessagesSquare, Route, ShieldAlert, Tag, UserRound } from 'lucide-react';
+import { AtSign, CalendarClock, Check, CheckCircle2, Clock3, Cloud, CreditCard, Database, Inbox, Landmark, LifeBuoy, Link2, Mail, MessageSquare, MessagesSquare, Route, ShieldAlert, Sparkles, Star, Tag, UserRound } from 'lucide-react';
 import { Modal } from '@shared/components/Modal';
-import { useToast } from '@shared/components/Toast';
 import { localIsoDate } from '@shared/data/localDate';
-import { lexRecordUrl } from '@shared/data/orgEnv';
 import { Choices, date, SourceNotice, useFilters, useSource } from './retailUi';
 import {
-  NOT_IN_BOOK, readCardTransactions, readEmailOnFile, readInbox, readIntent, readTriageClient, readTriageHistory, routeWrite, ROUTE_QUEUES,
+  NOT_IN_BOOK, readCardTransactions, readEmailOnFile, readInbox, readIntent, readQueueStats, readTriageClient, readTriageHistory, routeWrite, ROUTE_QUEUES,
 } from './retailTriageData';
 import {
   ago, buildRouteInput, classifyIntent, deriveTriage, firstLine, minutesBetween, money2, nextDay, QUEUE_LABELS, shortAccountName, withOverrides,
@@ -31,9 +29,9 @@ function SourceMark({ source, kind = sourceKind(source) }: { source: string; kin
 const reasonIcon = (r: { label: string; source: string }) => r.label === 'Prior fraud alert' ? <ShieldAlert size={16} aria-hidden="true" />
   : r.source.startsWith('Data 360') ? <CreditCard size={16} aria-hidden="true" />
   : r.source === 'Salesforce Case' ? <LifeBuoy size={16} aria-hidden="true" /> : <Mail size={16} aria-hidden="true" />;
-function ContextRow({ id, kind, icon, rec, match, children }: { id: string; kind: SourceKind; icon: ReactNode; rec?: string; match?: boolean; children: ReactNode }) {
-  return <li data-context={id} data-source={kind} data-rec={rec} className={match ? 'tr-match' : undefined}>
-    <span className="tr-ctx-icon" aria-hidden="true">{icon}</span><div className="tr-ctx-body">{children}</div></li>;
+function ContextRow({ id, kind, icon, title, rec, match, children }: { id: string; kind: SourceKind; icon: ReactNode; title: string; rec?: string; match?: boolean; children: ReactNode }) {
+  return <li data-context={id} data-source={kind} data-rec={rec} className={match ? 'tr-fact tr-match' : 'tr-fact'}>
+    <span className="tr-ctx-icon" aria-hidden="true">{icon}</span><div className="tr-ctx-body"><strong>{title}</strong>{children}</div></li>;
 }
 
 type Loadable<T> = { data: T | null; loading: boolean; error: string | null; retry: () => void };
@@ -41,7 +39,22 @@ type Loadable<T> = { data: T | null; loading: boolean; error: string | null; ret
 function RowState<T>({ source, children }: { source: Loadable<T>; children: (data: T) => ReactNode }) {
   if (source.loading) return <>Loading…</>;
   if (source.error || source.data == null) return <><span role="alert">Unavailable.</span> <button type="button" className="text-button" onClick={source.retry}>Retry</button></>;
-  return <>{children(source.data)}</>;
+  return <span className="tr-in">{children(source.data)}</span>;
+}
+
+// Once every source has answered, the read is shown step by step (one beat each) and the card fills in,
+// so the banker sees what Agentforce checked. The data is real; only the pace of showing it is set here.
+const STEP_MS = 650;
+function useStaged(active: boolean) {
+  const [step, setStep] = useState(0);
+  const [seen, setSeen] = useState(active);
+  if (seen !== active) { setSeen(active); setStep(0); }
+  useEffect(() => {
+    if (!active || step > 3) return;
+    const timer = setTimeout(() => setStep(n => n + 1), step === 3 ? 250 : STEP_MS);
+    return () => clearTimeout(timer);
+  }, [active, step]);
+  return { step: active ? Math.min(3, step) : 0, done: active && step > 3 };
 }
 
 export default function Triage({ ownerId }: { ownerId: string }) {
@@ -53,11 +66,13 @@ export default function Triage({ ownerId }: { ownerId: string }) {
     return () => clearInterval(timer);
   }, []);
   const items = inbox.data ?? [];
+  const waiting = items.filter(item => !item.routed);
   const selected = items.find(item => item.id === params.get('request') && item.kind === 'email');
   const open = (item: InboxItem) => item.kind === 'case'
     ? update({ lens: 'service', record: `Case:${item.id}`, request: null })
     : update({ request: item.id });
   return <section className="tr-desk" data-persona-scene="retail-triage">
+    <QueueMetrics ownerId={ownerId} waiting={waiting} routedToday={items.length - waiting.length} now={now} />
     <aside className="tr-aside">
       <div className="ps-section-title"><h2>Incoming requests</h2><p>Not routed yet · newest first</p></div>
       <Choices className="ps-switches" label="Retail work queue" items={lenses} selected="triage"
@@ -69,11 +84,13 @@ export default function Triage({ ownerId }: { ownerId: string }) {
           return <li key={item.id}>
             <button type="button" data-request={item.id} data-channel={item.channel} data-client={item.clientName}
               aria-pressed={selected?.id === item.id} onClick={() => open(item)}>
-              <span className="tr-channel" aria-label={name}><Icon aria-hidden /></span>
+              <span className="tr-channel" aria-hidden="true"><Icon /></span>
               <strong>{item.clientName}</strong>
-              <span className="tr-first">{firstLine(item.body || item.subject)}</span>
               <small className="tr-age">{ago(minutesBetween(item.arrivedAt, new Date(now).toISOString()))}</small>
-              <span className="tr-chip" data-status={item.routed ? 'routed' : 'open'}>{item.routed ? 'Routed' : 'Not routed'}</span>
+              <span className="tr-subject">{item.subject}</span>
+              <span className="tr-first">{firstLine(item.body || item.subject)}</span>
+              <span className="tr-tags"><span className="tr-tag" data-tone="channel">{name}</span>
+                <span className="tr-tag" data-status={item.routed ? 'routed' : 'open'}>{item.routed ? `Routed · ${item.routed.queue}` : 'Needs a route'}</span></span>
             </button>
           </li>;
         })}
@@ -81,11 +98,45 @@ export default function Triage({ ownerId }: { ownerId: string }) {
     </aside>
     {selected
       ? <TriageWork key={selected.id} item={selected} ownerId={ownerId} now={now} refreshInbox={inbox.retry} />
-      : <div className="tr-empty"><p>Choose a request to read it with Agentforce.</p></div>}
+      : <div className="tr-empty" data-rec="empty"><Sparkles aria-hidden="true" />
+        <h2>{waiting.length ? `${waiting.length} requests are waiting for a route` : 'Every request today is routed'}</h2>
+        <p>Choose a request. Agentforce reads it, checks the client's Salesforce history and Data 360 card activity, and suggests the right queue.</p></div>}
   </section>;
 }
 
+const sinceDay = (iso: string) => {
+  const at = Date.parse(iso);
+  return Number.isNaN(at) ? '' : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(at);
+};
+
+function QueueMetrics({ ownerId, waiting, routedToday, now }: { ownerId: string; waiting: InboxItem[]; routedToday: number; now: number }) {
+  const stats = useSource(`triage-queues:${ownerId}`, () => readQueueStats(ownerId));
+  const by = (channel: InboxItem['channel']) => waiting.filter(item => item.channel === channel).length;
+  const oldest = waiting.reduce<number | null>((best, item) => {
+    const at = Date.parse(item.arrivedAt);
+    return Number.isNaN(at) ? best : best == null || at < best ? at : best;
+  }, null);
+  const general = stats.data?.general;
+  const backOffice = stats.data?.backOffice;
+  return <ul className="tr-metrics" data-rec="metrics" aria-label="Queue metrics">
+    <li data-metric="waiting"><span className="tr-metric-icon" aria-hidden="true"><Inbox size={18} /></span>
+      <div><small>Not routed today</small><strong>{waiting.length}</strong>
+        <p>{by('email')} email · {by('sms')} text · {by('chat')} chat</p></div></li>
+    <li data-metric="wait"><span className="tr-metric-icon" aria-hidden="true"><Clock3 size={18} /></span>
+      <div><small>Longest wait</small><strong>{oldest == null ? '—' : ago(minutesBetween(new Date(oldest).toISOString(), new Date(now).toISOString()))}</strong>
+        <p>{routedToday} routed so far today</p></div></li>
+    <li data-metric="general" data-source="crm"><span className="tr-metric-icon" aria-hidden="true"><Landmark size={18} /></span>
+      <div><small>General queue · your book</small><strong>{stats.loading ? '…' : general ? general.open.toLocaleString('en-US') : '—'}</strong>
+        <p>{general?.oldest ? `Open cases · oldest since ${sinceDay(general.oldest)}` : 'Open cases'}</p></div></li>
+    <li data-metric="back-office" data-source="crm"><span className="tr-metric-icon" aria-hidden="true"><ShieldAlert size={18} /></span>
+      <div><small>Back Office · your book</small><strong>{stats.loading ? '…' : backOffice ? backOffice.open.toLocaleString('en-US') : '—'}</strong>
+        <p>Disputes and fraud concerns</p></div></li>
+  </ul>;
+}
+
 function TriageWork({ item, ownerId, now, refreshInbox }: { item: InboxItem; ownerId: string; now: number; refreshInbox: () => void }) {
+  const { update } = useFilters();
+  const openCase = (id: string) => update({ lens: 'service', record: `Case:${id}`, request: null });
   const [reviewing, setReviewing] = useState(false);
   const [reading, setReading] = useState(false);
   const client = useSource(`triage-client:${ownerId}:${item.clientId}`, () => readTriageClient(ownerId, item.clientId));
@@ -96,7 +147,9 @@ function TriageWork({ item, ownerId, now, refreshInbox }: { item: InboxItem; own
   const settled = !client.loading && !onFile.loading && !txns.loading && !history.loading && !model.loading;
   const outside = client.error === NOT_IN_BOOK;
   const failed = !!history.error || !!txns.error;
-  const state = !reading ? 'idle' : outside || failed ? 'error' : settled ? 'ready' : 'reading';
+  const staged = useStaged(reading && settled && !outside && !failed);
+  const state = !reading ? 'idle' : outside || failed ? 'error' : staged.done ? 'ready' : 'reading';
+  const steps = [['Reading the email', 'Email from client'], ['Checking his Salesforce history', 'Salesforce · tasks and cases'], ['Matching his Data 360 card activity', 'Data 360 · card transactions']] as const;
   const source = model.data?.source ?? 'rules';
   const triage = state === 'ready' ? deriveTriage({
     intent: model.data?.intent ?? classifyIntent(`${item.subject}\n${item.body}`), summary: model.data?.summary ?? '',
@@ -111,107 +164,140 @@ function TriageWork({ item, ownerId, now, refreshInbox }: { item: InboxItem; own
   const routedAfter = item.routed ? minutesBetween(item.arrivedAt, item.routed.createdAt) : null;
 
   return <div className="tr-work">
+    <div className="tr-main">
     <section className="tr-request" data-rec="request" aria-label="Request">
       <header><Mail aria-hidden /><h2>{item.subject}</h2>
         <p>{[item.fromName, item.fromAddress, ago(minutesBetween(item.arrivedAt, iso))].filter(Boolean).join(' · ')}</p></header>
       <div className="tr-request-body">{item.body.split(/\r?\n/).filter(line => line.trim()).map((line, index) => <p key={index}>{line}</p>)}</div>
       {item.routed && <p className="tr-routed" data-rec="routed" role="status"><Check aria-hidden /> Routed to {item.routed.queue} · {item.routed.priority}{' '}
-        <a className="tr-open" data-source="crm" href={lexRecordUrl('Case', item.routed.caseId)} target="_blank" rel="noreferrer">Open Case {item.routed.caseNumber}</a>
+        <button type="button" className="tr-open" data-source="crm" data-action="open-case" onClick={() => item.routed && openCase(item.routed.caseId)}>Open Case {item.routed.caseNumber}</button>
         {routedAfter != null && <span>{routedAfter} min from email to route</span>}</p>}
     </section>
 
-    <section className="tr-card" data-rec="triage" data-triage={state} data-source={source === 'model' ? 'model' : 'rules'} aria-busy={state === 'reading'}>
+    <section className="tr-card" data-rec="triage" data-triage={state} data-settled={settled} data-source={source === 'model' ? 'model' : 'rules'} aria-busy={state === 'reading'}>
       <h2>Agentforce triage</h2>
       {state === 'idle' && <><p className="tr-reading">Agentforce hasn't read this request yet.</p>
         <button type="button" className="primary" data-action="read" onClick={() => setReading(true)}>Read with Agentforce</button></>}
-      {state === 'reading' && <p className="tr-reading" role="status">Agentforce is reading…</p>}
+      {state === 'reading' && <ol className="tr-steps" role="status" aria-label="Agentforce is reading">
+        {steps.map(([text, from], i) => { const at = settled ? (staged.step > i ? 'done' : staged.step === i ? 'active' : 'waiting') : i === 0 ? 'active' : 'waiting';
+          return <li key={text} data-step={at}><span className="tr-step-dot" aria-hidden="true">{at === 'done' ? <Check size={13} /> : null}</span>
+            <span>{text}{at === 'active' ? '…' : ''}</span><small>{from}</small></li>; })}</ol>}
       {state === 'error' && (outside
         ? <p role="alert">This request isn't linked to a client in your book.</p>
         : <p role="alert">Agentforce couldn't load the history it needs. <button type="button" className="text-button" onClick={() => { history.retry(); txns.retry(); }}>Retry</button></p>)}
       {triage && <>
         <p className="tr-caption">{source === 'model' ? 'Agentforce · read from the email' : 'Agentforce triage rules · model unavailable'}</p>
-        <div data-field="intent"><span><Tag size={14} aria-hidden="true" />Intent</span><strong>{triage.intent}</strong><p>{triage.summary}</p></div>
-        <div data-field="urgency" data-level={triage.urgency}><span><Gauge size={14} aria-hidden="true" />Urgency</span><strong>{triage.urgency === 'High' ? 'Urgent · High' : 'Medium'}</strong>
-          <ul>{triage.urgencyWhy.map(why => <li key={why}>{why}</li>)}</ul></div>
-        <div data-field="route"><span><Route size={14} aria-hidden="true" />Suggested route</span><strong>{triage.route.queueLabel} · {triage.route.priority} priority</strong>
-          <p>Type {triage.route.typeLabel}{triage.route.linkCase && ` · links Case ${triage.route.linkCase.number}`}</p></div>
+        <div data-field="assessment" data-level={triage.urgency}>
+          <div className="tr-assess"><span><Tag size={14} aria-hidden="true" />Intent</span><strong>{triage.intent}</strong></div>
+          <div className="tr-assess"><span><ShieldAlert size={14} aria-hidden="true" />Urgency</span><strong>{triage.urgency === 'High' ? 'Urgent · High' : 'Medium'}</strong></div>
+          {triage.summary && <p>{triage.summary}</p>}
+          {triage.urgencyWhy.length > 0 && <ul>{triage.urgencyWhy.map(why => <li key={why}>{why}</li>)}</ul>}</div>
+        <div data-field="route" className="tr-next"><span className="tr-next-icon" aria-hidden="true"><Route size={20} /></span>
+          <div><small>Suggested next step</small><strong>Send to {triage.route.queueLabel} · {triage.route.priority} priority</strong>
+          <p>Type {triage.route.typeLabel}{triage.route.linkCase && ` · links Case ${triage.route.linkCase.number}`}</p></div></div>
         <ul data-field="reasons" aria-label="Reasons">{triage.reasons.map(r => <li key={r.label} data-reason={r.label} data-source={sourceKind(r.source)}>
           <span className="tr-ctx-icon" aria-hidden="true">{reasonIcon(r)}</span>
           <div className="tr-ctx-body"><strong>{r.label}</strong> <span>{r.detail}</span> <SourceMark source={`${r.source} · ${date(r.date)}`} kind={sourceKind(r.source)} /></div></li>)}</ul>
         {!item.routed && <button type="button" className="primary" data-action="route" onClick={() => setReviewing(true)}>Review route</button>}
       </>}
     </section>
+    </div>
 
     <section className="tr-context" data-rec="context" aria-label="Connected context">
       <h2>Connected context</h2>
-      <ul>
-        <ContextRow id="profile" kind="crm" icon={<UserRound size={16} />}><RowState source={client}>{profile => <>
-          {profile.name} · <b>{profile.segment}</b> · {profile.category} · {profile.owner ? `${profile.owner}'s book` : 'Your book'}
-          {profile.holdings.length > 0 && ` · ${profile.holdings.map(h => h.name).join(', ')}`}{' '}
-          <span className="tr-marks"><SourceMark source="Salesforce profile" />{onFile.data && <SourceMark source="Data 360 email on file" />}</span></>}</RowState></ContextRow>
-        <ContextRow id="txn" rec="txn" kind="dc" match={!!match} icon={<CreditCard size={16} />}><RowState source={txns}>{() => match
-          ? <><b>{money2(match.txn.amount)}</b> on {date(match.txn.date)} · {match.txn.merchant}{account ? ` · ${shortAccountName(account.name)}` : ''}{' '}
-            {match.largestThisWeek && <small className="tr-note">Largest this week · {match.others.count} others {money2(match.others.min)}–{money2(match.others.max)}</small>}{' '}
+      <ul className="tr-facts">
+        <ContextRow id="profile" kind="crm" icon={<UserRound size={16} />} title="Client"><RowState source={client}>{profile => <>
+          <span>{profile.name}</span>
+          <span className="tr-chips">{profile.segment && <em className="tr-tier"><Star size={13} aria-hidden="true" />{profile.segment} client</em>}
+            {profile.category && <em className="tr-chip-tag">{profile.category}</em>}
+            <em className="tr-chip-tag">{profile.owner ? `${profile.owner}'s book` : 'Your book'}</em></span>
+          <SourceMark source="Salesforce profile" /></>}</RowState></ContextRow>
+        <ContextRow id="accounts" kind="crm" icon={<Landmark size={16} />} title="Accounts"><RowState source={client}>{profile => profile.holdings.length
+          ? <><span className="tr-chips">{profile.holdings.map(h => <em key={h.id} className="tr-chip-tag">{shortAccountName(h.name)}</em>)}</span>
+            <SourceMark source="Salesforce financial accounts" /></>
+          : <span>No accounts on file.</span>}</RowState></ContextRow>
+        <ContextRow id="email" kind="dc" icon={<AtSign size={16} />} title="Sender"><RowState source={onFile}>{known => <>
+          <span>{item.fromAddress || 'No address'} · {known ? 'matches the email on file' : 'not on file'}</span>
+          <SourceMark source="Data 360 · contact points" /></>}</RowState></ContextRow>
+        <ContextRow id="txn" rec="txn" kind="dc" match={!!match} icon={<CreditCard size={16} />} title="Card charge"><RowState source={txns}>{() => !triage ? <span className="tr-pending">Agentforce matches the charge when it reads the email.</span> : match
+          ? <><span><b>{money2(match.txn.amount)}</b> on {date(match.txn.date)} · {match.txn.merchant}{account ? ` · ${shortAccountName(account.name)}` : ''}</span>
+            {match.largestThisWeek && <small className="tr-note">Largest that week · {match.others.count} others {money2(match.others.min)}–{money2(match.others.max)}</small>}
             <SourceMark source="Data 360 · card transactions" /></>
-          : 'No card charge matched in the week before the email.'}</RowState></ContextRow>
+          : <span>No card charge matched the email.</span>}</RowState></ContextRow>
       </ul>
-      <div className="tr-history" data-rec="history"><h3>History</h3><ul>
-        <ContextRow id="fraud" kind="crm" icon={<ShieldAlert size={16} />}><RowState source={history}>{() => fraud
-          ? <>{fraud.subject} · {date(fraud.date)} · {fraud.status} <SourceMark source="Salesforce Task" /></>
-          : 'No earlier fraud alert on file.'}</RowState></ContextRow>
-        <ContextRow id="case" kind="crm" icon={<LifeBuoy size={16} />}><RowState source={history}>{() => dispute
-          ? <>Case {dispute.number} · {dispute.subject} · open in {dispute.owner} since {date(dispute.createdAt)}{' '}
+      <ul className="tr-facts" data-rec="history" aria-label="History">
+        <ContextRow id="fraud" kind="crm" icon={<ShieldAlert size={16} />} title="Fraud alert"><RowState source={history}>{() => !triage ? <span className="tr-pending">Agentforce checks for past fraud alerts when it reads the email.</span> : fraud
+          ? <><span>{fraud.subject} · {date(fraud.date)} · {fraud.status}</span><SourceMark source="Salesforce Task" /></>
+          : <span>No earlier fraud alert on file.</span>}</RowState></ContextRow>
+        <ContextRow id="case" kind="crm" icon={<LifeBuoy size={16} />} title="Open case"><RowState source={history}>{() => dispute
+          ? <><span>Case {dispute.number} · {dispute.subject} · open in {dispute.owner} since {date(dispute.createdAt)}</span>
             <SourceMark source={`Salesforce Case · ${dispute.origin} · ${dispute.priority}`} /></>
-          : 'No open dispute case on file.'}</RowState></ContextRow>
-      </ul></div>
+          : <span>No open dispute case on file.</span>}</RowState></ContextRow>
+      </ul>
     </section>
     {reviewing && triage && <RouteReview item={item} triage={triage} ownerId={ownerId} ownerName={client.data?.owner || 'You'} arrivedAfter={ago(minutesBetween(item.arrivedAt, iso))}
-      clientName={client.data?.name ?? item.clientName} close={() => setReviewing(false)} refreshInbox={refreshInbox} />}
+      clientName={client.data?.name ?? item.clientName} close={() => setReviewing(false)} refreshInbox={refreshInbox} openCase={openCase} />}
   </div>;
 }
 
-function RouteReview({ item, triage, ownerId, ownerName, clientName, arrivedAfter, close, refreshInbox }: {
-  item: InboxItem; triage: TriageResult; ownerId: string; ownerName: string; clientName: string; arrivedAfter: string; close: () => void; refreshInbox: () => void;
+type WriteStatus = 'proposed' | 'writing' | 'written' | 'failed';
+const writeText: Record<WriteStatus, string> = { proposed: 'Draft', writing: 'Writing to Salesforce…', written: 'Written', failed: 'Not written' };
+function WritePill({ status }: { status: WriteStatus }) {
+  return <span className="tr-write-pill" data-status={status}>{status === 'written' && <CheckCircle2 size={13} aria-hidden="true" />}{writeText[status]}</span>;
+}
+
+function RouteReview({ item, triage, ownerId, ownerName, clientName, arrivedAfter, close, refreshInbox, openCase }: {
+  item: InboxItem; triage: TriageResult; ownerId: string; ownerName: string; clientName: string; arrivedAfter: string;
+  close: () => void; refreshInbox: () => void; openCase: (id: string) => void;
 }) {
-  const { toast } = useToast();
   const [queue, setQueue] = useState<QueueName>(triage.route.queue);
   const [priority, setPriority] = useState<RoutePriority>(triage.route.priority);
-  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<WriteStatus>('proposed');
+  const [caseId, setCaseId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [requestId] = useState(() => crypto.randomUUID());
   const locked = useRef(false);
   const final = withOverrides(triage, queue, priority);
   const today = localIsoDate();
   const input = buildRouteInput(final, item, ownerId, today, requestId);
+  const busy = status === 'writing';
+  const done = status === 'written';
   async function send() {
     if (locked.current) return;
     locked.current = true;
-    setBusy(true);
+    setStatus('writing');
     setError(null);
     try {
-      await routeWrite(input);
-      toast(`Routed to ${final.route.queueLabel}`, input.subject);
-      close();
-      refreshInbox();
+      setCaseId(await routeWrite(input));
+      setStatus('written');
     } catch (failure) {
+      setStatus('failed');
       setError(failure instanceof Error ? failure.message : 'Routing failed.');
     } finally {
       locked.current = false;
-      setBusy(false);
     }
   }
+  // Refresh the inbox only once the modal closes, so the written state stays on screen.
+  const finish = () => { close(); if (done) refreshInbox(); };
   const linked = final.route.linkCase;
-  return <Modal open onClose={busy ? () => undefined : close} title="Review route" subtitle={`${clientName} · nothing is written until you submit`}
-    icon={<Route size={18} aria-hidden="true" />} tone="accent" wide
-    footer={<><button type="button" className="secondary" disabled={busy} onClick={close}>Cancel</button>
-      <button type="button" data-action="submit" className="primary" disabled={busy}
-      onClick={() => void send()}>{busy ? 'Routing…' : `Route to ${final.route.queueLabel}`}</button></>}>
+  const footer = done ? <>
+    <span className="tr-review-done" role="status">The case and the follow-up are in Salesforce</span>
+    <button type="button" className="secondary" onClick={finish}>Done</button>
+    {caseId && <button type="button" className="primary" data-action="open-case" onClick={() => { close(); refreshInbox(); openCase(caseId); }}>Open the new case</button>}
+  </> : <>
+    <span className="tr-review-note">Nothing is written until you submit.</span>
+    <button type="button" className="secondary" disabled={busy} onClick={close}>Cancel</button>
+    <button type="button" data-action="submit" className="primary" disabled={busy}
+      onClick={() => void send()}>{busy ? 'Writing…' : `Route to ${final.route.queueLabel}`}</button>
+  </>;
+  return <Modal open onClose={busy ? () => undefined : finish} title="Review route" subtitle={`${clientName} · ${done ? 'routed' : 'nothing is written until you submit'}`}
+    icon={<Route size={18} aria-hidden="true" />} tone="accent" wide footer={footer}>
     <div className="tr-review">
       <ul className="tr-review-items">
-        <li className="tr-review-item" data-item="case">
+        <li className="tr-review-item" data-item="case" data-status={status}>
           <header><span className="tr-review-icon" aria-hidden="true"><LifeBuoy size={20} /></span>
             <span className="tr-review-heading"><span className="tr-review-kind">New case · {final.route.queueLabel} queue</span><strong>{input.subject}</strong></span>
-            <span className="tr-review-pill" data-level={priority}>{priority} priority</span></header>
+            <span className="tr-review-pills"><span className="tr-review-pill" data-level={priority}>{priority} priority</span><WritePill status={status} /></span></header>
           <div className="tr-review-meta">
             <span className="tr-meta-chip"><Tag size={13} aria-hidden="true" />{final.route.typeLabel}{final.route.reason && ` · ${final.route.reason}`}</span>
             <span className="tr-meta-chip"><Route size={13} aria-hidden="true" />Queue {final.route.queueLabel}</span>
@@ -219,21 +305,21 @@ function RouteReview({ item, triage, ownerId, ownerName, clientName, arrivedAfte
             {linked && <span className="tr-meta-chip"><Link2 size={13} aria-hidden="true" />Links Case {linked.number} · open in {linked.owner}</span>}
           </div>
           {final.route.recordType && <SourceMark source="Salesforce record type: Transaction Dispute" kind="crm" />}
-          {linked && <footer><a className="tr-open" data-source="crm" href={lexRecordUrl('Case', linked.id)} target="_blank" rel="noreferrer">Open Case {linked.number}</a></footer>}
         </li>
-        <li className="tr-review-item" data-item="task">
+        <li className="tr-review-item" data-item="task" data-status={status}>
           <header><span className="tr-review-icon" aria-hidden="true"><CalendarClock size={20} /></span>
-            <span className="tr-review-heading"><span className="tr-review-kind">Follow-up task</span><strong>{ownerName} owns the follow-up</strong></span></header>
+            <span className="tr-review-heading"><span className="tr-review-kind">Follow-up task</span><strong>{ownerName} owns the follow-up</strong></span>
+            <span className="tr-review-pills"><WritePill status={status} /></span></header>
           <div className="tr-review-meta">
             <span className="tr-meta-chip"><UserRound size={13} aria-hidden="true" />{ownerName}</span>
             <span className="tr-meta-chip"><CalendarClock size={13} aria-hidden="true" />Due {date(nextDay(today))}</span>
           </div>
         </li>
       </ul>
-      <div className="tr-review-controls"><label>Priority <select value={priority} disabled={busy} onChange={event => setPriority(priorityChoices.find(p => p === event.target.value) ?? priority)}>
+      {!done && <div className="tr-review-controls"><label>Priority <select value={priority} disabled={busy} onChange={event => setPriority(priorityChoices.find(p => p === event.target.value) ?? priority)}>
         {priorityChoices.map(p => <option key={p} value={p}>{p}</option>)}</select></label>
       <label>Queue <select value={queue} disabled={busy} onChange={event => setQueue(queueChoices.find(q => q === event.target.value) ?? queue)}>
-        {queueChoices.map(q => <option key={q} value={q}>{QUEUE_LABELS[q]}</option>)}</select></label></div>
+        {queueChoices.map(q => <option key={q} value={q}>{QUEUE_LABELS[q]}</option>)}</select></label></div>}
       {error && <p role="alert">{error}</p>}
     </div>
   </Modal>;

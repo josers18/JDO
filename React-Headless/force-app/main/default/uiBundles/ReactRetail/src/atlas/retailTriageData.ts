@@ -79,7 +79,37 @@ export async function readInbox(ownerId: string): Promise<InboxItem[]> {
   return [...emailItems, ...caseItems].sort((a, b) => Date.parse(b.arrivedAt) - Date.parse(a.arrivedAt));
 }
 
-export type TriageClient = { name: string; segment: string; category: string; owner: string; holdings: { id: string; name: string }[] };
+export type QueueStat = { open: number; oldest: string };
+export type QueueStats = { general: QueueStat | null; backOffice: QueueStat | null };
+
+/** Open cases per routing queue for the banker's book, with the oldest one's created date. */
+export async function readQueueStats(ownerId: string): Promise<QueueStats> {
+  if (!ownerPattern.test(ownerId)) throw new Error('The selected banker could not be verified.');
+  const groups = await executeGraphQL<Result>(`query RetailTriageQueues { uiapi { query {
+    Group(where: { and: [ { Type: { eq: "Queue" } }, { DeveloperName: { in: ["${ROUTE_QUEUES.backOffice}","${ROUTE_QUEUES.general}"] } } ] }) {
+      edges { node { Id DeveloperName @optional { value } } } }
+  } } }`);
+  const idFor = (name: string) => nodes(groups, 'Group').find(node => field(node, 'DeveloperName') === name)?.Id;
+  const general = idFor(ROUTE_QUEUES.general);
+  const backOffice = idFor(ROUTE_QUEUES.backOffice);
+  const valid = (id?: string): id is string => !!id && /^00G\w{12}(\w{3})?$/.test(id);
+  const block = (alias: string, id: string) => `${alias}: Case(first: 1, where: { and: [ { OwnerId: { eq: "${id}" } }, { IsClosed: { eq: false } },
+      { Account: { OwnerId: { eq: "${ownerId}" } } } ] }, orderBy: { CreatedDate: { order: ASC } }) {
+      totalCount edges { node { Id CreatedDate @optional { value } } } }`;
+  const parts = [valid(general) ? block('General', general) : '', valid(backOffice) ? block('BackOffice', backOffice) : ''].filter(Boolean);
+  if (!parts.length) return { general: null, backOffice: null };
+  type Counted = { uiapi?: { query?: Record<string, (Edges & { totalCount?: number }) | undefined> } };
+  const data = await executeGraphQL<Counted>(`query RetailTriageQueueStats { uiapi { query { ${parts.join('\n')} } } }`);
+  const stat = (alias: string): QueueStat | null => {
+    const conn = data.uiapi?.query?.[alias];
+    if (!conn) return null;
+    const first = conn.edges?.[0]?.node;
+    return { open: conn.totalCount ?? 0, oldest: first ? str(field(first, 'CreatedDate')) : '' };
+  };
+  return { general: stat('General'), backOffice: stat('BackOffice') };
+}
+
+export type TriageClient ={ name: string; segment: string; category: string; owner: string; holdings: { id: string; name: string }[] };
 
 export async function readTriageClient(ownerId: string, clientId: string): Promise<TriageClient> {
   if (!accountId.test(clientId)) throw new Error(NOT_IN_BOOK);
@@ -110,16 +140,17 @@ const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T
 export async function readCardTransactions(ownerId: string, clientId: string, arrivedAt: string): Promise<Txn[]> {
   const arrived = Date.parse(arrivedAt);
   if (!accountId.test(clientId) || Number.isNaN(arrived)) return [];
-  const from = stamp(Math.floor(arrived / 86400000) * 86400000 - 7 * 86400000);
+  const from = stamp(Math.floor(arrived / 86400000) * 86400000 - 30 * 86400000);
   const to = stamp(arrived);
+  // The Snowflake stream only: the transactions DMO also unions a Databricks stream that can hang every query on it.
   const result = await queryDataCloudForBook<Row>(filter => `
-    SELECT ssot__TransactionDate__c dt, ssot__TransactionAmount__c amt, ssot__Description__c merchant,
-           ssot__FinancialTransactionCategory__c cat, ssot__FinancialAccountId__c fa
-    FROM ssot__FinancialAccountTransaction__dlm
-    WHERE SFAccountID__c = '${clientId}' AND SFAccountID__c ${filter}
-      AND ssot__FinancialAccountTransactionType__c = 'Debit'
-      AND ssot__TransactionDate__c >= TIMESTAMP '${from}' AND ssot__TransactionDate__c <= TIMESTAMP '${to}'
-    ORDER BY ssot__TransactionDate__c DESC LIMIT 40`, ownerId, 40, true);
+    SELECT transactiondate__c dt, CAST(amount__c AS DECIMAL(18,2)) amt, description__c merchant,
+           transaction_category__c cat, accountid__c fa
+    FROM Financial_Transactions_BT_Snow__dll
+    WHERE sfaccountid__c = '${clientId}' AND sfaccountid__c ${filter}
+      AND transaction_type__c = 'Debit'
+      AND transactiondate__c >= TIMESTAMP '${from}' AND transactiondate__c <= TIMESTAMP '${to}'
+    ORDER BY transactiondate__c DESC LIMIT 120`, ownerId, 120, true);
   return result.rows.flatMap((row): Txn[] => {
     const amount = numeric(row.amt);
     return amount == null ? [] : [{ date: str(row.dt), amount, merchant: decodeEntities(str(row.merchant)),

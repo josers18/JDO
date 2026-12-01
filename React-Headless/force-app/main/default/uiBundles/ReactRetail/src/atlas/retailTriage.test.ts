@@ -58,6 +58,14 @@ describe('matchCharge', () => {
     expect(matchCharge([tx('2026-11-24T06:29:00Z', 900, 'Credit'), tx('2026-11-10T06:29:00Z', 700)], ARRIVED, BODY)).toBeNull();
   });
   it('returns null for no rows', () => expect(matchCharge([], ARRIVED, BODY)).toBeNull());
+  it('matches the amount the client named, even a week back', () => {
+    const later = '2026-12-01T14:05:00Z';
+    const rows = [...txns, { ...tx('2026-11-29T06:29:00Z', 105.39), merchant: 'Grocery' }, tx('2026-11-30T06:52:00Z', 6.64)];
+    const match = matchCharge(rows, later, "I don't recognize a $491.71 charge on my debit card from last Tuesday.");
+    expect(match?.txn.amount).toBe(491.71);
+    expect(match?.largestThisWeek).toBe(true);
+    expect(match?.others.max).toBe(185.28);
+  });
   it('parses the Data 360 "UTC" date format', () => {
     expect(matchCharge([tx('2026-11-24 06:29:20.000 UTC', 491.71)], ARRIVED, BODY)?.txn.amount).toBe(491.71);
   });

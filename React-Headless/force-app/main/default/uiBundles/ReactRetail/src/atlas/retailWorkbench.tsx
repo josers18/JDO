@@ -97,7 +97,7 @@ function Desk({ ownerId }: { ownerId: string }) {
         {source.data && <p>{source.data.totalCount.toLocaleString()} {mode === 'service' ? 'open service cases' : 'open commitments'}</p>}</div></div>
       <Choices className="ps-switches" items={[[ 'service','Service' ], ['commitments','Commitments'], ['triage','Triage']]} selected={mode} update={value => { setCursors([]); update({ lens: value, record: null, step: null, cursor: null }); }} label="Retail work queue" />
       <SourceNotice source={source} empty={!rows.length} />
-      <div className="ps-work-queue" aria-label={mode === 'service' ? 'CRM service cases' : 'Open commitments'}>{rows.map(row => <button key={row.Id} aria-pressed={selected?.Id === row.Id} onClick={() => update({ record: `${root}:${row.Id}`, step: null })}>
+      <div className="ps-work-queue" aria-label={mode === 'service' ? 'CRM service cases' : 'Open commitments'}>{(selected && !rows.some(row => row.Id === selected.Id) ? [selected, ...rows] : rows).map(row => <button key={row.Id} aria-pressed={selected?.Id === row.Id} onClick={() => update({ record: `${root}:${row.Id}`, step: null })}>
         <span className={`ps-queue-dot ${priorityClass(label(row, 'Priority'))}`} /><strong>{label(row, 'Subject')}</strong>
         <small>{[relationship(row).name, label(row, 'Status', '')].filter(Boolean).join(' · ')}</small>
       </button>)}</div>

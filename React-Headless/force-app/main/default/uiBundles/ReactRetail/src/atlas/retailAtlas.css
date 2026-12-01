@@ -7644,6 +7644,15 @@
 .atlas-retail-workspace .ps-retail-desk > aside .ps-switches button {
   padding: 9px 14px;
 }
+/* Service · Commitments · Triage stay on one line in the narrow queue column. */
+.atlas-retail-workspace :is(.ps-retail-desk > aside, .tr-aside) .ps-switches {
+  flex-wrap: nowrap;
+}
+.atlas-retail-workspace .ps-retail-desk > aside .ps-switches button {
+  font-size: 15px;
+  padding: 8px 13px;
+  white-space: nowrap;
+}
 .atlas-retail-workspace .ps-prep-meter {
   margin: 25px 0 12px;
 }
