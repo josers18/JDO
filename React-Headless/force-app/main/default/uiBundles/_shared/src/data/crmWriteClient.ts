@@ -18,7 +18,7 @@ import { invalidateAtlasReads } from './atlasReadCache';
  */
 import { createDataSDK } from '@salesforce/platform-sdk';
 
-export type CrmAction = 'task' | 'event' | 'case' | 'email' | 'update' | 'delete' | 'goal' | 'lifeEvent' | 'lead' | 'opportunity' | 'meetingNote' | 'note' | 'kyc';
+export type CrmAction = 'task' | 'event' | 'case' | 'email' | 'update' | 'delete' | 'goal' | 'lifeEvent' | 'lead' | 'opportunity' | 'meetingNote' | 'note' | 'kyc' | 'route' | 'caseComment';
 
 export interface CrmWriteInput {
   action: CrmAction;
@@ -98,6 +98,18 @@ export interface CrmWriteInput {
   toAddress?: string;
   /** Email HTML body. */
   htmlBody?: string;
+  /** route: queue DeveloperName (allowlisted server-side) the new Case is owned by. */
+  queue?: string;
+  /** route: Case the new Case links to (Case.ParentId, same Account). */
+  parentId?: string;
+  /** route: inbound EmailMessage the Case is created from (Case.SourceId). */
+  sourceId?: string;
+  /** route: Case record type DeveloperName (allowlisted server-side). */
+  recordType?: string;
+  /** route: Case.Reason (allowlisted server-side). */
+  reason?: string;
+  /** route: subject of the follow-up Task for ownerId. */
+  followUpSubject?: string;
 }
 
 export interface CrmWriteResult {

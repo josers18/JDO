@@ -940,4 +940,169 @@ private class CrmWriteRestTest {
         System.assertEquals('Email', t.Type, 'type');
         System.assertEquals('Completed', t.Status, 'status');
     }
+
+    // ---- route / caseComment ----
+
+    private static void ensureQueue(String devName) {
+        if ([SELECT COUNT() FROM QueueSobject WHERE SobjectType = 'Case' AND Queue.Type = 'Queue' AND Queue.DeveloperName = :devName] > 0) { return; }
+        // Setup objects (Group/QueueSobject) can't mix with non-setup DML in one transaction without runAs.
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            List<Group> existing = [SELECT Id FROM Group WHERE Type = 'Queue' AND DeveloperName = :devName LIMIT 1];
+            Group g = existing.isEmpty() ? new Group(Name = devName, DeveloperName = devName, Type = 'Queue') : existing[0];
+            if (existing.isEmpty()) { insert g; }
+            insert new QueueSobject(QueueId = g.Id, SobjectType = 'Case');
+        }
+    }
+
+    private static Id queueId(String devName) {
+        return [SELECT QueueId FROM QueueSobject WHERE SobjectType = 'Case' AND Queue.DeveloperName = :devName LIMIT 1].QueueId;
+    }
+
+    private static EmailMessage incomingEmail(Id acctId) {
+        EmailMessage em = new EmailMessage(
+            Incoming = true, Status = '0', RelatedToId = acctId, Subject = 'Charge I do not recognize',
+            TextBody = 'I do not recognize a charge.', FromAddress = 'client@example.com', ToAddress = 'service@example.com'
+        );
+        insert em;
+        return em;
+    }
+
+    private static Map<String, Object> routeBody(Id acctId, Id emailId, String queue) {
+        return new Map<String, Object>{
+            'action' => 'route', 'subject' => 'Card dispute', 'description' => 'Client reports an unknown charge.',
+            'accountId' => acctId, 'sourceId' => emailId, 'queue' => queue, 'priority' => 'High',
+            'ownerId' => UserInfo.getUserId(), 'followUpSubject' => 'Follow up with client', 'dueDate' => '2026-12-01'
+        };
+    }
+
+    @IsTest
+    static void routesEmailToQueueAndIsIdempotent() {
+        ensureQueue('FINS_Back_Office');
+        Account a = new Account(Name = 'Route Client');
+        insert a;
+        Case prior = new Case(Subject = 'Open dispute', AccountId = a.Id);
+        insert prior;
+        EmailMessage em = incomingEmail(a.Id);
+        Map<String, Object> body = routeBody(a.Id, em.Id, 'FINS_Back_Office');
+        body.put('parentId', prior.Id);
+        body.put('reason', 'Fraud Concern');
+        body.put('recordType', 'FINS_Retail_Banking_Starter_Transaction_Dispute');
+        setupRequest(JSON.serialize(body));
+        CrmWriteRest.write();
+        System.assertEquals(200, RestContext.response.statusCode, 'route should 200');
+        Id caseId = (Id) parseBody().get('id');
+        Case c = [SELECT OwnerId, ParentId, SourceId, Priority, Origin, Reason, AccountId, RecordTypeId, SuppliedEmail FROM Case WHERE Id = :caseId];
+        System.assertEquals(queueId('FINS_Back_Office'), c.OwnerId, 'owned by queue');
+        System.assertEquals(prior.Id, c.ParentId, 'linked to prior case');
+        System.assertEquals(em.Id, c.SourceId, 'source email');
+        System.assertEquals('High', c.Priority, 'priority');
+        System.assertEquals('Email', c.Origin, 'origin');
+        System.assertEquals('Fraud Concern', c.Reason, 'reason');
+        System.assertEquals(a.Id, c.AccountId, 'account');
+        System.assertEquals(
+            Schema.SObjectType.Case.getRecordTypeInfosByDeveloperName().get('FINS_Retail_Banking_Starter_Transaction_Dispute').getRecordTypeId(),
+            c.RecordTypeId, 'record type');
+        System.assertEquals('client@example.com', c.SuppliedEmail, 'supplied email');
+        List<Task> tasks = [SELECT OwnerId, Subject, Priority, ActivityDate FROM Task WHERE WhatId = :caseId];
+        System.assertEquals(1, tasks.size(), 'follow-up task');
+        System.assertEquals(UserInfo.getUserId(), tasks[0].OwnerId, 'task owner');
+        System.assertEquals('Follow up with client', tasks[0].Subject, 'task subject');
+        System.assertEquals(Date.newInstance(2026, 12, 1), tasks[0].ActivityDate, 'task due date');
+        // A repeat (no requestId, new click) returns the same case and creates nothing more.
+        setupRequest(JSON.serialize(body));
+        CrmWriteRest.write();
+        System.assertEquals(200, RestContext.response.statusCode, 'repeat should 200');
+        System.assertEquals(caseId, (Id) parseBody().get('id'), 'same case returned');
+        System.assertEquals(1, [SELECT COUNT() FROM Case WHERE SourceId = :em.Id], 'one routed case');
+        System.assertEquals(1, [SELECT COUNT() FROM Task WHERE WhatId = :caseId], 'one task');
+    }
+
+    @IsTest
+    static void routeRejectsBadInput() {
+        ensureQueue('FINS_Back_Office');
+        Account a = new Account(Name = 'Route Client');
+        Account other = new Account(Name = 'Other Client');
+        insert new List<Account>{ a, other };
+        EmailMessage em = incomingEmail(a.Id);
+        Case otherCase = new Case(Subject = 'Other account case', AccountId = other.Id);
+        insert otherCase;
+
+        Map<String, Object> body = routeBody(a.Id, em.Id, 'SDO_Service_Turbine');
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'queue outside allowlist');
+
+        body = routeBody(a.Id, em.Id, 'FINS_Back_Office');
+        body.put('priority', 'Urgent');
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'priority outside picklist');
+
+        body = routeBody(other.Id, em.Id, 'FINS_Back_Office');
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'email belongs to another account');
+
+        body = routeBody(a.Id, em.Id, 'FINS_Back_Office');
+        body.put('parentId', otherCase.Id);
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'parent on another account');
+
+        body = routeBody(a.Id, em.Id, 'FINS_Back_Office');
+        body.put('recordType', 'Not_Allowed');
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'record type outside allowlist');
+
+        body = routeBody(a.Id, em.Id, 'FINS_Back_Office');
+        body.put('reason', 'Bogus');
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'reason outside allowlist');
+
+        body = routeBody(a.Id, a.Id, 'FINS_Back_Office');
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'sourceId must be an email');
+
+        body = routeBody(a.Id, em.Id, 'FINS_Back_Office');
+        body.put('dueDate', 'next week');
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'unparseable due date');
+
+        body = routeBody(a.Id, em.Id, 'FINS_Back_Office');
+        body.put('ownerId', a.Id);
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'owner must be a user');
+
+        System.assertEquals(0, [SELECT COUNT() FROM Case WHERE SourceId = :em.Id], 'nothing written');
+    }
+
+    @IsTest
+    static void createsCaseComment() {
+        Case c = new Case(Subject = 'Comment target');
+        insert c;
+        setupRequest('{"action":"caseComment","recordId":"' + c.Id + '","description":"Payment change reviewed."}');
+        CrmWriteRest.write();
+        System.assertEquals(200, RestContext.response.statusCode, 'comment should 200');
+        List<CaseComment> comments = [SELECT CommentBody, IsPublished FROM CaseComment WHERE ParentId = :c.Id];
+        System.assertEquals(1, comments.size(), 'one comment');
+        System.assertEquals('Payment change reviewed.', comments[0].CommentBody, 'body');
+        System.assertEquals(false, comments[0].IsPublished, 'internal comment');
+    }
+
+    @IsTest
+    static void caseCommentRejectsNonCaseAndBlank() {
+        Account a = new Account(Name = 'Not a case');
+        insert a;
+        setupRequest('{"action":"caseComment","recordId":"' + a.Id + '","description":"Text"}');
+        CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'account id should 400');
+        Case c = new Case(Subject = 'Comment target');
+        insert c;
+        setupRequest('{"action":"caseComment","recordId":"' + c.Id + '","description":"  "}');
+        CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'blank comment should 400');
+        System.assertEquals(0, [SELECT COUNT() FROM CaseComment WHERE ParentId = :c.Id], 'nothing written');
+        Case gone = new Case(Subject = 'Deleted target');
+        insert gone;
+        delete gone;
+        setupRequest('{"action":"caseComment","recordId":"' + gone.Id + '","description":"Text"}');
+        CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'inaccessible case should 400');
+    }
 }

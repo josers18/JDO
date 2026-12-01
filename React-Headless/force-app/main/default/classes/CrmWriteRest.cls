@@ -9,7 +9,7 @@
  * fetch() path.
  *
  *   POST /services/apexrest/crm/
- *     body: { "action":"task|event|case|email", "subject":"...", ... }
+ *     body: { "action":"task|event|case|email|route|caseComment", "subject":"...", ... }
  *     200:  { "success": true,  "id": "<recordId or null>" }
  *     400:  { "success": false, "error": "message" }
  *     500:  { "success": false, "error": "message" }
@@ -60,6 +60,13 @@ global with sharing class CrmWriteRest {
         public Decimal amount;          // Opportunity.Amount (modeled est. value)
         public String closeDate;        // Opportunity.CloseDate 'YYYY-MM-DD' (default today + 60)
         public String stageName;        // Opportunity.StageName (default 'Prospecting')
+        // Route (triage & route) fields — accountId, subject, description, priority, ownerId, dueDate reused
+        public String queue;            // Case queue DeveloperName (allowlisted) -> Case.OwnerId
+        public String parentId;         // Case.ParentId (existing Case on the same Account to link)
+        public String sourceId;         // Case.SourceId (the incoming EmailMessage being routed)
+        public String recordType;       // Case RecordType DeveloperName (allowlisted)
+        public String reason;           // Case.Reason (allowlisted)
+        public String followUpSubject;  // Subject of the follow-up Task owned by ownerId
     }
 
     /**
@@ -161,8 +168,12 @@ global with sharing class CrmWriteRest {
                 handleUpdate(res, reqBody);
             } else if (action == 'delete') {
                 handleDelete(res, reqBody);
+            } else if (action == 'route') {
+                handleRoute(res, reqBody);
+            } else if (action == 'casecomment') {
+                handleCaseComment(res, reqBody);
             } else {
-                writeError(res, 400, 'Unknown action "' + reqBody.action + '". Use task, event, case, email, goal, lifeEvent, lead, opportunity, meetingNote, note, kyc, update, or delete.');
+                writeError(res, 400, 'Unknown action "' + reqBody.action + '". Use task, event, case, email, goal, lifeEvent, lead, opportunity, meetingNote, note, kyc, update, delete, route, or caseComment.');
             }
             if (receipt != null) {
                 if (res.statusCode == 200) {
@@ -668,6 +679,168 @@ global with sharing class CrmWriteRest {
             return;
         }
         writeSuccess(res, recId);
+    }
+
+    private static final Set<String> ROUTE_QUEUES = new Set<String>{
+        'FINS_Back_Office', 'SDO_Service_General', 'FINS_Tier_1_Queue', 'FINS_Tier_2_Queue', 'FINS_Tier_3_Queue'
+    };
+    private static final Set<String> ROUTE_PRIORITIES = new Set<String>{ 'Critical', 'High', 'Medium', 'Low' };
+    private static final Set<String> ROUTE_RECORD_TYPES = new Set<String>{ 'FINS_Retail_Banking_Starter_Transaction_Dispute' };
+    private static final Set<String> ROUTE_REASONS = new Set<String>{ 'Fraud Concern', 'General Inquiry' };
+
+    private static Id idOf(String value, SObjectType expected) {
+        try {
+            Id parsed = String.isBlank(value) ? null : Id.valueOf(value);
+            return parsed != null && parsed.getSObjectType() == expected ? parsed : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Triage & route: turn an incoming EmailMessage into a Case owned by a queue,
+     * optionally linked to an existing Case (ParentId) and typed by record type,
+     * plus a follow-up Task for ownerId. Every input is validated before any DML.
+     * Idempotent per email: if a Case already has SourceId = sourceId its Id is
+     * returned instead of creating a second one. EmailMessage.ParentId is never
+     * touched (it cannot be updated); the SourceId link is the routed marker.
+     */
+    private static void handleRoute(RestResponse res, WriteRequest req) {
+        if (String.isBlank(req.subject)) {
+            writeError(res, 400, 'A subject is required to route a request.');
+            return;
+        }
+        Id acctId = accountIdOf(req);
+        if (acctId == null) {
+            writeError(res, 400, 'An account is required to route a request.');
+            return;
+        }
+        Id emailId = idOf(req.sourceId, EmailMessage.SObjectType);
+        if (emailId == null) {
+            writeError(res, 400, 'A sourceId of an incoming email is required to route a request.');
+            return;
+        }
+        List<EmailMessage> emails = [SELECT Id, FromAddress FROM EmailMessage WHERE Id = :emailId AND Incoming = true AND RelatedToId = :acctId WITH USER_MODE LIMIT 1];
+        if (emails.isEmpty()) {
+            writeError(res, 400, 'The source email is not an incoming email for this account.');
+            return;
+        }
+        // System mode: the routed Case is queue-owned and may be invisible to the banker
+        // (Private Case OWD); the email check above already authorized the caller.
+        List<Case> existing = [SELECT Id FROM Case WHERE SourceId = :emailId WITH SYSTEM_MODE LIMIT 1];
+        if (!existing.isEmpty()) {
+            writeSuccess(res, existing[0].Id);
+            return;
+        }
+        String queueName = req.queue == null ? '' : req.queue.trim();
+        if (!ROUTE_QUEUES.contains(queueName)) {
+            writeError(res, 400, 'Unsupported queue "' + req.queue + '".');
+            return;
+        }
+        // System mode: queue metadata may be unreadable to non-admin bankers; the name is allowlisted above.
+        List<QueueSobject> queues = [SELECT QueueId FROM QueueSobject WHERE SobjectType = 'Case' AND Queue.Type = 'Queue' AND Queue.DeveloperName = :queueName WITH SYSTEM_MODE LIMIT 1];
+        if (queues.isEmpty()) {
+            writeError(res, 400, 'Queue "' + queueName + '" is not available for cases.');
+            return;
+        }
+        String priority = String.isBlank(req.priority) ? 'Medium' : req.priority.trim();
+        if (!ROUTE_PRIORITIES.contains(priority)) {
+            writeError(res, 400, 'Unsupported priority "' + req.priority + '". Use Critical, High, Medium, or Low.');
+            return;
+        }
+        Id linkedId = null;
+        if (String.isNotBlank(req.parentId)) {
+            linkedId = idOf(req.parentId, Case.SObjectType);
+            if (linkedId == null || [SELECT COUNT() FROM Case WHERE Id = :linkedId AND AccountId = :acctId WITH USER_MODE] == 0) {
+                writeError(res, 400, 'The case to link must be an existing case on the same account.');
+                return;
+            }
+        }
+        Id recordTypeId = null;
+        if (String.isNotBlank(req.recordType)) {
+            Schema.RecordTypeInfo rt = ROUTE_RECORD_TYPES.contains(req.recordType.trim())
+                ? Schema.SObjectType.Case.getRecordTypeInfosByDeveloperName().get(req.recordType.trim())
+                : null;
+            if (rt == null) {
+                writeError(res, 400, 'Unsupported record type "' + req.recordType + '".');
+                return;
+            }
+            recordTypeId = rt.getRecordTypeId();
+        }
+        if (String.isNotBlank(req.reason) && !ROUTE_REASONS.contains(req.reason.trim())) {
+            writeError(res, 400, 'Unsupported reason "' + req.reason + '".');
+            return;
+        }
+        Id taskOwner = idOf(req.ownerId, User.SObjectType);
+        if (String.isNotBlank(req.ownerId)
+            && (taskOwner == null || [SELECT COUNT() FROM User WHERE Id = :taskOwner AND IsActive = true WITH USER_MODE] == 0)) {
+            writeError(res, 400, 'The follow-up owner must be an active user.');
+            return;
+        }
+        Date taskDue = null;
+        if (String.isNotBlank(req.dueDate)) {
+            try {
+                taskDue = Date.valueOf(req.dueDate.trim());
+            } catch (Exception e) {
+                writeError(res, 400, 'Invalid due date "' + req.dueDate + '". Use YYYY-MM-DD.');
+                return;
+            }
+        }
+        String fromAddress = emails[0].FromAddress;
+        Case c = new Case();
+        c.Subject = req.subject.left(255);
+        c.Description = req.description;
+        c.AccountId = acctId;
+        c.Origin = 'Email';
+        c.Status = 'New';
+        c.Priority = priority;
+        c.OwnerId = queues[0].QueueId;
+        c.SourceId = emailId;
+        if (fromAddress != null && fromAddress.length() <= 80 && Pattern.matches('[^@\\s]+@[^@\\s]+\\.[^@\\s]+', fromAddress)) {
+            c.SuppliedEmail = fromAddress;
+        }
+        if (recordTypeId != null)         { c.RecordTypeId = recordTypeId; }
+        if (String.isNotBlank(req.reason)) { c.Reason = req.reason.trim(); }
+        if (linkedId != null)             { c.ParentId = linkedId; }
+        // Case + Task commit together: without a requestId there is no outer savepoint.
+        Savepoint sp = Database.setSavepoint();
+        try {
+            insert c;
+            if (taskOwner != null) {
+                Task t = new Task();
+                t.Subject = String.isBlank(req.followUpSubject) ? 'Follow up on routed request' : req.followUpSubject.left(255);
+                t.WhatId = c.Id;
+                t.OwnerId = taskOwner;
+                t.Priority = 'High';
+                t.Status = 'Not Started';
+                if (taskDue != null) { t.ActivityDate = taskDue; }
+                insert t;
+            }
+        } catch (Exception e) {
+            Database.rollback(sp);
+            throw e;
+        }
+        writeSuccess(res, c.Id);
+    }
+
+    /** Internal (unpublished) comment on a Case: recordId = Case Id, description = CommentBody. */
+    private static void handleCaseComment(RestResponse res, WriteRequest req) {
+        if (String.isBlank(req.description)) {
+            writeError(res, 400, 'Enter the comment text.');
+            return;
+        }
+        Id caseId = idOf(req.recordId, Case.SObjectType);
+        if (caseId == null) {
+            writeError(res, 400, 'A Case recordId is required for a case comment.');
+            return;
+        }
+        if ([SELECT COUNT() FROM Case WHERE Id = :caseId WITH USER_MODE] == 0) {
+            writeError(res, 400, 'The case to comment on was not found or is not accessible.');
+            return;
+        }
+        CaseComment cc = new CaseComment(ParentId = caseId, CommentBody = req.description.left(4000), IsPublished = false);
+        insert as user cc;
+        writeSuccess(res, cc.Id);
     }
 
     private static void writeSuccess(RestResponse res, Id recordId) {
