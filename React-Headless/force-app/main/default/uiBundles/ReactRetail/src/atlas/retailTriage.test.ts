@@ -189,6 +189,12 @@ describe('dynamic cards and plans', () => {
     expect(t.steps.map(s => s.subject)).toContain('Tell Erin the funds are expected Wed, Dec 2');
     expect(t.steps.some(s => s.subject.startsWith('Check whether a large-deposit hold'))).toBe(true);
   });
+  it('uses the posting date for a held check deposit', () => {
+    const check: Txn = { date: '2026-12-01 23:12:48.000 UTC', posted: '2026-12-04 09:00:00.000 UTC', amount: 1850, merchant: 'MOBILE CHECK DEPOSIT', category: 'Transfer', accountId: 'a7k', type: 'Credit', status: 'Pending' };
+    const t = deriveTriage({ ...ev({ deposits: [check], accounts: [checking] }), intent: 'Deposit hold', plan: ['deposits', 'accounts'] });
+    expect(t.cards[0].lines[0]).toBe('Expected available Fri, Dec 4');
+    expect(t.steps.map(s => s.subject)).toContain('Tell Erin the funds are expected Fri, Dec 4');
+  });
   it('sends checks to the address on file', () => {
     const t = deriveTriage({ ...ev({ accounts: [checking], contact: { phones: ['(551) 892-1406'], emails: [], address: '12 Elm St, Hoboken, NJ 07030' } }),
       intent: 'Check order', plan: ['accounts', 'contact'] });

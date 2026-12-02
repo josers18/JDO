@@ -26,7 +26,7 @@ export const INTENT_SOURCES: Record<Intent, SourceName[]> = {
   'Account question': ['accounts'],
 };
 
-export type Txn = { date: string; amount: number; merchant: string; category: string; accountId: string; type?: string; status?: string };
+export type Txn = { date: string; amount: number; merchant: string; category: string; accountId: string; type?: string; status?: string; posted?: string };
 export type Card = { id: string; name: string; type: string; status: string; last4: string; account: string };
 export type FinAccount = { id: string; name: string; type: string; balance: number | null; overdraftProtection: boolean; linkedAccount: string; status: string };
 export type ContactInfo = { phones: string[]; emails: string[]; address: string };
@@ -195,8 +195,11 @@ const cardLabel = (card: Card | undefined) => !card ? 'the card'
 const isChecking = (account: FinAccount) => /checking/i.test(account.name);
 const isSavings = (account: FinAccount) => /savings/i.test(account.name);
 const deposits = (accounts: FinAccount[] = []) => accounts.filter(account => /deposit/i.test(account.type) || isChecking(account) || isSavings(account));
-/** ACH payroll is generally available the business day after it lands. */
-const availableOn = (txn: Txn) => addBusinessDays(new Date(toMs(txn.date)).toISOString().slice(0, 10), 1);
+/** The bank's posting date when it has one (a check hold); otherwise ACH timing, the business day after it lands. */
+const availableOn = (txn: Txn) => {
+  const posted = txn.posted ? toMs(txn.posted) : NaN;
+  return Number.isNaN(posted) ? addBusinessDays(new Date(toMs(txn.date)).toISOString().slice(0, 10), 1) : new Date(posted).toISOString().slice(0, 10);
+};
 const LARGE_DEPOSIT = 5525;
 
 function cardFor(intent: Intent, source: SourceName, ev: Evidence, match: ChargeMatch | null, arrivedAt: string, holdings: { id: string; name: string }[]): ContextCard | null {

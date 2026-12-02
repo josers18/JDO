@@ -168,7 +168,7 @@ const DAY_MS = 86400000;
 const toTxns = (rows: Row[], type: 'Debit' | 'Credit'): Txn[] => rows.flatMap((row): Txn[] => {
   const amount = numeric(row.amt);
   return amount == null ? [] : [{ date: str(row.dt), amount, merchant: decodeEntities(str(row.merchant)),
-    category: decodeEntities(str(row.cat)), accountId: str(row.fa), type, status: str(row.st) }];
+    category: decodeEntities(str(row.cat)), accountId: str(row.fa), type, status: str(row.st), ...(row.pd ? { posted: str(row.pd) } : {}) }];
 });
 
 /** Fee debits (overdraft, NSF, service, late) in the 90 days before the request. */
@@ -192,7 +192,7 @@ export async function readDeposits(ownerId: string, clientId: string, arrivedAt:
   if (!accountId.test(clientId) || Number.isNaN(arrived)) return [];
   const result = await queryDataCloudForBook<Row>(filter => `
     SELECT transactiondate__c dt, CAST(amount__c AS DECIMAL(18,2)) amt, description__c merchant,
-           transaction_category__c cat, accountid__c fa, transaction_status__c st
+           transaction_category__c cat, accountid__c fa, transaction_status__c st, postingdate__c pd
     FROM Financial_Transactions_BT_Snow__dll
     WHERE sfaccountid__c = '${clientId}' AND sfaccountid__c ${filter}
       AND transaction_type__c = 'Credit' AND transaction_category__c IN ('Paycheck','Transfer')
