@@ -8,12 +8,12 @@
 .tr-inbox button[aria-pressed='true'] { border-color: var(--m-accent); background: color-mix(in srgb, var(--m-accent) 5%, var(--m-paper)); box-shadow: inset 4px 0 0 var(--m-accent); }
 .tr-channel { grid-area: icon; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--m-accent); }
 .tr-channel svg { width: 18px; height: 18px; }
-.tr-inbox strong { grid-area: name; font-size: 15px; }
+.tr-inbox strong { grid-area: name; font-size: 14px; }
 .tr-subject { grid-area: subject; font-weight: 600; font-size: 14px; }
 .tr-first { grid-area: first; color: var(--m-muted); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tr-age { grid-area: age; color: var(--m-muted); font-size: 12px; white-space: nowrap; }
 .tr-tags { grid-area: tags; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.tr-tag { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #eef1f5; color: var(--m-muted); }
+.tr-tag { padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef1f5; color: var(--m-muted); }
 .tr-tag[data-status='open'] { background: #fef1d6; color: #8c4b02; }
 .tr-tag[data-status='routed'] { background: #e3f3e8; color: #2e844a; }
 /* Queue metrics strip */
@@ -22,7 +22,7 @@
 .tr-metrics li[data-source='crm'] { --src: var(--tr-crm); }
 .tr-metric-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; color: var(--src); background: color-mix(in srgb, var(--src) 12%, transparent); }
 .tr-metrics small { display: block; color: var(--m-muted); font-size: 12px; }
-.tr-metrics strong { display: block; font-size: 22px; line-height: 1.2; }
+.tr-metrics strong { display: block; font-size: 20px; line-height: 1.2; }
 .tr-metrics p { margin: 2px 0 0; color: var(--m-muted); font-size: 12px; }
 .tr-empty { display: grid; justify-items: center; gap: 6px; padding: 40px 24px; border: 1px dashed var(--m-line); border-radius: 12px; text-align: center; color: var(--m-muted); background: color-mix(in srgb, var(--m-accent) 4%, var(--m-paper)); }
 .tr-empty > svg { width: 28px; height: 28px; color: var(--m-accent); }
@@ -32,7 +32,7 @@
 .tr-request header { display: grid; grid-template-columns: 20px 1fr; column-gap: 8px; align-items: center; }
 .tr-request header h2 { margin: 0; }
 .tr-request header p { grid-column: 2; margin: 2px 0 0; color: var(--m-muted); font-size: 13px; }
-.tr-request-body p { margin: 8px 0 0; color: var(--m-ink); font-size: 15px; line-height: 1.55; max-width: 64ch; }
+.tr-request-body p { margin: 8px 0 0; color: var(--m-ink); font-size: 14px; line-height: 1.55; max-width: 64ch; }
 .tr-routed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--m-accent); font-weight: 600; }
 .tr-routed svg { width: 16px; height: 16px; }
 .tr-routed span { color: var(--m-muted); font-weight: 400; }
@@ -82,8 +82,8 @@
 .tr-card .tr-next > .tr-next-icon, .tr-card .tr-next > .tr-next-icon svg { color: #fff; }
 .tr-card .tr-next > .tr-next-icon { display: grid; font-size: inherit; }
 .tr-next-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--m-accent); color: #fff; }
-.tr-next small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-accent); }
-.tr-next strong { display: block; font-size: 17px; line-height: 1.3; }
+.tr-next small { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-accent); }
+.tr-next strong { display: block; font-size: 16px; line-height: 1.3; }
 .tr-next p { margin: 2px 0 0; color: var(--m-muted); font-size: 13px; }
 /* The client's tier: the one fact the banker should see first, so it is filled gold, not another source-colored chip. */
 .tr-tier { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; font-style: normal; color: #6b4300; background: linear-gradient(135deg, #ffe08a, #f8c24a); box-shadow: 0 1px 3px rgba(140, 90, 0, .25); }
@@ -92,7 +92,7 @@
 .tr-fact { --src: var(--tr-email); display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; min-height: 44px; padding: 12px 14px; border: 1px solid var(--m-line); border-left: 4px solid var(--src); border-radius: 10px; background: var(--m-paper); }
 .tr-fact .tr-ctx-icon { width: 36px; height: 36px; }
 .tr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.tr-chip-tag { display: inline-block; padding: 2px 8px; border: 1px solid var(--m-line); border-radius: 999px; font-size: 11px; font-style: normal; color: var(--m-muted); }
+.tr-chip-tag { display: inline-block; padding: 2px 8px; border: 1px solid var(--m-line); border-radius: 999px; font-size: 12px; font-style: normal; color: var(--m-muted); }
 .tr-match { background: color-mix(in srgb, var(--src) 8%, var(--m-paper)); border-color: color-mix(in srgb, var(--src) 55%, var(--m-line)); }
 .tr-source { color: var(--m-muted); font-size: 12px; }
 /* Source palette, shared with the live-call panel: Data 360 teal, Salesforce blue, the client's email violet. */
@@ -132,8 +132,8 @@
 .tr-review-item > header { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
 .tr-review-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; color: var(--kind); background: color-mix(in srgb, var(--kind) 12%, transparent); }
 .tr-review-heading { display: grid; gap: 1px; min-width: 0; }
-.tr-review-heading strong { font-size: 15px; }
-.tr-review-kind { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--kind); }
+.tr-review-heading strong { font-size: 14px; }
+.tr-review-kind { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--kind); }
 .tr-review-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #fef1d6; color: #8c4b02; }
 .tr-review-pill[data-level='High'] { background: #fde9e7; color: #a12b23; }
 .tr-review-meta { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -150,3 +150,31 @@
 .tr-review label { display: grid; gap: 4px; font-size: 13px; }
 @media (max-width: 1100px) { .tr-work { grid-template-columns: 1fr; } }
 @media (max-width: 900px) { .tr-desk { grid-template-columns: 1fr; } .tr-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Type scale for the triage desk: 16 titles, 14 body, 13 secondary, 12 meta. These outrank the workspace's
+   18px reading size for <p> and its 29px section h2s, which were sized for long-form pages. */
+.atlas-retail-workspace :is(.tr-desk, .tr-review) { font-size: 14px; line-height: 1.45; }
+.atlas-retail-workspace .tr-desk :is(h2, h3) { font-size: 16px; font-weight: 700; line-height: 1.3; letter-spacing: 0; }
+.atlas-retail-workspace .tr-desk .ps-section-title h2 { font-size: 16px; }
+.atlas-retail-workspace :is(.tr-desk, .tr-review) p:not(.scope-line):not(.capture-note):not(.small):not(.source-note) { font-size: 14px; line-height: 1.5; }
+.atlas-retail-workspace .tr-desk :is(.tr-request header p, .tr-next p, .ps-section-title p, .tr-empty p) { font-size: 13px; }
+.atlas-retail-workspace .tr-desk :is(.tr-metrics p, .tr-caption) { font-size: 12px; }
+.atlas-retail-workspace .tr-desk .tr-request-body p { font-size: 14px; }
+.atlas-retail-workspace .tr-desk .tr-pending { font-size: 13px; }
+.tr-ctx-body > strong { font-size: 13px; }
+.tr-steps li > span:not(.tr-step-dot) { font-size: 14px; }
+.tr-card .tr-assess strong { font-size: 14px; }
+.tr-card ul[data-field='reasons'] .tr-ctx-body { font-size: 13px; }
+.tr-headline { display: block; font-size: 14px; font-weight: 600; }
+.tr-lines { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; color: var(--m-muted); font-size: 13px; }
+.tr-facts:not(:first-of-type) .tr-fact { animation: tr-rise .4s ease-out both; }
+/* Route plan: one numbered task per step. */
+.tr-plan { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; counter-reset: none; }
+.tr-plan li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 8px 10px; border: 1px solid var(--m-line); border-radius: 8px; font-size: 14px; }
+.tr-plan-n { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-size: 12px; font-weight: 700; color: var(--kind); background: color-mix(in srgb, var(--kind) 12%, transparent); }
+.tr-plan-text { line-height: 1.4; }
+.tr-plan-due { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12px; color: var(--m-muted); }
+.tr-review-pill[data-level='Low'] { background: #eef1f5; color: var(--m-muted); }
+.tr-review .tr-plan li { background: var(--m-paper); color: var(--m-ink); }
+.tr-review .tr-plan li .tr-plan-due { color: var(--m-muted); }
+.atlas-retail-workspace .tr-desk button.primary { font-size: 14px; padding: 8px 16px; }

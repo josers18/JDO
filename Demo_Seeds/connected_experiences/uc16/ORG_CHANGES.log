@@ -1,0 +1,11 @@
+2026-12-02T15:00:00Z jdo-oe0sdd: created 6 FinServ__FinancialAccount__c (BankingAccount, Deposits, Open, overdraft protection on checking) via seed/seed_crm.apex.
+  Maureen T House 001am00002A8XjXAAV: Savings 8832 a7kam00000YcCpNAAV, Everyday Checking 4417 a7kam00000YcCpOAAV
+  Erin M Gonzalez 001am00002A8XjZAAV: Savings 7704 a7kam00000YcCpPAAV, Everyday Checking 5160 a7kam00000YcCpQAAV
+  Sean R Bowers   001am00002A8XjaAAF: Savings 9145 a7kam00000YcCpRAAV, Premier Checking 2739 a7kam00000YcCpSAAV
+2026-12-02T15:00:00Z jdo-oe0sdd: created 3 FinServ__Card__c debit cards on the checking FAs: ****2291 a7bam000000YXnxAAG (Maureen), ****5508 a7bam000000YXnyAAG (Erin), ****2739 a7bam000000YXnzAAG (Sean).
+  Revert: sf apex run -f seed/rollback_crm.apex -o jdo-oe0sdd
+2026-12-02T15:10:00Z Snowflake SFDC_DC_TECH_ARCH DATA_JEDAIS.FINS__PUBLIC: 6 FINANCIAL_TRANSACTION_ACCOUNTS rows (LOADED_AT 2026-12-02) + 413 FINANCIAL_TRANSACTIONS rows on those FAs
+  (gen_core history 2026-07-24..2026-12-02 + scenario rows FS-UC16-*: Maureen card spend 11/28-12/01, Erin mobile check deposit (pending, 12/01 23:12, ahead of payroll), Sean checks #1041-1046) via seed/seed_snowflake.py -> seed_snowflake.sql (idempotent delete+insert).
+  The daily generator (03:05 ET) extends these accounts from 2026-12-03. ACCOUNT_DAILY_BALANCE not rebuilt by hand; the 03:05 run rebuilds it.
+  Revert: snow sql -c SFDC_DC_TECH_ARCH_jwt -f seed/rollback.sql
+2026-12-02T15:40:00Z Snowflake FINANCIAL_TRANSACTIONS FS-UC16-E01 (Erin): TRANSACTIONDATE 2026-12-01 20:14:05 -> 23:12:48 (after the 22:36 payroll, so the triage deposit card leads with it); DESCRIPTION 'MOBILE CHECK DEPOSIT - HOLD UNTIL 12/04' -> 'MOBILE CHECK DEPOSIT' (the app shows its own available date). Revert: rerun seed/seed_snowflake.sql or seed/rollback.sql

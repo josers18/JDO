@@ -1058,6 +1058,52 @@ private class CrmWriteRestTest {
     }
 
     @IsTest
+    static void routeWritesTheStepPlan() {
+        ensureQueue('FINS_Back_Office');
+        Account a = new Account(Name = 'Route Client');
+        insert a;
+        Case sms = new Case(AccountId = a.Id, Origin = 'SMS', Status = 'New', Subject = 'My debit card is missing');
+        insert sms;
+        Map<String, Object> body = routeBody(a.Id, sms.Id, 'FINS_Back_Office');
+        body.put('recordType', 'FINS_Retail_Banking_Starter_Lost_Stolen_Card');
+        body.put('reason', 'Lost Card');
+        body.put('caseType', 'Product Support');
+        body.put('steps', new List<Object>{
+            new Map<String, Object>{ 'subject' => 'Block the card', 'priority' => 'High', 'dueDate' => '2026-12-02' },
+            new Map<String, Object>{ 'subject' => 'Order a replacement card' }
+        });
+        setupRequest(JSON.serialize(body));
+        CrmWriteRest.write();
+        System.assertEquals(200, RestContext.response.statusCode, 'route should 200');
+        Case c = [SELECT Reason, Type, RecordType.DeveloperName FROM Case WHERE Id = :sms.Id];
+        System.assertEquals('Lost Card', c.Reason, 'reason');
+        System.assertEquals('Product Support', c.Type, 'type');
+        System.assertEquals('FINS_Retail_Banking_Starter_Lost_Stolen_Card', c.RecordType.DeveloperName, 'record type');
+        List<Task> tasks = [SELECT Subject, Priority, ActivityDate, OwnerId FROM Task WHERE WhatId = :sms.Id ORDER BY Subject];
+        System.assertEquals(2, tasks.size(), 'one task per step, no extra follow-up');
+        System.assertEquals('Block the card', tasks[0].Subject, 'first step');
+        System.assertEquals('High', tasks[0].Priority, 'step priority');
+        System.assertEquals(Date.newInstance(2026, 12, 2), tasks[0].ActivityDate, 'step due date');
+        System.assertEquals(Date.newInstance(2026, 12, 1), tasks[1].ActivityDate, 'falls back to the route due date');
+        System.assertEquals(UserInfo.getUserId(), tasks[1].OwnerId, 'banker owns the steps');
+
+        Case sms2 = new Case(AccountId = a.Id, Origin = 'SMS', Status = 'New', Subject = 'Second');
+        insert sms2;
+        body = routeBody(a.Id, sms2.Id, 'FINS_Back_Office');
+        body.put('steps', new List<Object>{ new Map<String, Object>{ 'subject' => '' } });
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'blank step');
+        body.put('steps', new List<Object>{ new Map<String, Object>{ 'subject' => 'x', 'priority' => 'Urgent' } });
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'bad step priority');
+        body.remove('steps');
+        body.put('caseType', 'Bogus');
+        setupRequest(JSON.serialize(body)); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'bad case type');
+        System.assertEquals('New', [SELECT Status FROM Case WHERE Id = :sms2.Id].Status, 'nothing written');
+    }
+
+    @IsTest
     static void routeRejectsBadInput() {
         ensureQueue('FINS_Back_Office');
         Account a = new Account(Name = 'Route Client');
