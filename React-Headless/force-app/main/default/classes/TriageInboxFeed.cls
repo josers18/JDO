@@ -10,7 +10,7 @@
 public with sharing class TriageInboxFeed implements Schedulable {
 
     public static final String JOB_NAME = 'Triage inbox feed';
-    public static final String CRON = '0 0 7 * * ?';
+    public static final String CRON = '0 5 0 * * ?'; // 12:05 AM, so the inbox is never empty for a day
     public static final String PREFIX = 'triage:';
     private static final String GENERAL_QUEUE = 'SDO_Service_General';
     private static final Integer MAX_BANKERS = 8; // 8 x 3 emails stays inside the inbox's first-25 email read
@@ -44,6 +44,7 @@ public with sharing class TriageInboxFeed implements Schedulable {
     /** Clears earlier days' unrouted requests, then seeds today's for every banker. Returns the number of records created. */
     public static Integer run(Datetime at) {
         String day = at.format('yyyyMMdd');
+        Datetime dayStart = Datetime.newInstance(at.date(), Time.newInstance(0, 0, 0, 0));
         List<QueueSobject> queues = [SELECT QueueId FROM QueueSobject WHERE SobjectType = 'Case' AND Queue.DeveloperName = :GENERAL_QUEUE LIMIT 1];
         if (queues.isEmpty()) return 0;
         Id general = queues[0].QueueId;
@@ -86,17 +87,26 @@ public with sharing class TriageInboxFeed implements Schedulable {
                 clients.add(0, withCharge[0]);
                 if (clients.size() > slots) clients.remove(slots);
             }
+            // Short on person clients: the SMS/chat requests (the last slots) come from the banker's other accounts.
+            if (clients.size() < slots) {
+                clients.addAll([SELECT Id, Name, FirstName, PersonEmail FROM Account
+                                WHERE OwnerId = :owner AND Id NOT IN :clients ORDER BY Id LIMIT :(slots - clients.size())]);
+            }
             for (Integer i = 0; i < clients.size(); i++) {
                 Account client = clients[i];
                 String key = PREFIX + owner + ':' + day + ':' + i;
                 if (seeded.contains(key)) continue;
                 if (i < EMAIL_TEMPLATES.size()) {
+                    if (client.PersonEmail == null) continue;
                     List<Object> t = EMAIL_TEMPLATES[i];
+                    // Just after midnight the usual lead time would land on yesterday, out of the inbox's "today".
+                    Datetime sent = at.addMinutes(-(Integer) t[2]);
+                    if (sent < dayStart) sent = dayStart.addMinutes(EMAIL_TEMPLATES.size() - i);
                     String first = String.isBlank(client.FirstName) ? client.Name : client.FirstName;
                     emails.add(new EmailMessage(Incoming = true, Status = '0', RelatedToId = client.Id, External_ID__c = key,
                         FromName = client.Name, FromAddress = client.PersonEmail, ToAddress = 'service@cumulusbank.example',
                         Subject = (String) t[0], TextBody = String.format((String) t[1], new List<String>{ first, banker }),
-                        MessageDate = at.addMinutes(-(Integer) t[2])));
+                        MessageDate = sent));
                 } else {
                     List<String> t = REQUEST_TEMPLATES[i - EMAIL_TEMPLATES.size()];
                     cases.add(new Case(AccountId = client.Id, OwnerId = general, Status = 'New', Origin = t[2],

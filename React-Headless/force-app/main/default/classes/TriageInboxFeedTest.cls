@@ -74,6 +74,32 @@ private class TriageInboxFeedTest {
     }
 
     @IsTest
+    static void fillsEverySlotForASmallPersonBook() {
+        TriageInboxFeed.minBook = 1;
+        delete [SELECT Id FROM Account WHERE FirstName IN ('Client4', 'Client5', 'Client6', 'Client7')];
+        insert new List<Account>{ new Account(Name = 'Displaytech'), new Account(Name = 'Goldfinch Bicycles') };
+        Test.startTest();
+        Integer created = TriageInboxFeed.run(at(1));
+        Test.stopTest();
+        Assert.areEqual(6, created, 'four person clients plus business accounts still fill all six requests');
+        Assert.areEqual(3, [SELECT COUNT() FROM EmailMessage WHERE External_ID__c LIKE 'triage:%'], 'emails only from clients with an email on file');
+        Assert.areEqual(3, [SELECT COUNT() FROM Case WHERE External_ID__c LIKE 'triage:%']);
+    }
+
+    @IsTest
+    static void justAfterMidnightTheEmailsAreStillToday() {
+        TriageInboxFeed.minBook = 1;
+        Datetime run = Datetime.newInstance(Date.newInstance(2026, 12, 1), Time.newInstance(0, 5, 0, 0));
+        Test.startTest();
+        TriageInboxFeed.run(run);
+        Test.stopTest();
+        for (EmailMessage e : [SELECT MessageDate FROM EmailMessage WHERE External_ID__c LIKE 'triage:%']) {
+            Assert.areEqual(run.date(), e.MessageDate.date(), 'the inbox only reads today\'s emails');
+            Assert.isTrue(e.MessageDate <= run, 'never in the future');
+        }
+    }
+
+    @IsTest
     static void schedulesDaily() {
         Test.startTest();
         String jobId = TriageInboxFeed.scheduleDaily('Triage inbox feed test');
