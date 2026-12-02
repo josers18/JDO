@@ -72,6 +72,11 @@ describe('matchCharge', () => {
 });
 
 describe('deriveTriage reason detail', () => {
+  it('credits the channel the request came in on', () => {
+    const t = deriveTriage({ ...base, intent: 'Lost or stolen card', from: 'Text from client' });
+    expect(t.reasons[0].source).toBe('Text from client');
+    expect(t.route.queue).toBe('SDO_Service_General');
+  });
   it('quotes the sentence the client actually wrote', () => {
     const t = deriveTriage({ ...base, body: "Hi Sarah,\nI didn't authorize this purchase. Please help." });
     expect(t.reasons[0].detail).toBe("I didn't authorize this purchase.");
@@ -121,11 +126,16 @@ describe('buildRouteInput', () => {
     const input = buildRouteInput(deriveTriage(base), item, '005am000006ffBpAAI', '2026-11-25', 'req-1');
     expect(input).toMatchObject({ action: 'route', sourceId: item.id, accountId: item.clientId, queue: 'FINS_Back_Office', priority: 'High',
       parentId: '500am00000sXzmuAAC', recordType: 'FINS_Retail_Banking_Starter_Transaction_Dispute', reason: 'Fraud Concern',
-      ownerId: '005am000006ffBpAAI', followUpSubject: 'Follow up with Nicholas on his card dispute', dueDate: '2026-11-26', requestId: 'req-1' });
+      ownerId: '005am000006ffBpAAI', followUpSubject: 'Follow up with Nicholas on the card dispute', dueDate: '2026-11-26', requestId: 'req-1' });
     expect(input.subject).toBe("Card dispute · Charge I don't recognize");
   });
   it('rolls the due date over a month end', () => {
     expect(buildRouteInput(deriveTriage(base), item, '005am000006ffBpAAI', '2026-11-30', 'r').dueDate).toBe('2026-12-01');
+  });
+  it('names the request in the follow-up for any intent', () => {
+    const t = deriveTriage({ ...base, intent: 'Lost or stolen card', cases: [] });
+    expect(buildRouteInput(t, { ...item, clientName: 'Maureen T House' }, '005am000006ffBpAAI', '2026-11-25', 'r').followUpSubject)
+      .toBe('Follow up with Maureen on the lost or stolen card');
   });
   it('omits parentId without a linked case', () => {
     const input = buildRouteInput(deriveTriage({ ...base, cases: [] }), item, '005am000006ffBpAAI', '2026-11-25', 'r');

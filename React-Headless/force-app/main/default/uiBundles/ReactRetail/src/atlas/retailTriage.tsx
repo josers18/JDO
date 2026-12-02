@@ -66,10 +66,8 @@ export default function Triage({ ownerId }: { ownerId: string }) {
   }, []);
   const items = inbox.data ?? [];
   const waiting = items.filter(item => !item.routed);
-  const selected = items.find(item => item.id === params.get('request') && item.kind === 'email');
-  const open = (item: InboxItem) => item.kind === 'case'
-    ? update({ lens: 'service', record: `Case:${item.id}`, request: null })
-    : update({ request: item.id });
+  const selected = items.find(item => item.id === params.get('request'));
+  const open = (item: InboxItem) => update({ request: item.id });
   return <section className="tr-desk" data-persona-scene="retail-triage">
     <QueueMetrics ownerId={ownerId} waiting={waiting} routedToday={items.length - waiting.length} now={now} />
     <aside className="tr-aside">
@@ -139,7 +137,7 @@ function TriageWork({ item, ownerId, now, refreshInbox }: { item: InboxItem; own
   const [reviewing, setReviewing] = useState(false);
   const [reading, setReading] = useState(false);
   const client = useSource(`triage-client:${ownerId}:${item.clientId}`, () => readTriageClient(ownerId, item.clientId));
-  const onFile = useSource(`triage-dc:${ownerId}:${item.id}`, () => readEmailOnFile(ownerId, item.clientId, item.fromAddress));
+  const onFile = useSource(`triage-dc:${ownerId}:${item.id}`, () => item.kind === 'email' ? readEmailOnFile(ownerId, item.clientId, item.fromAddress) : Promise.resolve(false));
   // The open-case row needs the history before the read; clicking Read runs the model, the history and the card
   // transactions fresh, so each step below is the real call finishing.
   const historyOnOpen = useSource(`triage-history:${ownerId}:${item.clientId}`, () => readTriageHistory(ownerId, item.clientId));
@@ -153,34 +151,39 @@ function TriageWork({ item, ownerId, now, refreshInbox }: { item: InboxItem; own
   const held = useHeld(settled && !outside && !failed);
   const state = !reading ? 'idle' : outside || failed ? 'error' : held ? 'ready' : 'reading';
   const source = model.data?.source ?? 'rules';
+  const [channelName, ChannelIcon] = channels[item.channel];
+  const message = item.kind === 'email' ? 'email' : item.channel === 'chat' ? 'chat' : 'text';
+  const fromClient = `${channelName} from client`;
+  // The request itself is a case for texts and chats; it is never its own history.
+  const pastCases = (history.data?.cases ?? []).filter(c => c.id !== item.id);
   const firstName = item.clientName.trim().split(/\s+/)[0];
   const whose = firstName ? `${firstName}'s` : "the client's";
   const steps = [
-    ['Reading the email', model.loading || source === 'model' ? 'Email from client · Agentforce model' : 'Email from client · triage rules, model unavailable', model.loading],
+    [`Reading the ${message}`, model.loading || source === 'model' ? `${fromClient} · Agentforce model` : `${fromClient} · triage rules, model unavailable`, model.loading],
     [`Checking ${whose} Salesforce history`, 'Salesforce · tasks and cases', historyRead.loading || client.loading],
     [`Matching ${whose} Data 360 card activity`, 'Data 360 · card transactions', txns.loading || onFile.loading],
   ] as const;
   const triage = state === 'ready' ? deriveTriage({
     intent: model.data?.intent ?? classifyIntent(`${item.subject}\n${item.body}`), summary: model.data?.summary ?? '',
-    body: item.body, arrivedAt: item.arrivedAt, txns: txns.data ?? [], tasks: history.data?.tasks ?? [], cases: history.data?.cases ?? [],
-    email: { id: item.id, date: item.arrivedAt },
+    body: item.body, arrivedAt: item.arrivedAt, txns: txns.data ?? [], tasks: history.data?.tasks ?? [], cases: pastCases,
+    email: { id: item.id, date: item.arrivedAt }, from: fromClient,
   }) : null;
   const iso = new Date(now).toISOString();
   const match = triage?.match ?? null;
   const fraud = history.data?.tasks.find(task => task.subject === triage?.reasons.find(r => r.label === 'Prior fraud alert')?.detail);
   const account = match && client.data?.holdings.find(h => h.id.slice(0, 15) === match.txn.accountId.slice(0, 15));
-  const dispute = triage?.route.linkCase ?? history.data?.cases.find(c => !c.closed && /dispute|fraud|unauthori/i.test(c.subject));
+  const dispute = triage?.route.linkCase ?? pastCases.find(c => !c.closed && /dispute|fraud|unauthori/i.test(c.subject));
   const routedAfter = item.routed ? minutesBetween(item.arrivedAt, item.routed.createdAt) : null;
 
   return <div className="tr-work">
     <div className="tr-main">
     <section className="tr-request" data-rec="request" aria-label="Request">
-      <header><Mail aria-hidden /><h2>{item.subject}</h2>
+      <header><ChannelIcon aria-hidden /><h2>{item.subject}</h2>
         <p>{[item.fromName, item.fromAddress, ago(minutesBetween(item.arrivedAt, iso))].filter(Boolean).join(' · ')}</p></header>
       <div className="tr-request-body">{item.body.split(/\r?\n/).filter(line => line.trim()).map((line, index) => <p key={index}>{line}</p>)}</div>
       {item.routed && <p className="tr-routed" data-rec="routed" role="status"><Check aria-hidden /> Routed to {item.routed.queue} · {item.routed.priority}{' '}
         <button type="button" className="tr-open" data-source="crm" data-action="open-case" onClick={() => item.routed && openCase(item.routed.caseId)}>Open Case {item.routed.caseNumber}</button>
-        {routedAfter != null && <span>{routedAfter} min from email to route</span>}</p>}
+        {routedAfter != null && <span>{routedAfter} min from {message} to route</span>}</p>}
     </section>
 
     <section className="tr-card" data-rec="triage" data-triage={state} data-settled={settled} data-source={source === 'model' ? 'model' : 'rules'} aria-busy={state === 'reading'}>
@@ -195,7 +198,7 @@ function TriageWork({ item, ownerId, now, refreshInbox }: { item: InboxItem; own
         ? <p role="alert">This request isn't linked to a client in your book.</p>
         : <p role="alert">Agentforce couldn't load the history it needs. <button type="button" className="text-button" onClick={() => { historyRead.retry(); txns.retry(); }}>Retry</button></p>)}
       {triage && <>
-        <p className="tr-caption">{source === 'model' ? 'Agentforce · read from the email' : 'Agentforce triage rules · model unavailable'}</p>
+        <p className="tr-caption">{source === 'model' ? `Agentforce · read from the ${message}` : 'Agentforce triage rules · model unavailable'}</p>
         <div data-field="assessment" data-level={triage.urgency}>
           <div className="tr-assess"><span><Tag size={14} aria-hidden="true" />Intent</span><strong>{triage.intent}</strong></div>
           <div className="tr-assess"><span><ShieldAlert size={14} aria-hidden="true" />Urgency</span><strong>{triage.urgency === 'High' ? 'Urgent · High' : 'Medium'}</strong></div>
@@ -225,9 +228,13 @@ function TriageWork({ item, ownerId, now, refreshInbox }: { item: InboxItem; own
           ? <><span className="tr-chips">{profile.holdings.map(h => <em key={h.id} className="tr-chip-tag">{shortAccountName(h.name)}</em>)}</span>
             <SourceMark source="Salesforce financial accounts" /></>
           : <span>No accounts on file.</span>}</RowState></ContextRow>
-        <ContextRow id="email" kind="dc" icon={<AtSign size={16} />} title="Sender"><RowState source={onFile}>{known => <>
-          <span>{item.fromAddress || 'No address'} · {known ? 'matches the email on file' : 'not on file'}</span>
-          <SourceMark source="Data 360 · contact points" /></>}</RowState></ContextRow>
+        {item.kind === 'email'
+          ? <ContextRow id="email" kind="dc" icon={<AtSign size={16} />} title="Sender"><RowState source={onFile}>{known => <>
+            <span>{item.fromAddress || 'No address'} · {known ? 'matches the email on file' : 'not on file'}</span>
+            <SourceMark source="Data 360 · contact points" /></>}</RowState></ContextRow>
+          : <ContextRow id="email" kind="crm" icon={<ChannelIcon size={16} />} title="Sender">
+            <span>{channelName} request{item.caseNumber ? ` · Case ${item.caseNumber}` : ''} · waiting in the General queue</span>
+            <SourceMark source={`Salesforce Case · ${channelName}`} /></ContextRow>}
         <ContextRow id="txn" rec="txn" kind="dc" match={!!match} icon={<CreditCard size={16} />} title="Card charge"><RowState source={txns}>{() => !triage ? <span className="tr-pending">Agentforce matches the charge when it reads the email.</span> : match
           ? <><span><b>{money2(match.txn.amount)}</b> on {date(match.txn.date)} · {match.txn.merchant}{account ? ` · ${shortAccountName(account.name)}` : ''}</span>
             {match.largestThisWeek && <small className="tr-note">Largest that week · {match.others.count} others {money2(match.others.min)}–{money2(match.others.max)}</small>}
@@ -290,9 +297,9 @@ function RouteReview({ item, triage, ownerId, ownerName, clientName, arrivedAfte
   const finish = () => { close(); if (done) refreshInbox(); };
   const linked = final.route.linkCase;
   const footer = done ? <>
-    <span className="tr-review-done" role="status">The case and the follow-up are in Salesforce</span>
+    <span className="tr-review-done" role="status">{item.kind === 'email' ? 'The case and the follow-up are in Salesforce' : 'The case is routed and the follow-up is in Salesforce'}</span>
     <button type="button" className="secondary" onClick={finish}>Done</button>
-    {caseId && <button type="button" className="primary" data-action="open-case" onClick={() => { close(); refreshInbox(); openCase(caseId); }}>Open the new case</button>}
+    {caseId && <button type="button" className="primary" data-action="open-case" onClick={() => { close(); refreshInbox(); openCase(caseId); }}>{item.kind === 'email' ? 'Open the new case' : 'Open the case'}</button>}
   </> : <>
     <span className="tr-review-note">Nothing is written until you submit.</span>
     <button type="button" className="secondary" disabled={busy} onClick={close}>Cancel</button>
@@ -305,12 +312,12 @@ function RouteReview({ item, triage, ownerId, ownerName, clientName, arrivedAfte
       <ul className="tr-review-items">
         <li className="tr-review-item" data-item="case" data-status={status}>
           <header><span className="tr-review-icon" aria-hidden="true"><LifeBuoy size={20} /></span>
-            <span className="tr-review-heading"><span className="tr-review-kind">New case · {final.route.queueLabel} queue</span><strong>{input.subject}</strong></span>
+            <span className="tr-review-heading"><span className="tr-review-kind">{item.kind === 'email' ? 'New case' : `Case ${item.caseNumber} moves`} · {final.route.queueLabel} queue</span><strong>{input.subject}</strong></span>
             <span className="tr-review-pills"><span className="tr-review-pill" data-level={priority}>{priority} priority</span><WritePill status={status} /></span></header>
           <div className="tr-review-meta">
             <span className="tr-meta-chip"><Tag size={13} aria-hidden="true" />{final.route.typeLabel}{final.route.reason && ` · ${final.route.reason}`}</span>
             <span className="tr-meta-chip"><Route size={13} aria-hidden="true" />Queue {final.route.queueLabel}</span>
-            <span className="tr-meta-chip"><Mail size={13} aria-hidden="true" />Email from {item.fromName || clientName} · {arrivedAfter}</span>
+            <span className="tr-meta-chip"><Mail size={13} aria-hidden="true" />{item.kind === 'email' ? 'Email' : item.channel === 'chat' ? 'Chat' : 'Text'} from {item.fromName || clientName} · {arrivedAfter}</span>
             {linked && <span className="tr-meta-chip"><Link2 size={13} aria-hidden="true" />Links Case {linked.number} · open in {linked.owner}</span>}
           </div>
           {final.route.recordType && <SourceMark source="Salesforce record type: Transaction Dispute" kind="crm" />}
