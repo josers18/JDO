@@ -21,7 +21,7 @@ export type Triage = {
 export type InboxItem = {
   id: string; kind: 'email' | 'case'; channel: 'email' | 'sms' | 'chat';
   clientId: string; clientName: string; subject: string; body: string;
-  fromName: string; fromAddress: string; arrivedAt: string;
+  fromName: string; fromAddress: string; arrivedAt: string; caseNumber?: string;
   routed: null | { caseId: string; caseNumber: string; queue: string; priority: string; createdAt: string };
 };
 /** Body of the 'route' action posted to CrmWriteRest. */
@@ -127,7 +127,7 @@ const disputeSentence = (body: string) =>
   body.match(/(?:[^.!?\n]|[.!?](?=\S))*(?:recogni[sz]e|authori[sz]e|dispute|fraud)(?:[^.!?\n]|[.!?](?=\S))*[.!?]?/i)?.[0].trim() || firstLine(body);
 
 export function deriveTriage(input: { intent: Intent; summary: string; body: string; arrivedAt: string;
-  txns: Txn[]; tasks: HistoryTask[]; cases: HistoryCase[]; email: { id: string; date: string } }): Triage {
+  txns: Txn[]; tasks: HistoryTask[]; cases: HistoryCase[]; email: { id: string; date: string }; from?: string }): Triage {
   const { intent, txns, tasks, cases } = input;
   const dispute = intent === 'Card dispute';
   const fraudTask = newest(tasks.filter(task => /fraud|reissue.*card|card.*reissue/i.test(task.subject)), task => task.date);
@@ -140,7 +140,7 @@ export function deriveTriage(input: { intent: Intent; summary: string; body: str
         recordType: 'FINS_Retail_Banking_Starter_Transaction_Dispute', linkCase: openDispute }
     : { queue: 'SDO_Service_General', queueLabel: 'General', priority: 'Medium', typeLabel: 'General' };
   const reasons: Reason[] = [{ label: intent, detail: dispute ? disputeSentence(input.body) : input.summary || firstLine(input.body),
-    source: 'Email from client', date: input.arrivedAt, recordId: input.email.id }];
+    source: input.from ?? 'Email from client', date: input.arrivedAt, recordId: input.email.id }];
   if (dispute && fraudTask) reasons.push({ label: 'Prior fraud alert', detail: fraudTask.subject, source: 'Salesforce Task', date: fraudTask.date, recordId: fraudTask.id });
   if (match) reasons.push({ label: 'Matching charge', detail: `${money2(match.txn.amount)} · ${match.txn.merchant}`,
     source: 'Data 360 · card transactions', date: match.txn.date });
@@ -173,7 +173,7 @@ export function buildRouteInput(t: Triage, item: Pick<InboxItem, 'id' | 'clientI
     description: [t.summary, ...lines].filter(Boolean).join('\n'),
     accountId: item.clientId, sourceId: item.id, queue: t.route.queue, priority: t.route.priority,
     recordType: t.route.recordType, reason: t.route.reason, parentId: t.route.linkCase?.id,
-    ownerId, followUpSubject: `Follow up with ${firstName} on his card dispute`, dueDate: nextDay(today),
+    ownerId, followUpSubject: `Follow up with ${firstName} on the ${t.intent.toLowerCase()}`, dueDate: nextDay(today),
   };
 }
 

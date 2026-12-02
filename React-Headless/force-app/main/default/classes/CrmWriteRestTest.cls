@@ -1018,6 +1018,46 @@ private class CrmWriteRestTest {
     }
 
     @IsTest
+    static void routesATextRequestInPlace() {
+        ensureQueue('FINS_Back_Office');
+        Account a = new Account(Name = 'Route Client');
+        Account other = new Account(Name = 'Other Client');
+        insert new List<Account>{ a, other };
+        Case sms = new Case(AccountId = a.Id, Origin = 'SMS', Status = 'New', Subject = 'My debit card is missing',
+            Description = 'I can\'t find my debit card.');
+        insert sms;
+        Map<String, Object> body = routeBody(a.Id, sms.Id, 'FINS_Back_Office');
+        body.put('subject', 'Lost or stolen card · My debit card is missing');
+        body.put('description', 'Client cannot find the card.');
+        setupRequest(JSON.serialize(body));
+        CrmWriteRest.write();
+        System.assertEquals(200, RestContext.response.statusCode, 'route should 200');
+        System.assertEquals(sms.Id, (Id) parseBody().get('id'), 'the request case itself is routed');
+        Case c = [SELECT OwnerId, Status, Priority, Origin, Subject, Description FROM Case WHERE Id = :sms.Id];
+        System.assertEquals(queueId('FINS_Back_Office'), c.OwnerId, 'moved to the queue');
+        System.assertEquals('Working', c.Status, 'out of New, so it leaves the inbox');
+        System.assertEquals('High', c.Priority, 'priority');
+        System.assertEquals('SMS', c.Origin, 'keeps its channel');
+        System.assertEquals('Lost or stolen card · My debit card is missing', c.Subject, 'triage subject');
+        System.assert(c.Description.startsWith('I can\'t find my debit card.'), 'keeps the client\'s words');
+        System.assert(c.Description.contains('Client cannot find the card.'), 'adds the triage notes');
+        System.assertEquals(1, [SELECT COUNT() FROM Task WHERE WhatId = :sms.Id], 'follow-up task');
+        System.assertEquals(1, [SELECT COUNT() FROM Case WHERE AccountId = :a.Id], 'no second case');
+        // A repeat returns the same case and adds nothing.
+        setupRequest(JSON.serialize(body));
+        CrmWriteRest.write();
+        System.assertEquals(sms.Id, (Id) parseBody().get('id'), 'same case returned');
+        System.assertEquals(1, [SELECT COUNT() FROM Task WHERE WhatId = :sms.Id], 'still one task');
+        // A request on another account, or a non text/chat case, is refused.
+        setupRequest(JSON.serialize(routeBody(other.Id, sms.Id, 'FINS_Back_Office'))); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'request belongs to another account');
+        Case web = new Case(AccountId = a.Id, Origin = 'Web', Status = 'New', Subject = 'Web');
+        insert web;
+        setupRequest(JSON.serialize(routeBody(a.Id, web.Id, 'FINS_Back_Office'))); CrmWriteRest.write();
+        System.assertEquals(400, RestContext.response.statusCode, 'only text or chat requests');
+    }
+
+    @IsTest
     static void routeRejectsBadInput() {
         ensureQueue('FINS_Back_Office');
         Account a = new Account(Name = 'Route Client');

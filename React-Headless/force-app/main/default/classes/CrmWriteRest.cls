@@ -704,6 +704,9 @@ global with sharing class CrmWriteRest {
      * Idempotent per email: if a Case already has SourceId = sourceId its Id is
      * returned instead of creating a second one. EmailMessage.ParentId is never
      * touched (it cannot be updated); the SourceId link is the routed marker.
+     * A text or chat request (sourceId = an open SMS/Chat Case on the account) is
+     * routed in place: the same Case moves to the queue with the triage subject and
+     * priority, the triage notes appended, and Status New -> Working as the marker.
      */
     private static void handleRoute(RestResponse res, WriteRequest req) {
         if (String.isBlank(req.subject)) {
@@ -716,21 +719,40 @@ global with sharing class CrmWriteRest {
             return;
         }
         Id emailId = idOf(req.sourceId, EmailMessage.SObjectType);
-        if (emailId == null) {
-            writeError(res, 400, 'A sourceId of an incoming email is required to route a request.');
+        // A text or chat request is already a New SMS/Chat Case in a queue: routing updates that Case.
+        Id requestCaseId = emailId == null ? idOf(req.sourceId, Case.SObjectType) : null;
+        if (emailId == null && requestCaseId == null) {
+            writeError(res, 400, 'A sourceId of an incoming email or a text/chat case is required to route a request.');
             return;
         }
-        List<EmailMessage> emails = [SELECT Id, FromAddress FROM EmailMessage WHERE Id = :emailId AND Incoming = true AND RelatedToId = :acctId WITH USER_MODE LIMIT 1];
-        if (emails.isEmpty()) {
-            writeError(res, 400, 'The source email is not an incoming email for this account.');
-            return;
-        }
-        // System mode: the routed Case is queue-owned and may be invisible to the banker
-        // (Private Case OWD); the email check above already authorized the caller.
-        List<Case> existing = [SELECT Id FROM Case WHERE SourceId = :emailId WITH SYSTEM_MODE LIMIT 1];
-        if (!existing.isEmpty()) {
-            writeSuccess(res, existing[0].Id);
-            return;
+        List<EmailMessage> emails = new List<EmailMessage>();
+        Case request = null;
+        if (emailId != null) {
+            emails = [SELECT Id, FromAddress FROM EmailMessage WHERE Id = :emailId AND Incoming = true AND RelatedToId = :acctId WITH USER_MODE LIMIT 1];
+            if (emails.isEmpty()) {
+                writeError(res, 400, 'The source email is not an incoming email for this account.');
+                return;
+            }
+            // System mode: the routed Case is queue-owned and may be invisible to the banker
+            // (Private Case OWD); the email check above already authorized the caller.
+            List<Case> existing = [SELECT Id FROM Case WHERE SourceId = :emailId WITH SYSTEM_MODE LIMIT 1];
+            if (!existing.isEmpty()) {
+                writeSuccess(res, existing[0].Id);
+                return;
+            }
+        } else {
+            List<Case> requests = [SELECT Id, Status, Description, OwnerId FROM Case WHERE Id = :requestCaseId AND AccountId = :acctId
+                                   AND Origin IN ('SMS', 'Chat') AND IsClosed = false WITH USER_MODE LIMIT 1];
+            if (requests.isEmpty()) {
+                writeError(res, 400, 'The source case is not an open text or chat request for this account.');
+                return;
+            }
+            request = requests[0];
+            // Routing moves the request out of New; a repeat returns the same case and changes nothing.
+            if (request.Status != 'New') {
+                writeSuccess(res, request.Id);
+                return;
+            }
         }
         String queueName = req.queue == null ? '' : req.queue.trim();
         if (!ROUTE_QUEUES.contains(queueName)) {
@@ -751,7 +773,8 @@ global with sharing class CrmWriteRest {
         Id linkedId = null;
         if (String.isNotBlank(req.parentId)) {
             linkedId = idOf(req.parentId, Case.SObjectType);
-            if (linkedId == null || [SELECT COUNT() FROM Case WHERE Id = :linkedId AND AccountId = :acctId WITH USER_MODE] == 0) {
+            if (linkedId == null || linkedId == requestCaseId
+                || [SELECT COUNT() FROM Case WHERE Id = :linkedId AND AccountId = :acctId WITH USER_MODE] == 0) {
                 writeError(res, 400, 'The case to link must be an existing case on the same account.');
                 return;
             }
@@ -786,26 +809,31 @@ global with sharing class CrmWriteRest {
                 return;
             }
         }
-        String fromAddress = emails[0].FromAddress;
-        Case c = new Case();
-        c.Subject = req.subject.left(255);
-        c.Description = req.description;
-        c.AccountId = acctId;
-        c.Origin = 'Email';
-        c.Status = 'New';
-        c.Priority = priority;
-        c.OwnerId = queues[0].QueueId;
-        c.SourceId = emailId;
-        if (fromAddress != null && fromAddress.length() <= 80 && Pattern.matches('[^@\\s]+@[^@\\s]+\\.[^@\\s]+', fromAddress)) {
-            c.SuppliedEmail = fromAddress;
+        Case c;
+        if (request != null) {
+            // Keep the client's own words; the triage notes follow them.
+            c = new Case(Id = request.Id, Status = 'Working');
+            c.Description = String.isBlank(req.description) ? request.Description
+                : (String.isBlank(request.Description) ? '' : request.Description + '\n\n') + 'Agentforce triage:\n' + req.description;
+        } else {
+            c = new Case(AccountId = acctId, Origin = 'Email', Status = 'New', SourceId = emailId, Description = req.description);
+            String fromAddress = emails[0].FromAddress;
+            if (fromAddress != null && fromAddress.length() <= 80 && Pattern.matches('[^@\\s]+@[^@\\s]+\\.[^@\\s]+', fromAddress)) {
+                c.SuppliedEmail = fromAddress;
+            }
         }
+        c.Subject = req.subject.left(255);
+        c.Priority = priority;
+        // Re-writing the queue it already sits in makes Omni-Channel push it to an agent; only move it on a real change.
+        if (request == null || request.OwnerId != queues[0].QueueId) { c.OwnerId = queues[0].QueueId; }
         if (recordTypeId != null)         { c.RecordTypeId = recordTypeId; }
         if (String.isNotBlank(req.reason)) { c.Reason = req.reason.trim(); }
         if (linkedId != null)             { c.ParentId = linkedId; }
         // Case + Task commit together: without a requestId there is no outer savepoint.
         Savepoint sp = Database.setSavepoint();
         try {
-            insert c;
+            // System mode for the update: the request sits in a queue the banker may not own.
+            if (request != null) { Database.update(c, AccessLevel.SYSTEM_MODE); } else { insert c; }
             if (taskOwner != null) {
                 Task t = new Task();
                 t.Subject = String.isBlank(req.followUpSubject) ? 'Follow up on routed request' : req.followUpSubject.left(255);

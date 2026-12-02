@@ -11,13 +11,16 @@ import { atlasRead } from './atlasReadCache';
  */
 import { createDataSDK } from '@salesforce/platform-sdk';
 
+/** `fresh` skips both read caches (the tab cache and the SDK's 300s GraphQL cache), e.g. right after a write. */
 export async function executeGraphQL<TData, TVariables = Record<string, unknown>>(
   query: string,
-  variables?: TVariables
+  variables?: TVariables,
+  options?: { fresh?: boolean }
 ): Promise<TData> {
   const read = async () => {
     const sdk = await createDataSDK();
-    const result = await sdk.graphql?.query<TData, TVariables>({ query, variables });
+    const result = await sdk.graphql?.query<TData, TVariables>(
+      options?.fresh ? { query, variables, cacheControl: 'no-cache' } : { query, variables });
 
     if (!result) {
       throw new Error('GraphQL is not available on this surface');
@@ -30,7 +33,7 @@ export async function executeGraphQL<TData, TVariables = Record<string, unknown>
     }
     return result.data;
   };
-  return /^\s*(?:query\b|\{)/.test(query)
+  return !options?.fresh && /^\s*(?:query\b|\{)/.test(query)
     ? atlasRead('Salesforce CRM', JSON.stringify([query, variables]), read)
     : read();
 }

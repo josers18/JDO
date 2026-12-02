@@ -28,15 +28,12 @@ const ownerName = (row: Row) => label(relation(row, 'Owner'), 'Name', '');
 export async function readInbox(ownerId: string): Promise<InboxItem[]> {
   if (!ownerPattern.test(ownerId)) throw new Error('The selected banker could not be verified.');
   const first = await executeGraphQL<Result>(`query RetailTriageInbox { uiapi { query {
-    Queues: Group(where: { and: [ { Type: { eq: "Queue" } }, { DeveloperName: { in: ["${ROUTE_QUEUES.backOffice}","${ROUTE_QUEUES.general}"] } } ] }) {
-      edges { node { Id DeveloperName @optional { value } } } }
     Emails: EmailMessage(first: 25, where: { and: [ { Incoming: { eq: true } }, { ParentId: { eq: null } },
         { MessageDate: { gte: { literal: TODAY } } } ] }, orderBy: { MessageDate: { order: DESC } }) {
       edges { node { Id Subject @optional { value } FromName @optional { value } FromAddress @optional { value }
         MessageDate @optional { value } TextBody @optional { value } RelatedToId @optional { value } } } }
   } } }`);
   const emails = nodes(first, 'Emails').filter(node => emailMessagePattern.test(node.Id));
-  const generalId = nodes(first, 'Queues').find(node => field(node, 'DeveloperName') === ROUTE_QUEUES.general)?.Id;
   const relatedIds = [...new Set(emails.map(node => str(field(node, 'RelatedToId'))).filter(id => accountId.test(id)))];
   const emailIds = emails.map(node => node.Id);
 
@@ -46,13 +43,18 @@ export async function readInbox(ownerId: string): Promise<InboxItem[]> {
       Case(first: 25, where: { SourceId: { in: ${JSON.stringify(emailIds)} } }) { edges { node { Id CaseNumber @optional { value }
         Priority @optional { value } CreatedDate @optional { value } SourceId @optional { value }
         Owner @optional { ... on Group { Name @optional { value } } ... on User { Name @optional { value } } } } } }
-    } } }`) : Promise.resolve<Result>({}),
-    generalId && /^00G\w{12}(\w{3})?$/.test(generalId) ? executeGraphQL<Result>(`query RetailTriageHolding { uiapi { query {
-      Case(first: 10, where: { and: [ { OwnerId: { eq: "${generalId}" } }, { Status: { eq: "New" } }, { Origin: { in: ["SMS","Chat"] } },
+    } } }`, undefined, { fresh: true }) : Promise.resolve<Result>({}),
+    // The routed and holding reads skip the caches: a route changes them.
+    // Today's text and chat requests in the book. New is waiting; any later status means it was routed
+    // (Omni-Channel may then hand it from the queue to an agent, so the owner is not the filter).
+    executeGraphQL<Result>(`query RetailTriageHolding { uiapi { query {
+      Case(first: 25, where: { and: [ { Origin: { in: ["SMS","Chat"] } }, { IsClosed: { eq: false } },
         { CreatedDate: { gte: { literal: TODAY } } }, { Account: { OwnerId: { eq: "${ownerId}" } } } ] }, orderBy: { CreatedDate: { order: DESC } }) {
         edges { node { Id CaseNumber @optional { value } Subject @optional { value } Origin @optional { value } CreatedDate @optional { value }
-          Description @optional { value } Account @optional { Id Name @optional { value } } } } }
-    } } }`) : Promise.resolve<Result>({}),
+          Description @optional { value } Status @optional { value } Priority @optional { value } LastModifiedDate @optional { value }
+          Owner @optional { ... on Group { Name @optional { value } } ... on User { Name @optional { value } } }
+          Account @optional { Id Name @optional { value } } } } }
+    } } }`, undefined, { fresh: true }),
   ]);
 
   const names = new Map(book.rows.map(row => [row.Id, label(row, 'Name')]));
@@ -74,7 +76,9 @@ export async function readInbox(ownerId: string): Promise<InboxItem[]> {
     if (!accountId.test(clientId)) return [];
     return [{ id: node.Id, kind: 'case', channel: field(node, 'Origin') === 'Chat' ? 'chat' : 'sms', clientId, clientName: label(account, 'Name'),
       subject: label(node, 'Subject', '(no subject)'), body: str(field(node, 'Description')), fromName: '', fromAddress: '',
-      arrivedAt: str(field(node, 'CreatedDate')), routed: null }];
+      arrivedAt: str(field(node, 'CreatedDate')), caseNumber: label(node, 'CaseNumber', ''),
+      routed: field(node, 'Status') === 'New' ? null : { caseId: node.Id, caseNumber: label(node, 'CaseNumber'), queue: ownerName(node) || 'Queue',
+        priority: label(node, 'Priority', ''), createdAt: str(field(node, 'LastModifiedDate')) } }];
   });
   return [...emailItems, ...caseItems].sort((a, b) => Date.parse(b.arrivedAt) - Date.parse(a.arrivedAt));
 }
@@ -204,7 +208,10 @@ export async function readIntent(subject: string, body: string): Promise<{ inten
 export async function routeWrite(input: RouteInput): Promise<string> {
   const sdk = await createDataSDK();
   if (!sdk.fetch) throw new Error('fetch is not available on this surface');
-  const res = await sdk.fetch('/services/apexrest/crm/write', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+  // Without Sforce-Auto-Assign: FALSE the API runs the case assignment rule, which hands the case to the
+  // default case owner instead of the queue the banker picked.
+  const res = await sdk.fetch('/services/apexrest/crm/write', { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Sforce-Auto-Assign': 'FALSE' }, body: JSON.stringify(input) });
   const json: unknown = await res.json();
   const ok = typeof json === 'object' && json !== null && 'success' in json && json.success === true;
   if (!res.ok || !ok) {
