@@ -135,6 +135,8 @@ export async function readEmailOnFile(ownerId: string, clientId: string, fromAdd
   return (numeric(result.rows[0]?.n) ?? 0) > 0;
 }
 
+// Wires, payroll, bills, fees and loan draws are debits on the account but not card purchases.
+const NON_CARD_CATEGORIES = "'Transfer','Financial','Business Services','Bills & Utilities','Fees & Charges'";
 const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 
 export async function readCardTransactions(ownerId: string, clientId: string, arrivedAt: string): Promise<Txn[]> {
@@ -148,7 +150,7 @@ export async function readCardTransactions(ownerId: string, clientId: string, ar
            transaction_category__c cat, accountid__c fa
     FROM Financial_Transactions_BT_Snow__dll
     WHERE sfaccountid__c = '${clientId}' AND sfaccountid__c ${filter}
-      AND transaction_type__c = 'Debit'
+      AND transaction_type__c = 'Debit' AND transaction_category__c NOT IN (${NON_CARD_CATEGORIES})
       AND transactiondate__c >= TIMESTAMP '${from}' AND transactiondate__c <= TIMESTAMP '${to}'
     ORDER BY transactiondate__c DESC LIMIT 120`, ownerId, 120, true);
   return result.rows.flatMap((row): Txn[] => {
