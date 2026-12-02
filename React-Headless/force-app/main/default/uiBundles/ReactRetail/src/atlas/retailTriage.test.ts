@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ago, buildRouteInput, classifyIntent, deriveTriage, firstLine, matchCharge, minutesBetween, parseTriageReply, shortAccountName, withOverrides,
-  type HistoryCase, type HistoryTask, type Txn,
+  addBusinessDays, ago, buildRouteInput, classifyIntent, deriveTriage, firstLine, matchCharge, minutesBetween, parseTriageReply, planSources,
+  shortAccountName, withOverrides, type Evidence, type HistoryCase, type HistoryTask, type Txn,
 } from './retailTriageLogic';
 
 const BODY = "Hi Sarah,\nI just checked my account and I don't recognize a charge from yesterday on my debit card. Is my card safe? What should I do next?\nThanks,\nNicholas Jacobs";
@@ -25,14 +25,21 @@ describe('classifyIntent', () => {
   it('detects the other intents', () => {
     expect(classifyIntent('I lost my card at the gym')).toBe('Lost or stolen card');
     expect(classifyIntent('Why was I charged an overdraft fee')).toBe('Fee question');
-    expect(classifyIntent('Can I update my address')).toBe('Account question');
+    expect(classifyIntent("I can't find my debit card since the weekend. Can you lock it?")).toBe('Lost or stolen card');
+    expect(classifyIntent('My paycheck deposit shows a hold. When will the funds be available?')).toBe('Deposit hold');
+    expect(classifyIntent("I'm almost out of checks. Can you order a new box?")).toBe('Check order');
+    expect(classifyIntent('I changed my phone number. Can you update it on my accounts?')).toBe('Contact update');
+    expect(classifyIntent('What are your branch hours?')).toBe('Account question');
   });
 });
 
 describe('parseTriageReply', () => {
   it('parses plain and fenced JSON', () => {
-    expect(parseTriageReply('{"intent":"Card dispute","summary":"A charge."}')).toEqual({ intent: 'Card dispute', summary: 'A charge.' });
+    expect(parseTriageReply('{"intent":"Card dispute","summary":"A charge."}')).toEqual({ intent: 'Card dispute', summary: 'A charge.', needs: [] });
     expect(parseTriageReply('```json\n{"intent":"Fee question","summary":"x"}\n```')?.intent).toBe('Fee question');
+  });
+  it('keeps only known data sources the model asks for', () => {
+    expect(parseTriageReply('{"intent":"Fee question","summary":"x","needs":["fees","accounts","weather"]}')?.needs).toEqual(['fees', 'accounts']);
   });
   it('rejects unknown intents and non-JSON', () => {
     expect(parseTriageReply('{"intent":"Other","summary":"x"}')).toBeNull();
@@ -75,7 +82,7 @@ describe('deriveTriage reason detail', () => {
   it('credits the channel the request came in on', () => {
     const t = deriveTriage({ ...base, intent: 'Lost or stolen card', from: 'Text from client' });
     expect(t.reasons[0].source).toBe('Text from client');
-    expect(t.route.queue).toBe('SDO_Service_General');
+    expect(t.route).toMatchObject({ queue: 'FINS_Back_Office', recordType: 'FINS_Retail_Banking_Starter_Lost_Stolen_Card', reason: 'Lost Card' });
   });
   it('quotes the sentence the client actually wrote', () => {
     const t = deriveTriage({ ...base, body: "Hi Sarah,\nI didn't authorize this purchase. Please help." });
@@ -109,14 +116,14 @@ describe('deriveTriage', () => {
     const t = deriveTriage({ ...base, cases: [{ ...may, closed: true }] });
     expect(t.route.linkCase).toBeUndefined();
   });
-  it('routes a fee question to General', () => {
+  it('routes a fee question to Billing as a fee waiver', () => {
     const t = deriveTriage({ ...base, intent: 'Fee question' });
-    expect(t.route).toMatchObject({ queue: 'SDO_Service_General', queueLabel: 'General', priority: 'Medium' });
+    expect(t.route).toMatchObject({ queue: 'SDO_Service_Billing', queueLabel: 'Billing', priority: 'Medium', recordType: 'Retail_Banking_Fee_Waiver' });
     expect(t.urgency).toBe('Medium');
   });
-  it('drops dispute-only fields when the banker overrides to General', () => {
+  it('keeps the case type when the banker overrides the queue', () => {
     const t = withOverrides(deriveTriage(base), 'SDO_Service_General', 'Medium');
-    expect(t.route).toMatchObject({ queue: 'SDO_Service_General', queueLabel: 'General', priority: 'Medium', recordType: undefined, reason: undefined });
+    expect(t.route).toMatchObject({ queue: 'SDO_Service_General', queueLabel: 'General', priority: 'Medium', reason: 'Fraud Concern' });
   });
 });
 
@@ -126,8 +133,12 @@ describe('buildRouteInput', () => {
     const input = buildRouteInput(deriveTriage(base), item, '005am000006ffBpAAI', '2026-11-25', 'req-1');
     expect(input).toMatchObject({ action: 'route', sourceId: item.id, accountId: item.clientId, queue: 'FINS_Back_Office', priority: 'High',
       parentId: '500am00000sXzmuAAC', recordType: 'FINS_Retail_Banking_Starter_Transaction_Dispute', reason: 'Fraud Concern',
-      ownerId: '005am000006ffBpAAI', followUpSubject: 'Follow up with Nicholas on the card dispute', dueDate: '2026-11-26', requestId: 'req-1' });
+      ownerId: '005am000006ffBpAAI', followUpSubject: 'Follow up with Nicholas on the card dispute', dueDate: '2026-11-26', requestId: 'req-1',
+      caseType: 'Account Support' });
     expect(input.subject).toBe("Card dispute · Charge I don't recognize");
+    expect(input.steps.map(s => s.dueDate)).toEqual(['2026-11-25', '2026-11-25', '2026-12-09', '2026-11-26']);
+    expect(input.steps[1].subject).toBe('Open a Reg E dispute for $491.71 at Grocery Stores and Supermarkets on Nov 24');
+    expect(input.description).toContain('Plan:\n1. Block the card and order a replacement');
   });
   it('rolls the due date over a month end', () => {
     expect(buildRouteInput(deriveTriage(base), item, '005am000006ffBpAAI', '2026-11-30', 'r').dueDate).toBe('2026-12-01');
@@ -140,6 +151,62 @@ describe('buildRouteInput', () => {
   it('omits parentId without a linked case', () => {
     const input = buildRouteInput(deriveTriage({ ...base, cases: [] }), item, '005am000006ffBpAAI', '2026-11-25', 'r');
     expect(JSON.parse(JSON.stringify(input))).not.toHaveProperty('parentId');
+  });
+});
+
+const fee: Txn = { date: '2026-11-30 06:00:00.000 UTC', amount: 35, merchant: 'Overdraft Fee', category: 'Fees & Charges', accountId: 'a7k', type: 'Debit' };
+const checking = { id: 'a7k', name: 'Cumulus Everyday Checking - 6927', type: 'Checking', balance: 1200, overdraftProtection: false, linkedAccount: '', status: 'Open' };
+const savings = { ...checking, id: 'a7s', name: 'Cumulus Savings - 1180', type: 'Savings' };
+
+describe('planSources', () => {
+  it('starts with what the intent needs and adds what the model asked for', () => {
+    expect(planSources('Fee question', ['contact', 'fees'])).toEqual(['fees', 'accounts', 'contact']);
+    expect(planSources('Contact update', [])).toEqual(['contact']);
+  });
+});
+
+describe('dynamic cards and plans', () => {
+  const ev = (evidence: Evidence) => ({ ...base, txns: undefined, tasks: [], cases: [], evidence, clientName: 'Erin M Gonzalez' });
+  it('shows a card per source, plus the Salesforce history', () => {
+    const t = deriveTriage({ ...ev({ fees: [fee], accounts: [checking, savings] }), intent: 'Fee question', plan: ['fees', 'accounts'] });
+    expect(t.cards.map(c => [c.id, c.headline])).toEqual([
+      ['fees', '1 fee · $35.00'], ['accounts', 'No overdraft protection on Checking 6927'], ['history', 'No open case on this topic']]);
+    expect(t.steps.map(s => s.subject)).toEqual([
+      'Review the $35.00 overdraft fee from Nov 30 on Checking 6927',
+      "Explain overdraft protection isn't set up on Checking 6927 and offer to link Savings 1180",
+      'Refund the fee as a first-time courtesy ($35.00)', 'Reply to Erin with the outcome']);
+    expect(t.reasons.map(r => r.label)).toEqual(['Fee question', 'Fees · last 90 days']);
+  });
+  it('skips a source that failed to load rather than inventing a card', () => {
+    const t = deriveTriage({ ...ev({ accounts: [checking] }), intent: 'Fee question', plan: ['fees', 'accounts'] });
+    expect(t.cards.map(c => c.id)).toEqual(['accounts', 'history']);
+    expect(t.steps[0].subject).toBe('Find the fee Erin mentions; none has posted in the last 90 days');
+  });
+  it('tells the client when a pending paycheck will be available', () => {
+    const pay: Txn = { date: '2026-12-01 06:43:21.000 UTC', amount: 5887.64, merchant: 'ADP PAYROLL DIRECT DEP', category: 'Paycheck', accountId: 'a7k', type: 'Credit', status: 'Pending' };
+    const t = deriveTriage({ ...ev({ deposits: [pay], accounts: [checking] }), intent: 'Deposit hold', plan: ['deposits', 'accounts'] });
+    expect(t.cards[0]).toMatchObject({ title: 'Pending deposit', headline: '$5,887.64 · ADP PAYROLL DIRECT DEP · pending since Dec 1' });
+    expect(t.steps.map(s => s.subject)).toContain('Tell Erin the funds are expected Wed, Dec 2');
+    expect(t.steps.some(s => s.subject.startsWith('Check whether a large-deposit hold'))).toBe(true);
+  });
+  it('sends checks to the address on file', () => {
+    const t = deriveTriage({ ...ev({ accounts: [checking], contact: { phones: ['(551) 892-1406'], emails: [], address: '12 Elm St, Hoboken, NJ 07030' } }),
+      intent: 'Check order', plan: ['accounts', 'contact'] });
+    expect(t.route).toMatchObject({ queue: 'SDO_Service_General', reason: 'Check Reorder', caseType: 'Product Support', priority: 'Low' });
+    expect(t.steps.slice(0, 2).map(s => s.subject)).toEqual([
+      'Order a box of checks for Checking 6927, continuing the check numbers', 'Confirm the checks mail to 12 Elm St, Hoboken, NJ 07030']);
+  });
+  it('verifies identity before a contact change', () => {
+    const t = deriveTriage({ ...ev({ contact: { phones: ['(551) 892-1406'], emails: ['e@example.org'], address: '' } }), intent: 'Contact update', plan: ['contact'] });
+    expect(t.steps[0]).toEqual({ subject: "Verify Erin's identity before any change: call (551) 892-1406, the number on file", priority: 'High', inDays: 0 });
+    expect(t.urgencyWhy).toEqual(['Verify identity before changing contact details']);
+  });
+});
+
+describe('addBusinessDays', () => {
+  it('skips weekends', () => {
+    expect(addBusinessDays('2026-12-04', 1)).toBe('2026-12-07');
+    expect(addBusinessDays('2026-12-02', 0)).toBe('2026-12-02');
   });
 });
 

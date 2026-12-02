@@ -8,11 +8,12 @@ import { createDataSDK } from '@salesforce/platform-sdk';
 import { accountId, field, label, numeric, readBook, relation, type Row } from './retailData';
 import { readCustomerCrm, readCustomerHoldings } from './retailCustomerData';
 import {
-  classifyIntent, parseTriageReply, type HistoryCase, type HistoryTask, type InboxItem, type Intent, type RouteInput, type Txn,
+  classifyIntent, parseTriageReply, type Card, type ContactInfo, type Evidence, type FinAccount, type HistoryCase, type HistoryTask,
+  type InboxItem, type Intent, type RouteInput, type SourceName, type Txn,
 } from './retailTriageLogic';
 
 export const NOT_IN_BOOK = "This client isn't in the selected book.";
-export const ROUTE_QUEUES = { backOffice: 'FINS_Back_Office', general: 'SDO_Service_General' } as const;
+export const ROUTE_QUEUES = { backOffice: 'FINS_Back_Office', general: 'SDO_Service_General', billing: 'SDO_Service_Billing', tier1: 'FINS_Tier_1_Queue' } as const;
 
 const ownerPattern = /^005\w{12}(\w{3})?$/;
 const emailMessagePattern = /^02s\w{12}(\w{3})?$/;
@@ -84,33 +85,32 @@ export async function readInbox(ownerId: string): Promise<InboxItem[]> {
 }
 
 export type QueueStat = { open: number; oldest: string };
-export type QueueStats = { general: QueueStat | null; backOffice: QueueStat | null };
+export type QueueKey = keyof typeof ROUTE_QUEUES;
+export type QueueStats = Partial<Record<QueueKey, QueueStat | null>>;
 
 /** Open cases per routing queue for the banker's book, with the oldest one's created date. */
 export async function readQueueStats(ownerId: string): Promise<QueueStats> {
   if (!ownerPattern.test(ownerId)) throw new Error('The selected banker could not be verified.');
+  const keys = Object.keys(ROUTE_QUEUES) as QueueKey[];
   const groups = await executeGraphQL<Result>(`query RetailTriageQueues { uiapi { query {
-    Group(where: { and: [ { Type: { eq: "Queue" } }, { DeveloperName: { in: ["${ROUTE_QUEUES.backOffice}","${ROUTE_QUEUES.general}"] } } ] }) {
+    Group(where: { and: [ { Type: { eq: "Queue" } }, { DeveloperName: { in: ${JSON.stringify(Object.values(ROUTE_QUEUES))} } } ] }) {
       edges { node { Id DeveloperName @optional { value } } } }
   } } }`);
   const idFor = (name: string) => nodes(groups, 'Group').find(node => field(node, 'DeveloperName') === name)?.Id;
-  const general = idFor(ROUTE_QUEUES.general);
-  const backOffice = idFor(ROUTE_QUEUES.backOffice);
   const valid = (id?: string): id is string => !!id && /^00G\w{12}(\w{3})?$/.test(id);
   const block = (alias: string, id: string) => `${alias}: Case(first: 1, where: { and: [ { OwnerId: { eq: "${id}" } }, { IsClosed: { eq: false } },
       { Account: { OwnerId: { eq: "${ownerId}" } } } ] }, orderBy: { CreatedDate: { order: ASC } }) {
       totalCount edges { node { Id CreatedDate @optional { value } } } }`;
-  const parts = [valid(general) ? block('General', general) : '', valid(backOffice) ? block('BackOffice', backOffice) : ''].filter(Boolean);
-  if (!parts.length) return { general: null, backOffice: null };
+  const parts = keys.flatMap(key => { const id = idFor(ROUTE_QUEUES[key]); return valid(id) ? [block(key, id)] : []; });
+  if (!parts.length) return {};
   type Counted = { uiapi?: { query?: Record<string, (Edges & { totalCount?: number }) | undefined> } };
   const data = await executeGraphQL<Counted>(`query RetailTriageQueueStats { uiapi { query { ${parts.join('\n')} } } }`);
-  const stat = (alias: string): QueueStat | null => {
-    const conn = data.uiapi?.query?.[alias];
-    if (!conn) return null;
+  return Object.fromEntries(keys.map(key => {
+    const conn = data.uiapi?.query?.[key];
+    if (!conn) return [key, null];
     const first = conn.edges?.[0]?.node;
-    return { open: conn.totalCount ?? 0, oldest: first ? str(field(first, 'CreatedDate')) : '' };
-  };
-  return { general: stat('General'), backOffice: stat('BackOffice') };
+    return [key, { open: conn.totalCount ?? 0, oldest: first ? str(field(first, 'CreatedDate')) : '' }];
+  }));
 }
 
 export type TriageClient ={ name: string; segment: string; category: string; owner: string; holdings: { id: string; name: string }[] };
@@ -164,6 +164,109 @@ export async function readCardTransactions(ownerId: string, clientId: string, ar
   });
 }
 
+const DAY_MS = 86400000;
+const toTxns = (rows: Row[], type: 'Debit' | 'Credit'): Txn[] => rows.flatMap((row): Txn[] => {
+  const amount = numeric(row.amt);
+  return amount == null ? [] : [{ date: str(row.dt), amount, merchant: decodeEntities(str(row.merchant)),
+    category: decodeEntities(str(row.cat)), accountId: str(row.fa), type, status: str(row.st) }];
+});
+
+/** Fee debits (overdraft, NSF, service, late) in the 90 days before the request. */
+export async function readFees(ownerId: string, clientId: string, arrivedAt: string): Promise<Txn[]> {
+  const arrived = Date.parse(arrivedAt);
+  if (!accountId.test(clientId) || Number.isNaN(arrived)) return [];
+  const result = await queryDataCloudForBook<Row>(filter => `
+    SELECT transactiondate__c dt, CAST(amount__c AS DECIMAL(18,2)) amt, description__c merchant,
+           transaction_category__c cat, accountid__c fa, transaction_status__c st
+    FROM Financial_Transactions_BT_Snow__dll
+    WHERE sfaccountid__c = '${clientId}' AND sfaccountid__c ${filter}
+      AND transaction_type__c = 'Debit' AND description__c LIKE '%Fee%'
+      AND transactiondate__c >= TIMESTAMP '${stamp(arrived - 90 * DAY_MS)}' AND transactiondate__c <= TIMESTAMP '${stamp(arrived)}'
+    ORDER BY transactiondate__c DESC LIMIT 20`, ownerId, 20, true);
+  return toTxns(result.rows, 'Debit');
+}
+
+/** Payroll and other deposits (credits) in the 30 days before the request, pending ones included. */
+export async function readDeposits(ownerId: string, clientId: string, arrivedAt: string): Promise<Txn[]> {
+  const arrived = Date.parse(arrivedAt);
+  if (!accountId.test(clientId) || Number.isNaN(arrived)) return [];
+  const result = await queryDataCloudForBook<Row>(filter => `
+    SELECT transactiondate__c dt, CAST(amount__c AS DECIMAL(18,2)) amt, description__c merchant,
+           transaction_category__c cat, accountid__c fa, transaction_status__c st
+    FROM Financial_Transactions_BT_Snow__dll
+    WHERE sfaccountid__c = '${clientId}' AND sfaccountid__c ${filter}
+      AND transaction_type__c = 'Credit' AND transaction_category__c IN ('Paycheck','Transfer')
+      AND transactiondate__c >= TIMESTAMP '${stamp(arrived - 30 * DAY_MS)}' AND transactiondate__c <= TIMESTAMP '${stamp(arrived + DAY_MS)}'
+    ORDER BY transactiondate__c DESC LIMIT 20`, ownerId, 20, true);
+  return toTxns(result.rows, 'Credit');
+}
+
+/** Cards on file in Salesforce for the client. */
+export async function readCards(clientId: string): Promise<Card[]> {
+  if (!accountId.test(clientId)) return [];
+  const data = await executeGraphQL<Result>(`query RetailTriageCards { uiapi { query {
+    FinServ__Card__c(first: 10, where: { FinServ__AccountHolder__c: { eq: "${clientId}" } }) { edges { node { Id Name @optional { value }
+      Card_Type__c @optional { value } Card_Status__c @optional { value } Card_Number__c @optional { value }
+      FinServ__FinancialAccount__r @optional { Name @optional { value } } } } }
+  } } }`);
+  return nodes(data, 'FinServ__Card__c').map(node => {
+    const account = label(relation(node, 'FinServ__FinancialAccount__r'), 'Name', '');
+    const number = field(node, 'Card_Number__c');
+    const last4 = number != null && number !== '' ? String(number).replace(/\D/g, '').slice(-4) : account.match(/(\d{4})\s*$/)?.[1] ?? '';
+    return { id: node.Id, name: label(node, 'Name'), type: label(node, 'Card_Type__c', ''), status: label(node, 'Card_Status__c', ''), last4, account };
+  });
+}
+
+/** The client's financial accounts with balance and overdraft settings. */
+export async function readFinAccounts(clientId: string): Promise<FinAccount[]> {
+  if (!accountId.test(clientId)) return [];
+  const data = await executeGraphQL<Result>(`query RetailTriageAccounts { uiapi { query {
+    FinServ__FinancialAccount__c(first: 20, where: { FinServ__PrimaryOwner__c: { eq: "${clientId}" } }) { edges { node { Id Name @optional { value }
+      FinServ__FinancialAccountType__c @optional { value } FinServ__Balance__c @optional { value } FinServ__Status__c @optional { value }
+      FinServ__OverdraftProtection__c @optional { value } FinServ__OverdraftLinkedAccount__r @optional { Name @optional { value } } } } }
+  } } }`);
+  return nodes(data, 'FinServ__FinancialAccount__c').map(node => ({ id: node.Id, name: label(node, 'Name'),
+    type: label(node, 'FinServ__FinancialAccountType__c', ''), balance: numeric(field(node, 'FinServ__Balance__c')) ?? null,
+    overdraftProtection: field(node, 'FinServ__OverdraftProtection__c') === true,
+    linkedAccount: label(relation(node, 'FinServ__OverdraftLinkedAccount__r'), 'Name', ''), status: label(node, 'FinServ__Status__c', '') }));
+}
+
+/** Phone and email from Data 360 contact points, mailing address from the person account. */
+export async function readContact(ownerId: string, clientId: string): Promise<ContactInfo> {
+  if (!accountId.test(clientId)) return { phones: [], emails: [], address: '' };
+  const [phones, emails, account] = await Promise.all([
+    queryDataCloudForBook<Row>(filter => `SELECT DISTINCT ssot__FormattedE164PhoneNumber__c phone FROM ssot__ContactPointPhone__dlm WHERE ssot__PartyId__c = '${clientId}' AND ssot__PartyId__c ${filter} LIMIT 3`, ownerId, 3, true),
+    queryDataCloudForBook<Row>(filter => `SELECT DISTINCT ssot__EmailAddress__c email FROM ssot__ContactPointEmail__dlm WHERE ssot__PartyId__c = '${clientId}' AND ssot__PartyId__c ${filter} LIMIT 3`, ownerId, 3, true),
+    executeGraphQL<Result>(`query RetailTriageAddress { uiapi { query {
+      Account(where: { Id: { eq: "${clientId}" } }) { edges { node { Id PersonMailingStreet @optional { value } PersonMailingCity @optional { value }
+        PersonMailingState @optional { value } PersonMailingPostalCode @optional { value } } } }
+    } } }`),
+  ]);
+  const node = nodes(account, 'Account')[0];
+  const part = (name: string) => node ? label(node, name, '') : '';
+  const cityLine = [part('PersonMailingCity'), [part('PersonMailingState'), part('PersonMailingPostalCode')].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return { phones: [...new Set(phones.rows.map(row => str(row.phone)).filter(Boolean))],
+    emails: [...new Set(emails.rows.map(row => str(row.email)).filter(Boolean))],
+    address: [part('PersonMailingStreet').replace(/\s*\n\s*/g, ', '), cityLine].filter(Boolean).join(', ') };
+}
+
+/** Runs the readers the plan asks for. A failed source is left out rather than failing the triage. */
+export async function readEvidence(plan: SourceName[], ownerId: string, clientId: string, arrivedAt: string,
+  onDone?: (source: SourceName, ok: boolean) => void): Promise<Evidence> {
+  const readers: Record<SourceName, () => Promise<Evidence[SourceName]>> = {
+    cardActivity: () => readCardTransactions(ownerId, clientId, arrivedAt),
+    fees: () => readFees(ownerId, clientId, arrivedAt),
+    deposits: () => readDeposits(ownerId, clientId, arrivedAt),
+    cards: () => readCards(clientId),
+    accounts: () => readFinAccounts(clientId),
+    contact: () => readContact(ownerId, clientId),
+  };
+  const results = await Promise.all(plan.map(source => readers[source]().then(
+    value => { onDone?.(source, true); return [source, value] as const; },
+    () => { onDone?.(source, false); return [source, undefined] as const; })));
+  return Object.fromEntries(results.filter(([, value]) => value !== undefined));
+}
+
 export async function readTriageHistory(ownerId: string, clientId: string): Promise<{ tasks: HistoryTask[]; cases: HistoryCase[] }> {
   if (!accountId.test(clientId)) throw new Error(NOT_IN_BOOK);
   const [tasks, cases] = await Promise.all([
@@ -183,11 +286,11 @@ export async function readTriageHistory(ownerId: string, clientId: string): Prom
   };
 }
 
-const TRIAGE_PROMPT = 'Classify the client\'s request into exactly one intent from this list: Card dispute, Lost or stolen card, Fee question, Account question. Reply with JSON only: {"intent": "<one value>", "summary": "<one sentence, using only the email>"}.';
+const TRIAGE_PROMPT = 'You triage a retail bank client\'s request. Classify it into exactly one intent: Card dispute, Lost or stolen card, Fee question, Deposit hold, Check order, Contact update, Account question. Then list the data a banker must look at to resolve it, from: cardActivity (recent card purchases), fees (fees and charges), deposits (recent and pending deposits), cards (cards on file), accounts (deposit accounts, balances, overdraft settings), contact (phone, email and mailing address on file). Reply with JSON only: {"intent": "<one value>", "summary": "<one sentence, using only the request>", "needs": ["<source>", ...]}.';
 
 /** Agentforce reads the email. A missing model, bad JSON or a timeout falls back to the keyword rules. */
-export async function readIntent(subject: string, body: string): Promise<{ intent: Intent; summary: string; source: 'model' | 'rules' }> {
-  const rules = { intent: classifyIntent(`${subject}\n${body}`), summary: '', source: 'rules' as const };
+export async function readIntent(subject: string, body: string): Promise<{ intent: Intent; summary: string; needs: SourceName[]; source: 'model' | 'rules' }> {
+  const rules = { intent: classifyIntent(`${subject}\n${body}`), summary: '', needs: [], source: 'rules' as const };
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const config = await loadCenterConfig('retail');

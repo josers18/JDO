@@ -67,6 +67,15 @@ global with sharing class CrmWriteRest {
         public String recordType;       // Case RecordType DeveloperName (allowlisted)
         public String reason;           // Case.Reason (allowlisted)
         public String followUpSubject;  // Subject of the follow-up Task owned by ownerId
+        public String caseType;         // Case.Type (allowlisted)
+        public List<RouteStep> steps;   // Banker tasks for the route, one Task each (replaces followUpSubject)
+    }
+
+    /** One banker task in a route plan. */
+    global class RouteStep {
+        public String subject;
+        public String dueDate;          // 'YYYY-MM-DD'
+        public String priority;         // Task priority: High or Normal
     }
 
     /**
@@ -682,11 +691,17 @@ global with sharing class CrmWriteRest {
     }
 
     private static final Set<String> ROUTE_QUEUES = new Set<String>{
-        'FINS_Back_Office', 'SDO_Service_General', 'FINS_Tier_1_Queue', 'FINS_Tier_2_Queue', 'FINS_Tier_3_Queue'
+        'FINS_Back_Office', 'SDO_Service_General', 'SDO_Service_Billing', 'FINS_Tier_1_Queue', 'FINS_Tier_2_Queue', 'FINS_Tier_3_Queue'
     };
     private static final Set<String> ROUTE_PRIORITIES = new Set<String>{ 'Critical', 'High', 'Medium', 'Low' };
-    private static final Set<String> ROUTE_RECORD_TYPES = new Set<String>{ 'FINS_Retail_Banking_Starter_Transaction_Dispute' };
-    private static final Set<String> ROUTE_REASONS = new Set<String>{ 'Fraud Concern', 'General Inquiry' };
+    private static final Set<String> ROUTE_RECORD_TYPES = new Set<String>{
+        'FINS_Retail_Banking_Starter_Transaction_Dispute', 'FINS_Retail_Banking_Starter_Lost_Stolen_Card', 'Retail_Banking_Fee_Waiver'
+    };
+    private static final Set<String> ROUTE_REASONS = new Set<String>{
+        'Fraud Concern', 'General Inquiry', 'Transaction Dispute', 'Lost Card', 'Card Reorder', 'Check Reorder'
+    };
+    private static final Set<String> ROUTE_TYPES = new Set<String>{ 'Account Support', 'Product Support', 'General' };
+    private static final Integer MAX_ROUTE_STEPS = 6;
 
     private static Id idOf(String value, SObjectType expected) {
         try {
@@ -794,6 +809,38 @@ global with sharing class CrmWriteRest {
             writeError(res, 400, 'Unsupported reason "' + req.reason + '".');
             return;
         }
+        if (String.isNotBlank(req.caseType) && !ROUTE_TYPES.contains(req.caseType.trim())) {
+            writeError(res, 400, 'Unsupported case type "' + req.caseType + '".');
+            return;
+        }
+        List<Task> stepTasks = new List<Task>();
+        if (req.steps != null) {
+            if (req.steps.size() > MAX_ROUTE_STEPS) {
+                writeError(res, 400, 'A route can have at most ' + MAX_ROUTE_STEPS + ' steps.');
+                return;
+            }
+            for (RouteStep step : req.steps) {
+                if (step == null || String.isBlank(step.subject)) {
+                    writeError(res, 400, 'Every route step needs a subject.');
+                    return;
+                }
+                String stepPriority = String.isBlank(step.priority) ? 'Normal' : step.priority.trim();
+                if (stepPriority != 'High' && stepPriority != 'Normal') {
+                    writeError(res, 400, 'Unsupported step priority "' + step.priority + '". Use High or Normal.');
+                    return;
+                }
+                Task t = new Task(Subject = step.subject.trim().left(255), Priority = stepPriority, Status = 'Not Started');
+                if (String.isNotBlank(step.dueDate)) {
+                    try {
+                        t.ActivityDate = Date.valueOf(step.dueDate.trim());
+                    } catch (Exception e) {
+                        writeError(res, 400, 'Invalid step due date "' + step.dueDate + '". Use YYYY-MM-DD.');
+                        return;
+                    }
+                }
+                stepTasks.add(t);
+            }
+        }
         Id taskOwner = idOf(req.ownerId, User.SObjectType);
         if (String.isNotBlank(req.ownerId)
             && (taskOwner == null || [SELECT COUNT() FROM User WHERE Id = :taskOwner AND IsActive = true WITH USER_MODE] == 0)) {
@@ -828,13 +875,22 @@ global with sharing class CrmWriteRest {
         if (request == null || request.OwnerId != queues[0].QueueId) { c.OwnerId = queues[0].QueueId; }
         if (recordTypeId != null)         { c.RecordTypeId = recordTypeId; }
         if (String.isNotBlank(req.reason)) { c.Reason = req.reason.trim(); }
+        if (String.isNotBlank(req.caseType)) { c.Type = req.caseType.trim(); }
         if (linkedId != null)             { c.ParentId = linkedId; }
         // Case + Task commit together: without a requestId there is no outer savepoint.
         Savepoint sp = Database.setSavepoint();
         try {
             // System mode for the update: the request sits in a queue the banker may not own.
             if (request != null) { Database.update(c, AccessLevel.SYSTEM_MODE); } else { insert c; }
-            if (taskOwner != null) {
+            if (taskOwner != null && !stepTasks.isEmpty()) {
+                // The route plan: each step is a Task on the case, owned by the banker.
+                for (Task t : stepTasks) {
+                    t.WhatId = c.Id;
+                    t.OwnerId = taskOwner;
+                    if (t.ActivityDate == null) { t.ActivityDate = taskDue; }
+                }
+                insert stepTasks;
+            } else if (taskOwner != null) {
                 Task t = new Task();
                 t.Subject = String.isBlank(req.followUpSubject) ? 'Follow up on routed request' : req.followUpSubject.left(255);
                 t.WhatId = c.Id;
