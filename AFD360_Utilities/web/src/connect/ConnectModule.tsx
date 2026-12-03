@@ -311,11 +311,19 @@ function OperationForm({
             field={field}
             source={source}
             params={params}
-            value={value}
+            value={field.type === "array" ? "" : value}
             orgId={org.id}
             version={version}
             maxVersion={maxVersion}
-            select={change}
+            // An array field takes a JSON list; each pick adds one more id.
+            select={
+              field.type === "array"
+                ? (id) => {
+                    const ids: string[] = value ? JSON.parse(value) : [];
+                    if (id && !ids.includes(id)) change(JSON.stringify([...ids, id]));
+                  }
+                : change
+            }
             append={append}
           />
         )}
@@ -429,6 +437,13 @@ function OperationForm({
         <div className="mt-1 text-sm text-ink-2">
           <HelpText text={op.description} />
         </div>
+        {op.path === "/ssot/document-processing/configurations/{idOrApiName}/actions/run" && (
+          <p role="note" className="mt-2 rounded-lg border border-line bg-tint p-2 text-xs text-ink-2">
+            This sends no document. It runs a configuration over its source DMO, so the configuration must have a source
+            DMO (<code>sourceDmoDeveloperName</code>) or Salesforce returns 404 NOT_FOUND. To process one file, use
+            Extract Document AI configuration data and attach it there.
+          </p>
+        )}
       </div>
       <fieldset
         disabled={running || !!pending}
