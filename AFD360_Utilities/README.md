@@ -19,6 +19,9 @@ Local test bench for Agentforce and Data 360 APIs, built for SEs to demo live to
   Required and conditional inputs appear first. Expand optional inputs for additional filters and body fields.
   **Reset form** clears the current inputs and response while keeping its call history in Wire.
   Review and approve POST, PATCH, PUT, and DELETE requests before they are sent to the displayed org.
+  **Document AI:** operations that take `files` (extract, detect schema, generate schema) get an **Attach document**
+  picker; the file is sent inline as base64 and shown shortened on Wire. Extraction output opens in **Readable** as
+  a field list with confidence scores. Run Document AI process takes no file; it reads the configuration's source DMO.
 - **Query (Data 360).** Browse a data space's objects and run them through the Query API:
   - a SQL editor with catalog autocomplete;
   - REST read forms for data graphs, insights, profiles and Universal ID;

@@ -94,6 +94,11 @@ Tests:
   To refresh the snapshot, capture the Swagger YAML loaded by the [Salesforce reference](https://developer.salesforce.com/docs/data/connectapi/references/spec),
   convert it to OpenAPI JSON, and run `python3 scripts/build_connect_catalog.py spec.json`. The v68.0 source
   contains mojibake quotation marks in some examples. Normalize these before converting the YAML.
+  Document AI files: an operation whose body has a `files` array shows a file picker. The form holds the file
+  outside the JSON editor and adds `files: [{mimeType, data}]` (base64) when it sends, so `/api/connect` accepts
+  20 MB bodies (1 MB elsewhere). `maskBody` shortens long base64 `data` strings so the Wire panel and approval
+  preview stay readable. Extract-data returns each file's fields as an HTML-escaped JSON string of
+  `{type, value, confidence_score}` nodes; `shared/documentAi.ts` unescapes and unwraps it for the Readable view.
 - **Query (Data 360)** (`web/src/query/`, `server/query.ts`):
   - **Catalog.** Built per data space from `/ssot/metadata`, `/ssot/data-graphs/metadata` and `/ssot/search-index`,
     then cached on the server; the reload button refetches it. It covers DMOs, DLOs, calculated insights,

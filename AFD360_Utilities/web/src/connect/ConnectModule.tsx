@@ -273,6 +273,7 @@ function OperationForm({
   const [result, setResult] = useState<WireEntry>();
   const [lastInput, setLastInput] = useState<ConnectInput>();
   const [sample, setSample] = useState("");
+  const [attached, setAttached] = useState<{ name: string; size: number; mimeType: string; data: string }>();
   const guidedBody = () => {
     const entries = (op.body?.fields ?? [])
       .filter((f) => fields[f.name] !== undefined && fields[f.name] !== "")
@@ -310,11 +311,19 @@ function OperationForm({
             field={field}
             source={source}
             params={params}
-            value={value}
+            value={field.type === "array" ? "" : value}
             orgId={org.id}
             version={version}
             maxVersion={maxVersion}
-            select={change}
+            // An array field takes a JSON list; each pick adds one more id.
+            select={
+              field.type === "array"
+                ? (id) => {
+                    const ids: string[] = value ? JSON.parse(value) : [];
+                    if (id && !ids.includes(id)) change(JSON.stringify([...ids, id]));
+                  }
+                : change
+            }
             append={append}
           />
         )}
@@ -326,11 +335,30 @@ function OperationForm({
       setSample("");
       setFields((old) => ({ ...old, [f.name]: v }));
     });
-  const requestBody = () => (useJson ? (raw.trim() ? JSON.parse(raw) : undefined) : guidedBody());
+  // Document AI takes files inline as base64; the file stays out of the editors and joins the body on send.
+  async function attachFile(file: File | undefined) {
+    if (!file) return;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      setAttached({ name: file.name, size: file.size, mimeType: file.type || "application/pdf", data: btoa(bin) });
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  const editorBody = () => (useJson ? (raw.trim() ? JSON.parse(raw) : undefined) : guidedBody());
+  const requestBody = () => {
+    const body = editorBody();
+    if (!attached) return body;
+    const { name: _n, size: _s, ...file } = attached;
+    return { ...(isObject(body) ? body : {}), files: [file] };
+  };
   function toggleEditor() {
     try {
       if (useJson) {
-        const obj = requestBody() ?? {};
+        const obj = editorBody() ?? {};
         if (
           !isObject(obj) ||
           Object.keys(obj).some((k) => !op.body?.fields.some((f) => f.name === k)) ||
@@ -409,6 +437,13 @@ function OperationForm({
         <div className="mt-1 text-sm text-ink-2">
           <HelpText text={op.description} />
         </div>
+        {op.path === "/ssot/document-processing/configurations/{idOrApiName}/actions/run" && (
+          <p role="note" className="mt-2 rounded-lg border border-line bg-tint p-2 text-xs text-ink-2">
+            This sends no document. It runs a configuration over its source DMO, so the configuration must have a source
+            DMO (<code>sourceDmoDeveloperName</code>) or Salesforce returns 404 NOT_FOUND. To process one file, use
+            Extract Document AI configuration data and attach it there.
+          </p>
+        )}
       </div>
       <fieldset
         disabled={running || !!pending}
@@ -478,6 +513,28 @@ function OperationForm({
                   ))}
                 </select>
               </label>
+            )}
+            {bodyFields.some((f) => f.name === "files" && f.type === "array") && (
+              <label className="block text-xs text-ink-3">
+                Attach a document (PDF, image, Office, text) — base64-encoded into <code>files</code>
+                <input
+                  type="file"
+                  aria-label="Attach document"
+                  className={inputClass}
+                  onChange={(e) => {
+                    void attachFile(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            )}
+            {attached && (
+              <p className="text-xs text-ink-2">
+                Attached · {attached.name} ({Math.ceil(attached.size / 1024)} KB, {attached.mimeType}) ·{" "}
+                <button className="underline" onClick={() => setAttached(undefined)}>
+                  Remove
+                </button>
+              </p>
             )}
             {!op.body.required && bodyFields.some((f) => f.required) && (
               <p className="text-xs text-ink-3">Required body fields apply when you include a request body.</p>

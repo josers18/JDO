@@ -31,7 +31,9 @@ export function maskBody(body: unknown): unknown {
           ? typeof v === "string"
             ? maskToken(v)
             : "••••"
-          : maskBody(v),
+          : k === "data" && typeof v === "string" && v.length > 200 && /^[A-Za-z0-9+/=]+$/.test(v)
+            ? `${v.slice(0, 24)}… (${v.length} base64 chars)` // an uploaded file would flood the Wire panel
+            : maskBody(v),
       ]),
     );
   }

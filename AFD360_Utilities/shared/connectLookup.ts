@@ -50,10 +50,18 @@ export function connectLookup(
   operations: ConnectOperation[],
   version: number,
 ) {
-  if (field.type !== "string") return;
+  const configList =
+    op.path === "/ssot/document-processing/actions/detect-schema" && field.name === "schemaConfigurations";
+  if (field.type !== "string" && !configList) return;
   let source = sources.get(field.name);
   if (op.path.startsWith("/ssot/document-processing/") && field.name === "mlModel") {
     source = { path: "/ssot/document-processing/global-config", rows: "supportedModels", column: "id" };
+  }
+  if (
+    op.path.startsWith("/ssot/document-processing/") &&
+    (field.name === "idpConfigurationIdOrName" || configList)
+  ) {
+    source = { path: "/ssot/document-processing/configurations" };
   }
   if (
     op.path === "/ssot/machine-learning/configured-models" &&

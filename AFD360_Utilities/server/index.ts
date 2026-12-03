@@ -9,6 +9,8 @@ import { notebookApi } from "./notebookRoutes.ts";
 import { startSandbox } from "./sandbox.ts";
 
 const app = express();
+// Document AI sends files as base64 in the body.
+app.use("/api/connect", express.json({ limit: "20mb" }));
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/mcp", mcpApi);
 app.use("/api/connect", connectApi);

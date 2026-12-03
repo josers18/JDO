@@ -9,6 +9,7 @@ import {
   type ConnectCatalog,
   type ConnectOperation,
 } from "../shared/connect";
+import { decodeExtraction } from "../shared/documentAi";
 import { maskBody, maskHeaders } from "../server/wire";
 
 const catalog: ConnectCatalog = snapshot;
@@ -145,4 +146,41 @@ it("clears a selected record when its data graph or space changes", () => {
   expect(editConnectParameter(op, values, "dataspace", "retail").lookupKeys).toBeUndefined();
   expect(editConnectParameter(op, values, "dataGraphEntityName", "Individuals").lookupKeys).toBeUndefined();
   expect(editConnectParameter(op, values, "noCache", "true").lookupKeys).toBe(values.lookupKeys);
+});
+
+describe("maskBody uploaded files", () => {
+  it("summarises base64 file data", () => {
+    const out = JSON.stringify(maskBody({ files: [{ mimeType: "application/pdf", data: "A".repeat(5000) }] }));
+    expect(out.length).toBeLessThan(200);
+    expect(out).toContain("5000 base64 chars");
+  });
+});
+
+describe("decodeExtraction", () => {
+  it("unwraps typed nodes and keeps confidence", () => {
+    const text = JSON.stringify({
+      Name: { type: "string", value: "Ann", confidence_score: 0.9 },
+      Rows: { type: "array", value: [{ type: "object", value: { Qty: { type: "integer", value: 2 } } }] },
+    });
+    expect(decodeExtraction(text)).toEqual({ Name: "Ann · 90%", Rows: [{ Qty: "2" }] });
+    expect(decodeExtraction('{&quot;A&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;value&quot;: &quot;x&quot;}}')).toEqual({
+      A: "x",
+    });
+    expect(maskBody({ data: '{"a":"' + "b".repeat(300) + '"}' })).toEqual({ data: '{"a":"' + "b".repeat(300) + '"}' });
+    expect(decodeExtraction("not json")).toBeUndefined();
+    expect(decodeExtraction('{"a":1}')).toBeUndefined();
+  });
+});
+
+describe("Document AI configuration lookups", () => {
+  it.each([
+    ["POST /ssot/document-processing/actions/detect-schema", "schemaConfigurations"],
+    ["POST /ssot/document-processing/actions/extract-data", "idpConfigurationIdOrName"],
+  ])("%s offers the configurations list for %s", (key, name) => {
+    const op = catalog.operations.find((o) => operationKey(o) === key)!;
+    const field = op.body!.fields.find((f) => f.name === name)!;
+    const source = connectLookup(op, field, catalog.operations, 67);
+    expect(source?.path).toBe("/ssot/document-processing/configurations");
+    expect(source?.operation.method).toBe("GET");
+  });
 });
