@@ -9,3 +9,10 @@
   The daily generator (03:05 ET) extends these accounts from 2026-12-03. ACCOUNT_DAILY_BALANCE not rebuilt by hand; the 03:05 run rebuilds it.
   Revert: snow sql -c SFDC_DC_TECH_ARCH_jwt -f seed/rollback.sql
 2026-12-02T15:40:00Z Snowflake FINANCIAL_TRANSACTIONS FS-UC16-E01 (Erin): TRANSACTIONDATE 2026-12-01 20:14:05 -> 23:12:48 (after the 22:36 payroll, so the triage deposit card leads with it); DESCRIPTION 'MOBILE CHECK DEPOSIT - HOLD UNTIL 12/04' -> 'MOBILE CHECK DEPOSIT' (the app shows its own available date). Revert: rerun seed/seed_snowflake.sql or seed/rollback.sql
+2026-12-03T14:55:00Z jdo-oe0sdd: book seed for Kim Johnson (005am000003PbFAAA0), so every person client TriageInboxFeed can rotate in (1,303 with email) has deposits and a debit card. Via seed/seed_book.py + bulk upsert on External_ID__c.
+  1,968 FinServ__FinancialAccount__c (BankingAccount, Deposits, Open) for the 984 clients with no open checking: 'Cumulus Everyday|Premier Checking - NNNN' (overdraft protection on) External_ID__c uc16:chk:<AccountId> + 'Cumulus Statement Savings - NNNN' uc16:sav:<AccountId>. Bulk job 750am00000niHVbAAM, 0 failed.
+  1,294 FinServ__Card__c active debit cards External_ID__c uc16:card:<AccountId> (984 on the new checking + 310 on existing checking with no debit card), 0 failed.
+  Maureen, Erin and Sean (seed_crm.apex) excluded.
+2026-12-03T15:00:00Z Snowflake SFDC_DC_TECH_ARCH DATA_JEDAIS.FINS__PUBLIC: 1,968 FINANCIAL_TRANSACTION_ACCOUNTS rows (LOADED_AT 2026-12-03, ACTIVE) + 128,831 FINANCIAL_TRANSACTIONS rows (gen_core history 2026-07-24..2026-12-03) via seed_book.py snow -> load_book.sql (staged COPY, idempotent delete-by-tag first).
+  The daily generator (03:05 ET) extends these accounts from 2026-12-04 and rebuilds ACCOUNT_DAILY_BALANCE.
+  Revert (Snowflake + CRM): seed/rollback_book.sh

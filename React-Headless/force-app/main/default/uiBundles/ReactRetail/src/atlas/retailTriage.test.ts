@@ -194,6 +194,14 @@ describe('dynamic cards and plans', () => {
     const t = deriveTriage({ ...ev({ deposits: [check], accounts: [checking] }), intent: 'Deposit hold', plan: ['deposits', 'accounts'] });
     expect(t.cards[0].lines[0]).toBe('Expected available Fri, Dec 4');
     expect(t.steps.map(s => s.subject)).toContain('Tell Erin the funds are expected Fri, Dec 4');
+    const input = buildRouteInput(t, { id: '02s', clientId: '001', clientName: 'Erin M Gonzalez', subject: 'When will my deposit clear?' }, '005', '2026-12-03', 'r');
+    expect(input.steps[input.steps.length - 1]).toEqual({ subject: 'Confirm the deposit posted and let Erin know', priority: 'Normal', dueDate: '2026-12-04' });
+  });
+  it('keeps the confirm step from falling due before the routing day', () => {
+    const pay: Txn = { date: '2026-12-01 06:43:21.000 UTC', amount: 2214.96, merchant: 'WORKDAY PAY DIRECT DEP', category: 'Paycheck', accountId: 'a7k', type: 'Credit', status: 'Pending' };
+    const t = deriveTriage({ ...ev({ deposits: [pay], accounts: [checking] }), intent: 'Deposit hold', plan: ['deposits', 'accounts'] });
+    const input = buildRouteInput(t, { id: '02s', clientId: '001', clientName: 'Erin M Gonzalez', subject: 'When will my deposit clear?' }, '005', '2026-12-03', 'r');
+    expect(input.steps[input.steps.length - 1].dueDate).toBe('2026-12-03');
   });
   it('sends checks to the address on file', () => {
     const t = deriveTriage({ ...ev({ accounts: [checking], contact: { phones: ['(551) 892-1406'], emails: [], address: '12 Elm St, Hoboken, NJ 07030' } }),
