@@ -1,4 +1,5 @@
 import { decodeGraphBlob } from "../../../shared/graphBlob";
+import { decodeExtraction } from "../../../shared/documentAi";
 import { useState } from "react";
 
 export const fieldLabel = (key: string) =>
@@ -88,6 +89,8 @@ export function ResponseValue({ value }: { value: unknown }) {
           <dd className="min-w-0 break-words">
             {k === "json_blob__c" && typeof v === "string" ? (
               <ResponseValue value={decodeGraphBlob(v)} />
+            ) : k === "data" && typeof v === "string" && decodeExtraction(v) !== undefined ? (
+              <ResponseValue value={decodeExtraction(v)} />
             ) : v && typeof v === "object" ? (
               <Nested value={v} />
             ) : (

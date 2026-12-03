@@ -55,6 +55,9 @@ export function connectLookup(
   if (op.path.startsWith("/ssot/document-processing/") && field.name === "mlModel") {
     source = { path: "/ssot/document-processing/global-config", rows: "supportedModels", column: "id" };
   }
+  if (op.path.startsWith("/ssot/document-processing/") && field.name === "idpConfigurationIdOrName") {
+    source = { path: "/ssot/document-processing/configurations" };
+  }
   if (
     op.path === "/ssot/machine-learning/configured-models" &&
     op.method === "GET" &&
