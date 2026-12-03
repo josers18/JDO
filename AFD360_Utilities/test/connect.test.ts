@@ -171,3 +171,16 @@ describe("decodeExtraction", () => {
     expect(decodeExtraction('{"a":1}')).toBeUndefined();
   });
 });
+
+describe("Document AI configuration lookups", () => {
+  it.each([
+    ["POST /ssot/document-processing/actions/detect-schema", "schemaConfigurations"],
+    ["POST /ssot/document-processing/actions/extract-data", "idpConfigurationIdOrName"],
+  ])("%s offers the configurations list for %s", (key, name) => {
+    const op = catalog.operations.find((o) => operationKey(o) === key)!;
+    const field = op.body!.fields.find((f) => f.name === name)!;
+    const source = connectLookup(op, field, catalog.operations, 67);
+    expect(source?.path).toBe("/ssot/document-processing/configurations");
+    expect(source?.operation.method).toBe("GET");
+  });
+});
