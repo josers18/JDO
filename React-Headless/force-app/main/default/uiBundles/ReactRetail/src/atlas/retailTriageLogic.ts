@@ -40,8 +40,8 @@ export type ChargeMatch = { txn: Txn; largestThisWeek: boolean; others: { count:
 export type ContextCard = { id: SourceName | 'history'; kind: SourceKind; title: string; headline: string; lines: string[]; source: string; highlight?: boolean };
 export type QueueName = 'FINS_Back_Office' | 'SDO_Service_General' | 'SDO_Service_Billing' | 'FINS_Tier_1_Queue';
 export type RoutePriority = 'High' | 'Medium' | 'Low';
-/** One banker task in the route plan; `inDays` is business days from the routing day. */
-export type PlanStep = { subject: string; priority: 'High' | 'Normal'; inDays: number };
+/** One banker task in the route plan; `inDays` is business days from the routing day, unless `due` (YYYY-MM-DD) pins a date. */
+export type PlanStep = { subject: string; priority: 'High' | 'Normal'; inDays: number; due?: string };
 export type Triage = {
   intent: Intent; summary: string; urgency: 'High' | 'Medium'; urgencyWhy: string[];
   route: { queue: QueueName; queueLabel: string; priority: RoutePriority; recordType?: string; recordTypeLabel?: string;
@@ -329,7 +329,7 @@ function routeFor(intent: Intent, ctx: { first: string; ev: Evidence; match: Cha
             : `Find the deposit ${first} mentions; none is pending in Data 360`),
           step(pending ? `Tell ${first} the funds are expected ${weekdayLabel(availableOn(pending))}` : `Tell ${first} when the funds will be available`),
           ...(pending && pending.amount > LARGE_DEPOSIT ? [step(`Check whether a large-deposit hold applies to the amount over ${money2(LARGE_DEPOSIT)}`)] : []),
-          step(`Confirm the deposit posted and let ${first} know`, 'Normal', 1),
+          { ...step(`Confirm the deposit posted and let ${first} know`, 'Normal', 1), ...(pending ? { due: availableOn(pending) } : {}) },
         ] };
     }
     case 'Check order':
@@ -418,6 +418,7 @@ export function buildRouteInput(t: Triage, item: Pick<InboxItem, 'id' | 'clientI
     accountId: item.clientId, sourceId: item.id, queue: t.route.queue, priority: t.route.priority,
     recordType: t.route.recordType, reason: t.route.reason, caseType: t.route.caseType, parentId: t.route.linkCase?.id,
     ownerId, followUpSubject: `Follow up with ${firstName} on the ${t.intent.toLowerCase()}`, dueDate: nextDay(today),
-    steps: steps.map(s => ({ subject: s.subject, priority: s.priority, dueDate: addBusinessDays(today, s.inDays) })),
+    // A pinned date already behind the routing day falls back to today.
+    steps: steps.map(s => ({ subject: s.subject, priority: s.priority, dueDate: s.due ? (s.due > today ? s.due : today) : addBusinessDays(today, s.inDays) })),
   };
 }
