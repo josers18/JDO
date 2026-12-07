@@ -16,3 +16,9 @@
 2026-12-03T15:00:00Z Snowflake SFDC_DC_TECH_ARCH DATA_JEDAIS.FINS__PUBLIC: 1,968 FINANCIAL_TRANSACTION_ACCOUNTS rows (LOADED_AT 2026-12-03, ACTIVE) + 128,831 FINANCIAL_TRANSACTIONS rows (gen_core history 2026-07-24..2026-12-03) via seed_book.py snow -> load_book.sql (staged COPY, idempotent delete-by-tag first).
   The daily generator (03:05 ET) extends these accounts from 2026-12-04 and rebuilds ACCOUNT_DAILY_BALANCE.
   Revert (Snowflake + CRM): seed/rollback_book.sh
+2026-12-07T15:00:00Z Snowflake SFDC_DC_TECH_ARCH DATA_JEDAIS.FINS__PUBLIC: 1,968 FINANCIAL_TRANSACTIONS rows on the 984 checking accounts seeded by seed_book.py, via seed/seed_book_extras.sql (idempotent delete-by-prefix first):
+  984 FS-UC16-BOOK-DEP-<FA Id> MOBILE CHECK DEPOSIT, Credit, Transfer, Pending, $250-$2,399, made 2026-12-06 18:00-23:00, posting 2026-12-10 or 12-11 09:00 (the nightly sp_handler flips them to Posted after that).
+  984 FS-UC16-BOOK-FEE-<FA Id> Overdraft Fee, Debit, Fees & Charges, Posted, $35.00, 2026-12-03..12-05.
+  Not on the 310 pre-existing checking accounts or Maureen/Erin/Sean. Revert: seed/rollback_book.sh (or DELETE ... WHERE TRANSACTIONID LIKE 'FS-UC16-BOOK-%')
+2026-12-07T15:30:00Z Snowflake FINANCIAL_TRANSACTIONS: extended seed/seed_book_extras.sql to the 319 checking accounts that existed before the book seed (310 clients without a debit card, Maureen/Erin/Sean, and 6 other clients with one), listed in its pre_existing CTE. Rerun replaced the 1,968 FS-UC16-BOOK-* rows with 2,606: 1,303 FS-UC16-BOOK-DEP-<FA Id> pending mobile check deposits (posting 2026-12-10/11) + 1,303 FS-UC16-BOOK-FEE-<FA Id> $35 overdraft fees, one checking account per client, every client in Kim Johnson's pool covered.
+  Erin's FS-UC16-E01 check (Posted 12/04) untouched. Revert: seed/rollback_book.sh (or DELETE ... WHERE TRANSACTIONID LIKE 'FS-UC16-BOOK-%')

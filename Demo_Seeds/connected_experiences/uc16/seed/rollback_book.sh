@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Removes the UC-16 book seed (seed_book.py): Snowflake rows tagged LOADED_AT 2026-12-03, then the
+# Removes the UC-16 book seed (seed_book.py + seed_book_extras.sql): FS-UC16-BOOK-* transactions (on the seeded and the
+# 319 pre-existing checking accounts; the pre-existing accounts and their other history stay) and the Snowflake
+# rows tagged LOADED_AT 2026-12-03, then the
 # uc16:* debit cards and financial accounts in jdo-oe0sdd. Cards go first (they look up the FAs).
 set -euo pipefail
 ORG=jdo-oe0sdd
@@ -7,6 +9,7 @@ T=DATA_JEDAIS.FINS__PUBLIC
 W=$(mktemp -d)
 
 snow sql -c SFDC_DC_TECH_ARCH_jwt -q "BEGIN;
+DELETE FROM $T.FINANCIAL_TRANSACTIONS WHERE TRANSACTIONID LIKE 'FS-UC16-BOOK-%';
 DELETE FROM $T.FINANCIAL_TRANSACTIONS WHERE ACCOUNTID IN (SELECT ACCOUNTID FROM $T.FINANCIAL_TRANSACTION_ACCOUNTS WHERE LOADED_AT = '2026-12-03 00:00:00');
 DELETE FROM $T.FINANCIAL_TRANSACTION_ACCOUNTS WHERE LOADED_AT = '2026-12-03 00:00:00';
 COMMIT;"
