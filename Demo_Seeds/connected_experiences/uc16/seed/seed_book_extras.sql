@@ -1,0 +1,104 @@
+-- UC-16 book seed extras: on every client's checking account in Kim Johnson's TriageInboxFeed pool (1,303) -- the 984
+-- seed_book.py created (master rows LOADED_AT 2026-12-03) plus the 319 that already existed (listed in pre_existing,
+-- including Maureen, Erin and Sean from seed_crm.apex; one checking account per client) --
+--   FS-UC16-BOOK-DEP-<FA Id>  a pending mobile check deposit made Sun 12/06 evening, posting Thu 12/10 or Fri 12/11 09:00
+--                             (the nightly sp_handler flips it to Posted once POSTINGDATE passes), and
+--   FS-UC16-BOOK-FEE-<FA Id>  a posted $35 overdraft fee on 12/03-12/05.
+-- Amounts and times are hashed from the FA Id, so reruns produce the same rows. Idempotent: deletes the prefix first.
+-- Run: snow sql -c SFDC_DC_TECH_ARCH_jwt -f seed/seed_book_extras.sql      Revert: seed/rollback_book.sh
+BEGIN;
+DELETE FROM DATA_JEDAIS.FINS__PUBLIC.FINANCIAL_TRANSACTIONS WHERE TRANSACTIONID LIKE 'FS-UC16-BOOK-%';
+INSERT INTO DATA_JEDAIS.FINS__PUBLIC.FINANCIAL_TRANSACTIONS
+  (ACCOUNTID, TRANSACTIONID, POSTINGDATE, TRANSACTIONDATE, AMOUNT, DESCRIPTION, TRANSACTION_CATEGORY, MCC, MCC_DESCRIPTION,
+   TRANSACTION_STATUS, CURRENCY, TRANSACTION_TYPE, SOURCE_TRANSACTION_TYPE, DATA_DATE, SFACCOUNTID, CONTACTID, ACCOUNT_TYPE)
+WITH pre_existing (ACCOUNTID) AS (
+  SELECT * FROM VALUES
+    ('a7kam00000UGgIAAA1'), ('a7kam00000UGhMIAA1'), ('a7kam00000UGia5AAD'), ('a7kam00000UGiobAAD'), ('a7kam00000UGj7xAAD'),
+    ('a7kam00000UGk5dAAD'), ('a7kam00000UGkf8AAD'), ('a7kam00000UGks1AAD'), ('a7kam00000UGkwrAAD'), ('a7kam00000UGl9lAAD'),
+    ('a7kam00000VMKwTAAX'), ('a7kam00000VMKwXAAX'), ('a7kam00000VMKwaAAH'), ('a7kam00000VMKwfAAH'), ('a7kam00000VMKwkAAH'),
+    ('a7kam00000VMKx9AAH'), ('a7kam00000VMKxWAAX'), ('a7kam00000VMKxYAAX'), ('a7kam00000VMKxcAAH'), ('a7kam00000VMKxmAAH'),
+    ('a7kam00000VMKxrAAH'), ('a7kam00000VMKy2AAH'), ('a7kam00000VMKyTAAX'), ('a7kam00000VMKyjAAH'), ('a7kam00000VMKytAAH'),
+    ('a7kam00000VMKywAAH'), ('a7kam00000VMKz7AAH'), ('a7kam00000VMKzOAAX'), ('a7kam00000VMLnfAAH'), ('a7kam00000VMLniAAH'),
+    ('a7kam00000VMLnpAAH'), ('a7kam00000VMLo1AAH'), ('a7kam00000VMLoHAAX'), ('a7kam00000VMLoSAAX'), ('a7kam00000VMLoZAAX'),
+    ('a7kam00000VMLofAAH'), ('a7kam00000VMLotAAH'), ('a7kam00000VMLp5AAH'), ('a7kam00000VMLpEAAX'), ('a7kam00000VMLpKAAX'),
+    ('a7kam00000VMLpPAAX'), ('a7kam00000VMLpVAAX'), ('a7kam00000VMLpcAAH'), ('a7kam00000VMLpfAAH'), ('a7kam00000VMLpyAAH'),
+    ('a7kam00000VMLq5AAH'), ('a7kam00000VMLqHAAX'), ('a7kam00000VMLs5AAH'), ('a7kam00000VMLsCAAX'), ('a7kam00000VMLsNAAX'),
+    ('a7kam00000VMLsYAAX'), ('a7kam00000VMLsaAAH'), ('a7kam00000VMLslAAH'), ('a7kam00000VMLspAAH'), ('a7kam00000VMLsuAAH'),
+    ('a7kam00000VMLsyAAH'), ('a7kam00000VMLt5AAH'), ('a7kam00000VMLtAAAX'), ('a7kam00000VMLtIAAX'), ('a7kam00000VMLtLAAX'),
+    ('a7kam00000VMLtSAAX'), ('a7kam00000VMLtXAAX'), ('a7kam00000VMLtkAAH'), ('a7kam00000VMLuFAAX'), ('a7kam00000VMLuHAAX'),
+    ('a7kam00000VMLuKAAX'), ('a7kam00000VMLuTAAX'), ('a7kam00000VMLuVAAX'), ('a7kam00000VMLuiAAH'), ('a7kam00000VMLusAAH'),
+    ('a7kam00000VMLuzAAH'), ('a7kam00000VMLv2AAH'), ('a7kam00000VMLwrAAH'), ('a7kam00000VMLwvAAH'), ('a7kam00000VMLx2AAH'),
+    ('a7kam00000VMLxCAAX'), ('a7kam00000VMLxLAAX'), ('a7kam00000VMLxhAAH'), ('a7kam00000VMLxsAAH'), ('a7kam00000VMLy3AAH'),
+    ('a7kam00000VMLy9AAH'), ('a7kam00000VMLyCAAX'), ('a7kam00000VMLyFAAX'), ('a7kam00000VMLyXAAX'), ('a7kam00000VMLyeAAH'),
+    ('a7kam00000VMLyoAAH'), ('a7kam00000VMLyuAAH'), ('a7kam00000VMLz1AAH'), ('a7kam00000VMLz4AAH'), ('a7kam00000VMLz9AAH'),
+    ('a7kam00000VMLzBAAX'), ('a7kam00000VMLzWAAX'), ('a7kam00000VMLzZAAX'), ('a7kam00000VMLzbAAH'), ('a7kam00000VMLzlAAH'),
+    ('a7kam00000VMLzvAAH'), ('a7kam00000VMLzyAAH'), ('a7kam00000VMM1dAAH'), ('a7kam00000VMM1jAAH'), ('a7kam00000VMM1xAAH'),
+    ('a7kam00000VMM25AAH'), ('a7kam00000VMM2AAAX'), ('a7kam00000VMM2IAAX'), ('a7kam00000VMM2LAAX'), ('a7kam00000VMM2WAAX'),
+    ('a7kam00000VMM6PAAX'), ('a7kam00000VMM6XAAX'), ('a7kam00000VMM7NAAX'), ('a7kam00000VMM7eAAH'), ('a7kam00000VMM7yAAH'),
+    ('a7kam00000VMM8gAAH'), ('a7kam00000VMM8mAAH'), ('a7kam00000VMM8sAAH'), ('a7kam00000VMM8yAAH'), ('a7kam00000VMM9EAAX'),
+    ('a7kam00000VMM9IAAX'), ('a7kam00000VMMAGAA5'), ('a7kam00000VMMAgAAP'), ('a7kam00000VMMBQAA5'), ('a7kam00000VMMBbAAP'),
+    ('a7kam00000VMMBeAAP'), ('a7kam00000VMMBlAAP'), ('a7kam00000VMMC7AAP'), ('a7kam00000VMMCTAA5'), ('a7kam00000VMMCcAAP'),
+    ('a7kam00000VMMDvAAP'), ('a7kam00000VMME4AAP'), ('a7kam00000VMME8AAP'), ('a7kam00000VMMEFAA5'), ('a7kam00000VMMEOAA5'),
+    ('a7kam00000VMMEhAAP'), ('a7kam00000VMMEyAAP'), ('a7kam00000VMMFZAA5'), ('a7kam00000VMMFdAAP'), ('a7kam00000VMMFiAAP'),
+    ('a7kam00000VMMGKAA5'), ('a7kam00000VMMGPAA5'), ('a7kam00000VMMHAAA5'), ('a7kam00000VMMHLAA5'), ('a7kam00000VMMHeAAP'),
+    ('a7kam00000VMMHoAAP'), ('a7kam00000VMMIKAA5'), ('a7kam00000VMMIVAA5'), ('a7kam00000VMMIcAAP'), ('a7kam00000VMMJ9AAP'),
+    ('a7kam00000VMMJhAAP'), ('a7kam00000VMMJwAAP'), ('a7kam00000VMMK0AAP'), ('a7kam00000VMMKQAA5'), ('a7kam00000VMMKWAA5'),
+    ('a7kam00000VMMLaAAP'), ('a7kam00000VMMLfAAP'), ('a7kam00000VMMLiAAP'), ('a7kam00000VMMLpAAP'), ('a7kam00000VMMM2AAP'),
+    ('a7kam00000VMMMOAA5'), ('a7kam00000VMMMUAA5'), ('a7kam00000VMMMtAAP'), ('a7kam00000VMMMzAAP'), ('a7kam00000VMMN6AAP'),
+    ('a7kam00000VMMNHAA5'), ('a7kam00000VMMNcAAP'), ('a7kam00000VMMNsAAP'), ('a7kam00000VMMO6AAP'), ('a7kam00000VMMOAAA5'),
+    ('a7kam00000VMMOHAA5'), ('a7kam00000VMMOMAA5'), ('a7kam00000VMMORAA5'), ('a7kam00000VMMOqAAP'), ('a7kam00000VMMOzAAP'),
+    ('a7kam00000VMMPUAA5'), ('a7kam00000VMMPiAAP'), ('a7kam00000VMMQWAA5'), ('a7kam00000VMMQgAAP'), ('a7kam00000VMMQtAAP'),
+    ('a7kam00000VMMRMAA5'), ('a7kam00000VMMRxAAP'), ('a7kam00000VMMS4AAP'), ('a7kam00000VMMSRAA5'), ('a7kam00000VMMSiAAP'),
+    ('a7kam00000VMMToAAP'), ('a7kam00000VMMTqAAP'), ('a7kam00000VMMTtAAP'), ('a7kam00000VMMUDAA5'), ('a7kam00000VMMUnAAP'),
+    ('a7kam00000VMMV1AAP'), ('a7kam00000VMMV6AAP'), ('a7kam00000VMMVCAA5'), ('a7kam00000VMMVxAAP'), ('a7kam00000VMMW3AAP'),
+    ('a7kam00000VMMWmAAP'), ('a7kam00000VMMWsAAP'), ('a7kam00000VMMWyAAP'), ('a7kam00000VMMX9AAP'), ('a7kam00000VMMXeAAP'),
+    ('a7kam00000VMMXhAAP'), ('a7kam00000VMMYgAAP'), ('a7kam00000VMMYrAAP'), ('a7kam00000VMMZ7AAP'), ('a7kam00000VMMa4AAH'),
+    ('a7kam00000VMMa9AAH'), ('a7kam00000VMMaiAAH'), ('a7kam00000VMMalAAH'), ('a7kam00000VMMasAAH'), ('a7kam00000VMMbCAAX'),
+    ('a7kam00000VMMbVAAX'), ('a7kam00000VMMbdAAH'), ('a7kam00000VMMbhAAH'), ('a7kam00000VMMcHAAX'), ('a7kam00000VMMcUAAX'),
+    ('a7kam00000VMMczAAH'), ('a7kam00000VMMdHAAX'), ('a7kam00000VMMdOAAX'), ('a7kam00000VMMdZAAX'), ('a7kam00000VMMdfAAH'),
+    ('a7kam00000VMMduAAH'), ('a7kam00000VMMeAAAX'), ('a7kam00000VMMeIAAX'), ('a7kam00000VMMePAAX'), ('a7kam00000VMMeRAAX'),
+    ('a7kam00000VMMeWAAX'), ('a7kam00000VMMefAAH'), ('a7kam00000VMMesAAH'), ('a7kam00000VMMf1AAH'), ('a7kam00000VMMfIAAX'),
+    ('a7kam00000VMMfSAAX'), ('a7kam00000VMMfbAAH'), ('a7kam00000VMMfgAAH'), ('a7kam00000VMMfpAAH'), ('a7kam00000VMMg1AAH'),
+    ('a7kam00000VMMgAAAX'), ('a7kam00000VMMgGAAX'), ('a7kam00000VMMgRAAX'), ('a7kam00000VMMgUAAX'), ('a7kam00000VMMgdAAH'),
+    ('a7kam00000VMMgzAAH'), ('a7kam00000VMMh9AAH'), ('a7kam00000VMMhKAAX'), ('a7kam00000VMMhjAAH'), ('a7kam00000VMMiMAAX'),
+    ('a7kam00000VMMiTAAX'), ('a7kam00000VMMibAAH'), ('a7kam00000VMMieAAH'), ('a7kam00000VMMimAAH'), ('a7kam00000VMMipAAH'),
+    ('a7kam00000VMMiuAAH'), ('a7kam00000VMMixAAH'), ('a7kam00000VMMjMAAX'), ('a7kam00000VMMjXAAX'), ('a7kam00000VMMk2AAH'),
+    ('a7kam00000VMMk7AAH'), ('a7kam00000VMMkWAAX'), ('a7kam00000VMMkbAAH'), ('a7kam00000VMMkoAAH'), ('a7kam00000VMMl1AAH'),
+    ('a7kam00000VMMl4AAH'), ('a7kam00000VMMlAAAX'), ('a7kam00000VMMlJAAX'), ('a7kam00000VMMlNAAX'), ('a7kam00000VMMlaAAH'),
+    ('a7kam00000VMMlfAAH'), ('a7kam00000VMMmAAAX'), ('a7kam00000VMMmIAAX'), ('a7kam00000VMMmVAAX'), ('a7kam00000VMMmoAAH'),
+    ('a7kam00000VMMmrAAH'), ('a7kam00000VMMnKAAX'), ('a7kam00000VMMnXAAX'), ('a7kam00000VMMnnAAH'), ('a7kam00000VMMntAAH'),
+    ('a7kam00000VMMo6AAH'), ('a7kam00000VMMooAAH'), ('a7kam00000VMMp1AAH'), ('a7kam00000VMMp6AAH'), ('a7kam00000VMMpNAAX'),
+    ('a7kam00000VMMpoAAH'), ('a7kam00000VMMpwAAH'), ('a7kam00000VMMqeAAH'), ('a7kam00000VMMqjAAH'), ('a7kam00000VMMrEAAX'),
+    ('a7kam00000VMMs6AAH'), ('a7kam00000VMMssAAH'), ('a7kam00000VMMsyAAH'), ('a7kam00000VMMt1AAH'), ('a7kam00000VMMtOAAX'),
+    ('a7kam00000VMMu1AAH'), ('a7kam00000VMMu6AAH'), ('a7kam00000VMMuYAAX'), ('a7kam00000VMMudAAH'), ('a7kam00000VMMukAAH'),
+    ('a7kam00000VMMv3AAH'), ('a7kam00000VMMvFAAX'), ('a7kam00000VMMvXAAX'), ('a7kam00000VMMvjAAH'), ('a7kam00000VMMvpAAH'),
+    ('a7kam00000VMMwSAAX'), ('a7kam00000VMMwYAAX'), ('a7kam00000VMMxGAAX'), ('a7kam00000VMMxVAAX'), ('a7kam00000VMMyYAAX'),
+    ('a7kam00000VMMylAAH'), ('a7kam00000VMMz0AAH'), ('a7kam00000VMMzIAAX'), ('a7kam00000VMN01AAH'), ('a7kam00000VMN05AAH'),
+    ('a7kam00000VMN0CAAX'), ('a7kam00000VMN0GAAX'), ('a7kam00000VMNPJAA5'), ('a7kam00000VMNPOAA5'), ('a7kam00000VMNPUAA5'),
+    ('a7kam00000VMNPoAAP'), ('a7kam00000VMNQLAA5'), ('a7kam00000VMNQWAA5'), ('a7kam00000VMNQrAAP'), ('a7kam00000VMNQxAAP'),
+    ('a7kam00000VMNR1AAP'), ('a7kam00000YcCpOAAV'), ('a7kam00000YcCpQAAV'), ('a7kam00000YcCpSAAV')
+), chk AS (
+  SELECT ACCOUNTID, SFACCOUNTID, CONTACTID, ABS(HASH(ACCOUNTID)) h
+  FROM DATA_JEDAIS.FINS__PUBLIC.FINANCIAL_TRANSACTION_ACCOUNTS
+  WHERE (LOADED_AT = '2026-12-03 00:00:00' AND ACCOUNT_NAME ILIKE '%Checking%')
+     OR ACCOUNTID IN (SELECT ACCOUNTID FROM pre_existing)
+)
+SELECT ACCOUNTID, 'FS-UC16-BOOK-DEP-' || ACCOUNTID,
+       DATEADD(day, h % 2, '2026-12-10 09:00:00'::TIMESTAMP_NTZ),
+       DATEADD(second, h % 18000, '2026-12-06 18:00:00'::TIMESTAMP_NTZ),
+       ROUND(250 + (h % 215000) / 100, 2), 'MOBILE CHECK DEPOSIT', 'Transfer', 6012,
+       'Financial Institutions - Merchandise and Services', 'Pending', 'USD', 'Credit', 'Credit',
+       '2026-12-07 12:00:00'::TIMESTAMP_NTZ, SFACCOUNTID, CONTACTID, 'Personal'
+FROM chk
+UNION ALL
+SELECT ACCOUNTID, 'FS-UC16-BOOK-FEE-' || ACCOUNTID,
+       DATEADD(hour, 6, DATEADD(second, (h / 7) % 216000, '2026-12-03 08:00:00'::TIMESTAMP_NTZ)),
+       DATEADD(second, (h / 7) % 216000, '2026-12-03 08:00:00'::TIMESTAMP_NTZ),
+       35.00, 'Overdraft Fee', 'Fees & Charges', 6012,
+       'Financial Institutions - Merchandise and Services', 'Posted', 'USD', 'Debit', 'Debit',
+       '2026-12-07 12:00:00'::TIMESTAMP_NTZ, SFACCOUNTID, CONTACTID, 'Personal'
+FROM chk;
+COMMIT;
+SELECT LEFT(TRANSACTIONID, 17) kind, TRANSACTION_STATUS, COUNT(*) n, MIN(TRANSACTIONDATE) first_txn, MAX(TRANSACTIONDATE) last_txn,
+       MIN(POSTINGDATE) first_post, MAX(POSTINGDATE) last_post, MIN(AMOUNT) min_amt, MAX(AMOUNT) max_amt
+FROM DATA_JEDAIS.FINS__PUBLIC.FINANCIAL_TRANSACTIONS WHERE TRANSACTIONID LIKE 'FS-UC16-BOOK-%' GROUP BY 1, 2 ORDER BY 1;
