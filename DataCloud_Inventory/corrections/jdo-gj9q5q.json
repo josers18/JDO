@@ -1,0 +1,120 @@
+{
+  "org": "jdo-gj9q5q",
+  "updated": "2026-12-08T16:42:01.713Z",
+  "streams": {
+    "DataCleanRoom_Home": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202401_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202402_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202403_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202404_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202405_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202406_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202407_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202408_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202409_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202410_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202411_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_202412_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "contact_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "csat_nps_data_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "eMoney_Advisor_Loyalty": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "eMoney_Advisor_Loyalty_FieldKey": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "eMoney_ChurnData_Stream_ChurnData_F212FE44": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "eMoney_Churn_Features_Stream_ChurnFeatures_E39D9F59": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    }
+  }
+}
