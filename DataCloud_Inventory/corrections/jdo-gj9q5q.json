@@ -1,7 +1,32 @@
 {
   "org": "jdo-gj9q5q",
-  "updated": "2026-12-08T16:48:35.978Z",
+  "updated": "2026-12-08T17:13:45.892Z",
   "streams": {
+    "Alert": {
+      "customerFacing": true,
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "CaseHistory2_Home": {
+      "customerFacing": true,
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "ContentDocument": {
+      "customerFacing": true,
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "ContentDocumentLink": {
+      "customerFacing": true,
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "ContentVersion": {
+      "customerFacing": true,
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
     "CumulusWebsite_userProfile_7F443081": {
       "suppressed": true,
       "reason": "Other",
