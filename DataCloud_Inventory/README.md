@@ -33,6 +33,9 @@ the target org (`sf org login web -o <alias>`). No tokens live in the script.
 - **`data_stream_inventory.xlsx`** — multi-sheet workbook. Every data sheet has a
   frozen header row and column **autofilter** dropdowns:
   - `Inventory` — the master Stream → DLO → DMO join (one row per stream)
+  - `Customer-Facing DMOs` — one row per DMO fed by a customer-facing stream (the
+    level React / headless / record pages query), with a `Ready` flag; ready DMOs
+    sort first
   - `Unmapped Streams` — streams whose data flows to no DMO
   - `Suppressed Streams` — streams flagged as not customer-useful (see below)
   - `Personal Datasets` / `Business Datasets` — each persona's streams **plus**
@@ -65,10 +68,24 @@ Streams that aren't customer-useful (test, internal, initiative-specific) are
 **flagged** via `Suppressed` + `Suppress Reason` — flag only, they stay listed
 everywhere so you can filter on them.
 
+Two columns sit right after the label so you can filter and edit without scrolling:
+
+- **`Customer Facing`** — *curated*: OK to show a customer in a demo (enrichment
+  datasets count). Default is Yes when the stream is not suppressed, not matched by
+  `customer_facing_demote` in `persona_rules.json`, and tagged Personal / Business /
+  `All`; so suppressing a stream or moving it to Platform / Insurance flips it to No
+  unless you set the flag explicitly. Click the cell in edit mode to toggle (or use
+  the single-row dialog / Bulk edit…). A correction is stored only when it differs
+  from the default.
+- **`Ready`** — *computed from the org*, not editable: mapped to a DMO, no
+  attention flag (active, enabled, last run not failed — zero-copy judged on
+  status only) and has records or is zero-copy. "Demo-able" and "healthy right
+  now" are separate questions; filter on both for what you can put on a page today.
+
 Classification is layered; the highest layer that speaks wins:
 
-1. **`corrections/<org>.json`** — per-stream fixes from collaborators (persona
-   and/or suppression, with `by`/`at`/`note`). **This is the shared, reviewed
+1. **`corrections/<org>.json`** — per-stream fixes from collaborators (persona,
+   suppression and/or `customerFacing`, with `by`/`at`/`note`). **This is the shared, reviewed
    source of truth** — changes land via PR.
 2. **`persona_rules.json`** — `overrides` (exact stream name), then ordered regex
    `rules` (first match on name / label / source object wins), then
@@ -82,7 +99,7 @@ the correction's author and rationale.
 
 1. Open the HTML, click **Edit classifications**, then click any row.
 2. Tick personas, toggle *Suppressed* + reason (e.g. *Initiative-specific: React
-   cockpits*), add a note, **Save**. *Revert to rules* drops a correction.
+   cockpits*) and *Customer facing*, add a note, **Save**. *Revert to rules* drops a correction.
    Pending edits are highlighted and kept in your browser across reloads.
    **Mass edit like a spreadsheet:** in edit mode a checkbox column appears —
    tick rows (shift-click for a range, header box = every row currently shown,
@@ -107,8 +124,8 @@ Prefer a rule over many corrections when a whole family is wrong — edit
 
 ## Master column guide (`Inventory`)
 
-`Data Stream Name`, `Data Stream Label`, `Persona`, `Persona Basis`,
-`Suppressed`, `Suppress Reason`, `Notes`, `Corrected By`, `Stream Status`, `Enabled`,
+`Data Stream Name`, `Data Stream Label`, `Customer Facing`, `Ready`, `Persona`,
+`Persona Basis`, `Suppressed`, `Suppress Reason`, `Notes`, `Corrected By`, `Stream Status`, `Enabled`,
 `Last Run Status`, `Last Refresh Date`, `Total Records`, `Last Added Records`,
 `Connector Type`, `Connector Name`, `Data Source`, `Data Stream Type`, `Zero Copy`,
 `Source Object`, `Refresh Mode`, `Frequency Type`, `DLO Name`, `DLO Category`,

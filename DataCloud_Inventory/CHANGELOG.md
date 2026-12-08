@@ -6,6 +6,23 @@ are dated newest-first and grouped by month. Treat shipped entries as immutable
 history — when new work lands, add a NEW dated entry rather than retroactively
 editing prior ones.
 
+## [December 2026] — 2026-12-08
+
+### 2026-12-08 — Customer Facing + Ready columns, Customer-Facing DMOs sheet
+
+- `feat(datacloud-inventory)` — New `Customer Facing` column (curated: OK to
+  show a customer in a demo) and `Ready` column (computed: mapped, healthy, has
+  records or zero-copy), placed right after `Data Stream Label` so they're the
+  first things visible when filtering and editing. `Customer Facing` defaults to
+  Yes for unsuppressed Personal / Business / `All` streams not matched by the new
+  `customer_facing_demote` patterns in `persona_rules.json` (seeded with
+  `ContentDocument*`, `ContentVersion`, `ConsentAudit*`, `CaseHistory2_Home`,
+  `Alert`); collaborators override it from the HTML editor (cell toggle, dialog,
+  Bulk edit…) and it is stored as `customerFacing` in `corrections/<org>.json`.
+- `feat(datacloud-inventory)` — New `Customer-Facing DMOs` workbook sheet: one
+  row per DMO fed by a customer-facing stream, with ready counts, personas,
+  connectors, and source streams.
+
 ## [November 2026] — 2026-11-04
 
 ### 2026-11-04 — Persona rules for the Plans 14–16 BT_ streams

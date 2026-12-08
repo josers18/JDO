@@ -272,6 +272,8 @@ class PersonaTagger:
         self.suppress_personas = [(r["personas"], r["reason"]) for r in sup if r.get("personas")]
         self.tag_choices = sorted({t for tags, _, _ in self.rules for t in tags}
                                   | {t for v in self.overrides.values() for t in v})
+        self.cf_demote = [re.compile(r["pattern"], re.IGNORECASE)
+                          for r in cfg.get("customer_facing_demote") or []]
 
     @staticmethod
     def _fields(stream: dict) -> list[str]:
@@ -300,6 +302,17 @@ class PersonaTagger:
             if set(personas) & set(tags):
                 return reason
         return None
+
+    def demoted(self, stream: dict) -> bool:
+        """Plumbing that matches a `customer_facing_demote` pattern."""
+        fields = self._fields(stream)
+        return any(rx.search(f) for rx in self.cf_demote for f in fields)
+
+    def customer_facing(self, stream: dict, tags: list[str], suppressed: bool) -> bool:
+        """Default verdict: demo-able = not suppressed, not demoted, and serving
+        a banking persona (or shared `All` data)."""
+        return (not suppressed and not self.demoted(stream)
+                and bool(set(tags) & {*self.personas, "All"}))
 
 
 def load_corrections(path: str | None) -> dict:
@@ -352,9 +365,9 @@ def build_rows(streams: list[dict], stream_dmos: dict[str, set[str]],
         rule_reason = pattern_reason or tagger.persona_suppression(rule_tags)
         rule_values[name] = {"p": "; ".join(rule_tags), "b": rule_basis,
                              "s": bool(rule_reason), "r": rule_reason or "",
-                             "pr": pattern_reason}
-        # A correction may override persona and/or suppression independently;
-        # mirrored in the HTML's applyRow().
+                             "pr": pattern_reason, "dm": tagger.demoted(s)}
+        # A correction may override persona, suppression and customer-facing
+        # independently; mirrored in the HTML's applyRow().
         c = corrections.get(name) or {}
         personas = c.get("persona") or rule_tags
         basis = "correction" if c.get("persona") else rule_basis
@@ -363,9 +376,15 @@ def build_rows(streams: list[dict], stream_dmos: dict[str, set[str]],
         else:
             reason = pattern_reason or tagger.persona_suppression(personas) or ""
             suppressed = bool(reason)
+        customer_facing = (bool(c["customerFacing"]) if "customerFacing" in c
+                           else tagger.customer_facing(s, personas, suppressed))
+        # Healthy and usable today (Customer Facing is a separate, curated call).
+        ready = bool(mapped) and not needs_attn and (zero_copy or (s.get("totalRecords") or 0) > 0)
         rows.append({
             "Data Stream Name": s.get("name"),
             "Data Stream Label": s.get("label"),
+            "Customer Facing": customer_facing,
+            "Ready": ready,
             "Persona": "; ".join(personas),
             "Persona Basis": basis,
             "Suppressed": suppressed,
@@ -449,6 +468,39 @@ def build_breakdowns(rows: list[dict], streams: list[dict], dlos: dict[str, dict
         "Summary by Category": summarize("DLO Category"),
         "Summary by Source Object": summarize("Source Object"),
     }
+
+
+def build_dmo_sheet(rows: list[dict], dmos: dict[str, dict]) -> list[dict]:
+    """One row per DMO fed by at least one Customer Facing stream -- the level
+    React / headless / record pages actually query. `Ready` = at least one of
+    its customer-facing streams is Ready; ready DMOs sort first."""
+    agg: dict[str, dict] = {}
+    for r in rows:
+        if not r["Customer Facing"]:
+            continue
+        for d in (r["Mapped DMO(s)"] or "").split("; "):
+            if not d:
+                continue
+            a = agg.setdefault(d, {"streams": [], "ready": [], "personas": set(), "conns": set()})
+            a["streams"].append(r["Data Stream Name"])
+            if r["Ready"]:
+                a["ready"].append(r["Data Stream Name"])
+            a["personas"].update(persona_tags(r))
+            if r["Connector Type"]:
+                a["conns"].add(r["Connector Type"])
+    out = [{
+        "DMO Name": d,
+        "Ready": bool(a["ready"]),
+        "Customer-Facing Streams": len(a["streams"]),
+        "Ready Streams": len(a["ready"]),
+        "Persona": "; ".join(sorted(a["personas"])),
+        "Connector Types": "; ".join(sorted(a["conns"])),
+        "DMO Category": dmos.get(d, {}).get("category"),
+        "DMO Field Count": dmos.get(d, {}).get("fieldCount"),
+        "Streams": "; ".join(sorted(a["streams"])),
+    } for d, a in agg.items()]
+    out.sort(key=lambda x: (not x["Ready"], x["DMO Name"].lower()))
+    return out
 
 
 def persona_tags(row: dict) -> list[str]:
@@ -614,7 +666,7 @@ _HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
     <button id="reset">Reset</button>
     <button id="csv" title="Export the rows currently shown">Export CSV</button>
     <button id="xlsx" title="Export the rows currently shown">Export Excel</button>
-    <button id="edit" title="Click any row to correct its persona or suppression">Edit classifications</button>
+    <button id="edit" title="Click any row to correct its persona, suppression or customer-facing flag">Edit classifications</button>
     <span id="selbar" hidden><b id="selN"></b> selected
       <button id="bulk">Bulk edit&hellip;</button><button id="selClear">Clear selection</button></span>
     <span id="pend"></span>
@@ -630,6 +682,8 @@ _HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
     <select id="edR" class="reasons"></select>
     <input type="text" id="edRx" placeholder="detail, e.g. React cockpits">
   </fieldset>
+  <fieldset><legend>Customer facing</legend>
+    <label><input type="checkbox" id="edC"> OK to show a customer in a demo</label></fieldset>
   <textarea id="edN" rows="2" placeholder="Note for collaborators (optional)"></textarea>
   <div class="row"><button value="revert">Revert to rules</button><button value="cancel">Cancel</button><button value="save">Save</button></div>
 </form></dialog>
@@ -643,6 +697,8 @@ _HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8">
     <select id="bkSm"><option value="">Leave unchanged</option><option value="on">Suppress</option><option value="off">Unsuppress</option></select>
     <select id="bkR" class="reasons"></select>
     <input type="text" id="bkRx" placeholder="detail, e.g. React cockpits"></fieldset>
+  <fieldset><legend>Customer facing</legend>
+    <select id="bkCm"><option value="">Leave unchanged</option><option value="yes">Yes &mdash; demo-able</option><option value="no">No</option></select></fieldset>
   <fieldset><legend>Note</legend>
     <select id="bkNm"><option value="">Leave unchanged</option><option value="set">Set to</option><option value="clear">Clear</option></select>
     <input type="text" id="bkN" placeholder="note"></fieldset>
@@ -655,7 +711,11 @@ const PCOL=COLS.indexOf("Persona");
 // --- Collaborative corrections: CORR = committed file, pending = this browser's edits ---
 const TAGS=__TAGS__, SUPP_P=__SUPP_P__, ORG=__ORGJS__, CORR=__CORR__, RULE=__RULE__;
 const C=n=>COLS.indexOf(n), NAME=C("Data Stream Name"), PB=C("Persona Basis"),
-  SUP=C("Suppressed"), SR=C("Suppress Reason"), NOTE=C("Notes"), BY=C("Corrected By");
+  SUP=C("Suppressed"), SR=C("Suppress Reason"), NOTE=C("Notes"), BY=C("Corrected By"), CF=C("Customer Facing");
+const OKP=[...PERSONAS,"All"];
+// Default customer-facing verdict (mirrors PersonaTagger.customer_facing): not suppressed,
+// not demoted, and serving a banking persona or shared All data.
+const defCF=(r,tags,sup)=>!sup&&!r.dm&&tags.some(t=>OKP.includes(t));
 const LSK="dcinv-corrections-"+ORG;
 const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
 const strip=e=>{if(!e)return null;const {by,at,...x}=e;return x;};
@@ -666,6 +726,8 @@ function minimal(n,e){const r=RULE[n];if(!e||!r)return e;const x={...e};
   if(x.persona&&(!x.persona.length||sameTags(x.persona,r.p.split("; "))))delete x.persona;
   if("suppressed" in x){const rr=ruleReasonFor(r,x.persona||r.p.split("; "));
     if(!!x.suppressed===!!rr&&(!x.suppressed||x.reason===rr)){delete x.suppressed;delete x.reason;}}
+  if("customerFacing" in x){const tg=x.persona||r.p.split("; "),sp="suppressed" in x?!!x.suppressed:!!ruleReasonFor(r,tg);
+    if(!!x.customerFacing===defCF(r,tg,sp))delete x.customerFacing;}
   if(!x.note)delete x.note;
   return Object.keys(strip(x)).length?x:null;}
 let pending=JSON.parse(localStorage.getItem(LSK)||"{}");
@@ -676,7 +738,7 @@ for(const n of Object.keys(pending)){
   if(same(strip(m),strip(minimal(n,CORR.streams[n]))))delete pending[n];else pending[n]=m;}
 localStorage.setItem(LSK,JSON.stringify(pending));
 const corrFor=n=>(n in pending)?pending[n]:CORR.streams[n];
-// Mirrors build_rows()'s persona/suppression precedence. Zero Copy and Needs
+// Mirrors build_rows()'s persona/suppression/customer-facing precedence. Zero Copy and Needs
 // Attention come from the org (not corrections), so they're computed only there.
 function applyRow(row){
   const n=row[NAME],r=RULE[n],c=corrFor(n)||{};
@@ -685,6 +747,7 @@ function applyRow(row){
   if("suppressed" in c){row[SUP]=!!c.suppressed;row[SR]=c.reason||"";}
   else{const pr=SUPP_P.find(([ps])=>ps.some(p=>tags.includes(p)));
     const reason=r.pr||(pr?pr[1]:"");row[SUP]=!!reason;row[SR]=reason;}
+  row[CF]="customerFacing" in c?!!c.customerFacing:defCF(r,tags,row[SUP]);
   row[NOTE]=c.note||"";row[BY]=c.by||"";
 }
 DATA.forEach(applyRow);
@@ -760,6 +823,8 @@ function render(){
       if(editing){
         if(i===SUP){td.classList.add("tog");td.title="Click to toggle";
           td.onclick=e=>{e.stopPropagation();setState(row,{sup:!row[SUP]});commit([row]);};}
+        else if(i===CF){td.classList.add("tog");td.title="Click to toggle";
+          td.onclick=e=>{e.stopPropagation();setState(row,{cf:!row[CF]});commit([row]);};}
         else if(i===SR||i===NOTE){td.classList.add("ed");td.title=(s?s+" \u2014 ":"")+"double-click to edit";
           td.onclick=e=>e.stopPropagation();td.ondblclick=e=>{e.stopPropagation();inlineEdit(td,row,i);};}
         else td.onclick=()=>openEd(row);
@@ -834,7 +899,7 @@ function exportXlsx(){
 document.getElementById("csv").onclick=exportCsv;
 document.getElementById("xlsx").onclick=exportXlsx;
 // --- Editor: single-row dialog, multi-select bulk edit, inline cells ---
-let editing=false,cur=null,lastSel=-1,byAsked=false;
+let editing=false,cur=null,lastSel=-1,byAsked=false,edC0=false;
 const selected=new Set();
 const ed=document.getElementById("ed"),bk=document.getElementById("bk"),$=id=>document.getElementById(id);
 const REASONS=["Test","Internal","Initiative-specific","Duplicate","Deprecated","Other"];
@@ -847,7 +912,7 @@ function getBy(){let b=localStorage.getItem("dcinv-user");
 function setEntry(n,entry){if(same(entry,CORR.streams[n]))delete pending[n];else pending[n]=entry;}
 // Record the desired state of one row as the minimal correction vs. the rules.
 // Unspecified fields keep the row's current value.
-function setState(row,{tags,sup,reason,note}){
+function setState(row,{tags,sup,reason,note,cf}){
   const n=row[NAME],r=RULE[n];
   tags=tags??tagsOf(row);sup=sup??!!row[SUP];reason=reason??String(row[SR]||"");
   note=(note??String(row[NOTE]||"")).trim();
@@ -856,6 +921,10 @@ function setState(row,{tags,sup,reason,note}){
   if(tags.length&&!sameTags(tags,r.p.split("; ")))e.persona=tags;
   const rr=ruleReasonFor(r,e.persona||r.p.split("; "));
   if(sup!==!!rr||(sup&&reason!==rr)){e.suppressed=sup;if(sup)e.reason=reason;}
+  // Customer facing follows the default unless explicitly set (now, or earlier and untouched).
+  const prevC=(corrFor(n)||{}).customerFacing;
+  cf=cf??prevC;
+  if(cf!==undefined&&!!cf!==defCF(r,e.persona||r.p.split("; "),sup))e.customerFacing=!!cf;
   if(note)e.note=note;
   let entry=null;
   if(Object.keys(e).length){const prev=corrFor(n);
@@ -868,12 +937,13 @@ const reasonParts=s=>{const [rs,...rx]=String(s||"").split(": ");
 function openEd(row){
   cur=row;const n=row[NAME],r=RULE[n],c=corrFor(n)||{};
   $("edName").textContent=n;
-  $("edRule").textContent="Rules say: "+r.p+" ("+r.b+")"+(r.s?" · suppressed: "+r.r:"");
+  $("edRule").textContent="Rules say: "+r.p+" ("+r.b+")"+(r.s?" · suppressed: "+r.r:"")+" · customer facing: "+(defCF(r,r.p.split("; "),r.s)?"yes":"no");
   const tags=tagsOf(row);
   $("edP").innerHTML=TAGS.map(t=>`<label><input type="checkbox" value="${t}"${tags.includes(t)?" checked":""}> ${t}</label>`).join("");
   $("edS").checked=!!row[SUP];
   [$("edR").value,$("edRx").value]=reasonParts(row[SR]);
   $("edN").value=c.note||"";
+  $("edC").checked=edC0=!!row[CF];
   ed.showModal();
 }
 ed.addEventListener("close",()=>{
@@ -881,7 +951,8 @@ ed.addEventListener("close",()=>{
   if(v==="revert")setEntry(n,null);
   else{const sup=$("edS").checked;
     setState(cur,{tags:[...$("edP").querySelectorAll("input:checked")].map(i=>i.value),sup,
-      reason:sup?[$("edR").value,$("edRx").value.trim()].filter(Boolean).join(": "):"",note:$("edN").value});}
+      reason:sup?[$("edR").value,$("edRx").value.trim()].filter(Boolean).join(": "):"",note:$("edN").value,
+      cf:$("edC").checked!==edC0?$("edC").checked:undefined});}
   commit([cur]);
 });
 // Selection (checkbox column; shift-click selects a range of the rows shown)
@@ -897,14 +968,14 @@ $("bulk").onclick=()=>{
   $("bkTitle").textContent="Bulk edit "+selected.size+" stream"+(selected.size>1?"s":"");
   $("bkGo").textContent="Apply to "+selected.size;
   $("bkP").innerHTML=TAGS.map(t=>`<label><input type="checkbox" value="${t}"> ${t}</label>`).join("");
-  ["bkPm","bkSm","bkNm"].forEach(id=>$(id).value="");$("bkRx").value=$("bkN").value="";$("bkR").value="Initiative-specific";
+  ["bkPm","bkSm","bkCm","bkNm"].forEach(id=>$(id).value="");$("bkRx").value=$("bkN").value="";$("bkR").value="Initiative-specific";
   bk.showModal();
 };
 bk.addEventListener("close",()=>{
   const v=bk.returnValue;if(!v||v==="cancel")return;
   const rows=DATA.filter(r=>selected.has(r[NAME]));
   if(v==="revert"){if(!confirm("Revert "+rows.length+" streams to the rules?"))return;rows.forEach(r=>setEntry(r[NAME],null));}
-  else{const pm=$("bkPm").value,sm=$("bkSm").value,nm=$("bkNm").value;
+  else{const pm=$("bkPm").value,sm=$("bkSm").value,cm=$("bkCm").value,nm=$("bkNm").value;
     const picked=[...$("bkP").querySelectorAll("input:checked")].map(i=>i.value);
     const reason=[$("bkR").value,$("bkRx").value.trim()].filter(Boolean).join(": ");
     for(const row of rows){const st={},t=tagsOf(row);
@@ -913,6 +984,7 @@ bk.addEventListener("close",()=>{
       if(pm==="remove")st.tags=t.filter(x=>!picked.includes(x));
       if(sm==="on"){st.sup=true;st.reason=reason;}
       if(sm==="off"){st.sup=false;st.reason="";}
+      if(cm)st.cf=cm==="yes";
       if(nm==="set")st.note=$("bkN").value;
       if(nm==="clear")st.note="";
       setState(row,st);}}
@@ -1009,6 +1081,7 @@ def main():
     sheets = {
         "Inventory": rows,
         "Unmapped Streams": breakdowns["Unmapped Streams"],
+        "Customer-Facing DMOs": build_dmo_sheet(rows, dmos),
         "Suppressed Streams": breakdowns["Suppressed Streams"],
         **{f"{p} Datasets": persona_rows(rows, p) for p in tagger.personas},
         "Needs Attention": breakdowns["Needs Attention"],
@@ -1037,6 +1110,9 @@ def main():
     print(f"  {html_path}", file=sys.stderr)
     print(f"  {len(breakdowns['Suppressed Streams'])} suppressed (flagged, still listed)",
           file=sys.stderr)
+    cf = [r for r in rows if r["Customer Facing"]]
+    print(f"  {len(cf)} customer facing | {sum(1 for r in cf if r['Ready'])} of them ready | "
+          f"{len(sheets['Customer-Facing DMOs'])} DMOs", file=sys.stderr)
     unclassified = [r["Data Stream Name"] for r in rows if r["Persona"] == "Unclassified"]
     if unclassified:
         print(f"  {len(unclassified)} unclassified (add rules/overrides): "

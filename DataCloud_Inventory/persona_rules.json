@@ -10,6 +10,9 @@
     "persona's sheet and HTML filter. `personas` lists the selectable persona views.",
     "`suppress_rules` FLAG streams that aren't customer-useful (Suppressed + Suppress Reason",
     "columns); they stay listed everywhere. Pattern rules run first, then `personas` rules.",
+    "`Customer Facing` = OK to show a customer in a demo. Default: not suppressed, not matched by",
+    "`customer_facing_demote`, and tagged Personal / Business / All. Collaborators flip single streams",
+    "in the HTML editor (stored as `customerFacing` in corrections/<org>.json).",
     "Per-stream fixes from collaborators live in corrections/<org>.json (HTML editor export).",
     "Re-tag without re-fetching: generate_inventory.py --from-snapshot <out>/raw_snapshot.json"
   ],
@@ -28,6 +31,9 @@
     {"reason": "Initiative-specific: Insurance", "personas": ["Insurance"]},
     {"reason": "Internal", "personas": ["Platform"]},
     {"reason": "Non-FS demo data", "personas": ["Other Industry"]}
+  ],
+  "customer_facing_demote": [
+    {"label": "plumbing, not demo data", "pattern": "^ContentDocument|^ContentVersion|^ConsentAudit|^CaseHistory2_Home$|^Alert$"}
   ],
   "rules": [
     {"tags": ["Insurance"], "label": "insurance LOB", "pattern": "Insurance|InsAfdc|claim|Policy_|Payment_Snowflake|telematics"},
