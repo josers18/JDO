@@ -1,8 +1,104 @@
 {
   "org": "jdo-gj9q5q",
-  "updated": "2026-12-08T16:42:01.713Z",
+  "updated": "2026-12-08T16:48:35.978Z",
   "streams": {
+    "CumulusWebsite_userProfile_7F443081": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
     "DataCleanRoom_Home": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Financial_Transactions_AWSRedshift": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Financial_Transactions_DataBricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Financial_Transactions_GCP": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Financial_Transactions_Heroku_Postgres": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Financial_Transactions_Redshift": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Financial_Transactions_Snow": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Financial_Transactions_Snow_XL": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "ML_Attrition_Training_Data": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Profile_Main": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Prospect_Home": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Quote_FinsDC4": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "Quote_Home": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "YTD_Transactions_SNOW": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "bank_churners_jl_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "banking_transactions_parquet_Databricks": {
       "suppressed": true,
       "reason": "Other",
       "by": "Jose Sifontes",
@@ -111,6 +207,18 @@
       "at": "2026-12-08"
     },
     "eMoney_Churn_Features_Stream_ChurnFeatures_E39D9F59": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "transactions_Databricks": {
+      "suppressed": true,
+      "reason": "Other",
+      "by": "Jose Sifontes",
+      "at": "2026-12-08"
+    },
+    "transactions_jl_Databricks": {
       "suppressed": true,
       "reason": "Other",
       "by": "Jose Sifontes",
