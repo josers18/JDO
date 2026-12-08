@@ -69,8 +69,8 @@ Four fetch phases, then a join, then two writers. All in `generate_inventory.py`
 4. **`build_stream_dmos` / `build_rows` / `build_breakdowns` / `build_connectors`** —
    join maps to streams via the map `developerName` prefix (`{stream}_map_…`),
    tag each stream (`PersonaTagger` + `corrections/<org>.json`, see README),
-   emit the 33-column master plus Unmapped / Needs-Attention / Orphaned-DLO /
-   Summary / Connectors tables.
+   emit the 35-column master plus Customer-Facing-DMOs / Unmapped / Needs-Attention /
+   Orphaned-DLO / Summary / Connectors tables.
 5. **`write_xlsx`** (multi-sheet, frozen header + autofilter per sheet) and
    **`write_html`** (one file; embeds rows as JSON, vanilla-JS search/filter/sort, plus
    CSV and `.xlsx` export of the current view, the `.xlsx` zipped in-browser, a
@@ -99,10 +99,12 @@ Four fetch phases, then a join, then two writers. All in `generate_inventory.py`
 - **Classification logic exists twice.** `build_rows()` (Python) and `applyRow()`
   (JS in `_HTML`) must agree on precedence: correction persona → rule persona;
   correction `suppressed` → pattern suppression → persona suppression on the
-  *final* tags. Change one, change the other — otherwise the page and the
+  *final* tags; correction `customerFacing` → default (`PersonaTagger.customer_facing`
+  / JS `defCF`: not suppressed, not demoted, banking persona or `All`, evaluated on the
+  *final* tags + suppression). `Ready` is org-derived in `build_rows()` only. Change one, change the other — otherwise the page and the
   workbook disagree after an edit.
 - **Every edit path goes through `setState()`.** The single-row dialog, Bulk
-  edit… and in-place cells all call `setState(row, {tags, sup, reason, note})`,
+  edit… and in-place cells all call `setState(row, {tags, sup, reason, note, cf})`,
   which stores only the fields that differ from the rules (so a revert drops
   the correction). Don't write to `pending` directly from a new edit UI.
 - **Re-tagging doesn't need the org.** Every live run writes
