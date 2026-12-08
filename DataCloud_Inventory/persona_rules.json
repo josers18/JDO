@@ -20,7 +20,8 @@
     "NotebookFilesStream": ["Platform"],
     "asset_Databricks": ["Platform"],
     "DataCustomCodeLogs": ["Platform"],
-    "test_alt_join_Heroku": ["Platform"]
+    "test_alt_join_Heroku": ["Platform"],
+    "Mortgage_Propensity_Model_MortgagePropensity_8DC93F19": ["Personal"]
   },
   "suppress_rules": [
     {"reason": "Test", "pattern": "^test_|_test$|Sample|Demo_Connector"},
@@ -33,7 +34,7 @@
     {"tags": ["Other Industry"], "label": "non-FS demo data", "pattern": "Shipment|meterreads|premises|invoice|outliers"},
 
     {"tags": ["All"], "label": "knowledge / data masking", "pattern": "Knowledge|CaseArticle|LinkedArticle|Data_Masking"},
-    {"tags": ["Platform"], "label": "agent / AI telemetry", "pattern": "^Agent|AgenticConnector|AgentOpt|^AiAgent|AiGrounding|AIRetriever|PilotAI|AiTag|BatchPrediction|PredictionAudit|^Bot|GenAi|ObservabilitySpans|AgentWork"},
+    {"tags": ["Platform"], "label": "agent / AI telemetry", "pattern": "^Agent|AgenticConnector|AgentOpt|^AiAgent|AiGrounding|AIRetriever|PilotAI|AiTag|BatchPrediction|PredictionAudit|^Bot|GenAi|ObservabilitySpans|AgentWork|^afcw_"},
     {"tags": ["Platform"], "label": "DC / org metadata", "pattern": "^DataCategory|^DataLakeObject|^DataObject|DataPackageKit|DataSemanticSearch|DataSrcDataModel|^DataStream|^Mkt|ObjectMetadataTag|NotebookFiles|SetupPageSearch|remote_connection|ManagedContent|ExperimentationLog|AbnExperiment|test_ej"},
     {"tags": ["Platform"], "label": "users / security / billing", "pattern": "^Tenant|Permission|^User|^Group|Collaboration|Territory2|BusinessHours|CurrencyType_(?!Brokerage)|ForecastingGroup|^Skill_|ServicePresence|^Flow|EventStream|EventBusConnector|_Salesforce_Platform|^RecordView$|^SearchQuery$|MessagingChannel|ConversationDefinition"},
 
