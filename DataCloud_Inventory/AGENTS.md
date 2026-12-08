@@ -30,7 +30,8 @@ DataCloud_Inventory/
 ├── generate_inventory.py   ← the whole tool (fetch → join → tag → write xlsx + html)
 ├── persona_rules.json      ← persona regex rules, overrides, suppress_rules
 ├── corrections/
-│   └── jdo-oe0sdd.json     ← collaborator corrections (HTML editor export; via PR)
+│   ├── jdo-oe0sdd.json     ← collaborator corrections (HTML editor export; via PR)
+│   └── jdo-gj9q5q.json     ← same, for jdo-gj9q5q
 ├── requirements.txt        ← openpyxl only
 ├── README.md               ← quick start, column guide, method/caveats
 ├── .gitignore              ← ignores output/
