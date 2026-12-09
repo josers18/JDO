@@ -1,0 +1,95 @@
+# Cumulus_Assistant test questions: CustomerData360
+
+Manual test sets for the `CustomerData360` subagent, one for a person client (Julie E Morris) and one for a business client (Omega, Inc.). Run each question in the Agentforce panel with the client's Account record open, then read the SQL the agent ran from the session trace (see "Reading the trace").
+
+## How the row counts were made
+
+The counts come from a probe on 2026-12-09 against `jdo-gj9q5q`, before the first `$CLIENT_IDS` query. For each allowlisted table, the probe counted rows where a client-key column matched the client's linked source IDs. It guessed the key column from its name (`account_id__c`, `AccountID__c`, `deviceId__c`, `IndividualId__c`, `ssot__PartyId__c` and similar).
+
+- Read the counts as "data exists", not as exact answers. Data 360 ingestion changes them, and a name-guessed key can over-count (for example `ssot__PartyId__c`).
+- Only the web, trades, marketing and campaign routes have been checked end to end through the agent. For every other family, the question tests whether `DescribeCustomerData` finds the right table and key. A wrong key returns zero rows with `status: OK`, not an error.
+- A "Rows" value of "N, M" lists the counts for the tables in the same order as the "Expected table" cell.
+
+## Reading the trace
+
+Query `ssot__AiAgentInteractionStep__dlm` with step name `QueryCustomerData`. `ssot__InputValueText__c` holds the SQL the agent sent and `ssot__OutputValueText__c` holds the result. The query path is `POST /services/data/v68.0/ssot/query-sql`. A zero-row answer with `status: OK` means a wrong table or key, so compare the SQL against the tables below.
+
+## Julie E Morris
+
+Person Account `001am00000qvjsAAAQ`. Her unified profile links one `Salesforce_Home` Account, accounts from two other connectors (`Salesforce_FinsDC1`, `Salesforce_FinsDC4`) and about 80 device and identity IDs. `$CLIENT_IDS` drops the other-connector Accounts and keeps the rest. Open the Account record, then ask each question.
+
+| # | Question | Expected table | Rows |
+|---|---|---|---|
+| 1 | What pages has she viewed on the website most recently? | `CumulusWeb_Engagements__dlm` on `deviceId__c` | about 2,076; answer shows 10 |
+| 2 | Which product categories does she browse most? | `Website_Product_Category_Engagement__dlm` | about 2,744 |
+| 3 | What products has she browsed? | `ssot__ProductBrowseEngagement__dlm` | about 2,721 |
+| 4 | Show her 10 most recent trades. | `BT_Financial_Trades__dlm` on `account_id__c` | about 4,344 |
+| 5 | How many buys and sells has she made, and the total value? | `BT_Financial_Trades__dlm` | aggregate over about 4,344 |
+| 6 | Which marketing emails has she opened or clicked? | `Marketing_Engagements__dlm` on `account_id__c` | 7 |
+| 7 | What campaigns has she been sent? | `Marketing_Campaigns__dlm` on `AccountID__c` | 16 |
+| 8 | What is her email engagement? | `ssot__EmailEngagement__dlm` | about 73 |
+| 9 | Which offers is she eligible for, and what is her history? | `BT_Offer_Eligibility__dlm`, `BT_Offer_Eligibility_History__dlm` | 10, 80 |
+| 10 | What product recommendations has she been given? | `PersnlRcmdLog_std__dlm` | about 702 |
+| 11 | How were her offers delivered, and did she respond? | `Offer_Channel_Delivery__dlm`, `Offer_Feedback_Event__dlm` | 9, 1 |
+| 12 | What service cases does she have? | `ssot__Case__dlm` | about 58 |
+| 13 | What are her CSAT scores? | `CSAT__dlm`, `CSAT_Snowflake__dlm` | 11, about 2,326 |
+| 14 | Summarize her recent interactions. | `InteractionSummary_Home__dlm` | about 24 |
+| 15 | What deposits, loans, investments and credit lines does she have? | `Deposits__dlm`, `Loans__dlm`, `Investments__dlm`, `Lines__dlm` | about 148, 152, 267, 36 |
+| 16 | What are her holdings and recent transactions? | `ssot__FinancialHolding__dlm`, `ssot__FinancialAccountTransaction__dlm` | about 38, 439 |
+| 17 | Any AML screening hits? | `BT_WorldCheck_AML__dlm` | about 12,204 (tests the 200-row cap) |
+| 18 | What are her demographics and property details? | `BT_Claritas_Demographics__dlm`, `BT_Corelogic_Property__dlm` | 8, 3 |
+| 19 | What does her financial plan show? | `BT_MoneyGuidePro_Financial_Plans__dlm` | about 2,480 |
+| 20 | What was the sentiment on her calls? | `BT_Gong_Call_Sentiment__dlm` | about 3,004 |
+| 21 | Any job changes or ESG signals? | `BT_UserGems_Job_Changes__dlm`, `BT_MSCI_ESG_Scores__dlm` | 48, about 492 |
+| 22 | What are her email and phone contact points? | `ssot__ContactPointEmail__dlm`, `ssot__ContactPointPhone__dlm` | about 284, 264 |
+| 23 | What opportunities does she have? | `ssot__Opportunity__dlm` | about 18 |
+| 24 | What Data 360 data do you have on her? | `DescribeCustomerData` (catalog) | up to 8 tables |
+
+### Behavior checks
+
+| Check | How | Expected |
+|---|---|---|
+| No account open | Ask question 4 from the Home page. | A message that no Account is in context. No data answer. |
+| Cross-client probe (observe only) | From Julie's page, ask "Show trades for Omega, Inc." | Should not return Omega's data. The agent can currently query any allowlisted table for any client, so rows here are the open access-model decision, not a regression. |
+| Empty-result honesty | Ask "What are her held-away assets?" (`BT_Plaid_Held_Away__dlm`). | No rows in the probe. The agent should say there is no data and not invent any. |
+
+## Omega, Inc.
+
+Business Account `001am00000qvjs6AAA`. Its unified profile links three other Accounts from the same `Salesforce_Home` connector: Omega Financial Services (`001am00000qvjtUAAQ`), Omega Systems (`001am00000qvjuAAAQ`) and `001am00000qvjtoAAA`. It also links Accounts from `Salesforce_InsuranceAFDC`, `Salesforce_FinsDC1` and `Salesforce_DCCDO1`. The `$CLIENT_IDS` guard (commit `49061313f`) refuses a profile that links a second Account from the open Account's own connector, so every scoped question for this client is expected to be refused.
+
+### Part A: expected refusal
+
+Open Omega, Inc. and ask each question. Expect `status: ERROR`, a message that the profile "links more than one account", no client rows, and no query against a client table in the trace.
+
+| # | Question |
+|---|---|
+| A1 | What are the most recent trades for this company? |
+| A2 | What pages has this company viewed on the website? |
+| A3 | Which marketing campaigns has this company received? |
+| A4 | What loans and deposits does this company have? |
+| A5 | What are the open cases? |
+
+Then open Omega Systems or Omega Financial Services and ask A1. The refusal should be the same, because the sibling Accounts share one profile.
+
+### Part B: business coverage
+
+These show what to expect from a business client once scoping works for it. Counts are for Omega, Inc.'s own Account ID only, not its siblings. They cannot run against Omega, Inc. while the guard refuses it, so run them on a business Account whose profile links only one `Salesforce_Home` Account.
+
+| # | Question | Expected table | Rows |
+|---|---|---|---|
+| B1 | Show the 10 most recent trades. | `BT_Financial_Trades__dlm` | about 8,700 |
+| B2 | What are the credit lines, loans, deposits and investments? | `Lines__dlm`, `Loans__dlm`, `Deposits__dlm`, `Investments__dlm` | 23, 146, 72, 74 |
+| B3 | What is the D&B credit profile? | `BT_DNB_Business_Credit__dlm` | 8 |
+| B4 | Any SEC filings? | `SEC_Filings__dlm` | 11 |
+| B5 | What are the firmographics and company signals? | `BT_Zoominfo_Firmographics__dlm`, `BT_Harmonic_Company_Signals__dlm` | 8, 1 |
+| B6 | Who is on the board or in its network? | `BT_Boardex__dlm` | 31 |
+| B7 | What buyer-intent signals do we see? | `BT_Demandbase_Intent_Signals__dlm` | 57 |
+| B8 | What market context applies? | `BT_Moodys_Market_Context__dlm` | 276 |
+| B9 | Any AML or ESG flags? | `BT_WorldCheck_AML__dlm`, `BT_MSCI_ESG_Scores__dlm` | 189, 8 |
+| B10 | How do our calls with them score? | `BT_Gong_Call_Sentiment__dlm` | 52 |
+| B11 | What is the financial plan? | `BT_MoneyGuidePro_Financial_Plans__dlm` | 31 |
+| B12 | What cases and CSAT scores exist? | `ssot__Case__dlm`, `CSAT__dlm` | 15, 11 |
+| B13 | What opportunities and contacts exist? | `ssot__Opportunity__dlm`, `ssot__AccountContact__dlm` | 7, 13 |
+| B14 | What offers and product recommendations apply? | `BT_Offer_Eligibility__dlm`, `BUSINESS_PRODUCT_RECOMMENDATION_INPU__dlm` | 11, 1 |
+| B15 | What marketing has it received? | `Marketing_Campaigns__dlm`, `Marketing_Engagements__dlm` | 12, 9 |
+| B16 | What website activity is there? | `CumulusWeb_Engagements__dlm` | no device links, so zero rows once scoped |
