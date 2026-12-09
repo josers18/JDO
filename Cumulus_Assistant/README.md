@@ -17,7 +17,7 @@ The Cumulus Bank Agentforce agent definition + the GenAiFunctions that drive it.
 | Path | Purpose |
 |------|---------|
 | `aiAuthoringBundles/Cumulus_Assistant/Cumulus_Assistant.agent` | 3.3K-line Agent Script defining the Cumulus Bank assistant — agent_router subagent, 18+ topic subagents, action wirings, prompts, knowledge config. |
-| `aiAuthoringBundles/Cumulus_Assistant/Cumulus_Assistant.bundle-meta.xml` | Bundle metadata: `bundleType=AGENT`. |
+| `aiAuthoringBundles/Cumulus_Assistant/Cumulus_Assistant.bundle-meta.xml` | Bundle metadata: `bundleType=AGENT`, `target=Cumulus_Assistant.v28`. |
 | `genAiFunctions/DC_Product_Offers/` | GenAiFunction wrapping the `Product_Offers` retriever. Output `promptResponse` is typed `c__markdownResponse` so Agentforce auto-routes it through the markdown renderer. |
 
 ## Agent surface
@@ -25,6 +25,8 @@ The Cumulus Bank Agentforce agent definition + the GenAiFunctions that drive it.
 The Cumulus Assistant is an **AgentforceEmployeeAgent** template targeted at Cumulus Bank employees: wealth advisors, retail bankers, commercial bankers, and treasury managers. It routes user input through 18+ topic subagents covering Case creation, communication, post-meeting follow-up, general CRM, proactive notifications, sales record creation, web search, client meetings, personalized recommendations, record management, product Q&A, FAQs, financial accounts, client insights, referrals, and product offers.
 
 Agent Script details live in `Cumulus_Assistant.agent` — too large to summarize here. Open the file and search for `start_agent agent_router:` for the routing logic.
+
+The bundle matches the live `Cumulus_Assistant.v28` in the storm org (`jdo-gj9q5q`). The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and leaves `reset_to_initial_node` and `user_skills` off.
 
 ## Cross-project dependency
 

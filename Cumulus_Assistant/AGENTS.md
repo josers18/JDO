@@ -22,7 +22,7 @@ Cumulus_Assistant/
 ├── force-app/main/default/
 │   ├── aiAuthoringBundles/Cumulus_Assistant/
 │   │   ├── Cumulus_Assistant.agent           ← 3.3K lines: agent topology, subagents, actions, prompts
-│   │   └── Cumulus_Assistant.bundle-meta.xml ← bundleType=AGENT
+│   │   └── Cumulus_Assistant.bundle-meta.xml ← bundleType=AGENT, target=Cumulus_Assistant.v28
 │   └── genAiFunctions/DC_Product_Offers/
 │       ├── DC_Product_Offers.genAiFunction-meta.xml  ← invocationTarget: Product_Offers retriever
 │       ├── input/schema.json                          ← Input:ProductOfferQuestion (text)
@@ -37,8 +37,8 @@ Cumulus_Assistant/
 ## Agent topology
 
 ```
-start_agent agent_router (Cumulus_Assistant.agent line ~50)
-  └─ EinsteinHyperClassifier picks subagent based on user intent
+start_agent agent_router (Cumulus_Assistant.agent line ~70)
+  └─ DefaultSalesforceKoaExpress model picks subagent based on user intent
         │
         ├─ go_to_off_topic                ← redirects off-topic queries
         ├─ go_to_ambiguous_question       ← asks for clarification
@@ -56,6 +56,15 @@ start_agent agent_router (Cumulus_Assistant.agent line ~50)
         ├─ go_to_Referrals
         └─ ...18+ subagents total
 ```
+
+## Models, runtime and bundle target
+
+This matches the live `Cumulus_Assistant.v28` in the storm org (`jdo-gj9q5q`).
+
+- The `agent_router` subagent sets `model://sfdc_ai__DefaultSalesforceKoaExpress` in its own `model_config`. It replaced `DefaultEinsteinHyperClassifier`.
+- A top-level `model_config` sets the agent-wide model to `model://sfdc_ai__DefaultGPT56Luna`.
+- `config.runtime` turns on `streaming`, `thought_chunks`, `citation` and `groundedness`. `reset_to_initial_node` and `user_skills` are `False`.
+- `Cumulus_Assistant.bundle-meta.xml` pins `<target>Cumulus_Assistant.v28</target>`.
 
 ## DC_Product_Offers GenAiFunction
 
