@@ -281,6 +281,30 @@ private class DC_CustomerDataTest {
         Assert.isTrue(DC_CustomerDataSource.testLastSql.contains('\'' + named.Id + '\''), DC_CustomerDataSource.testLastSql);
     }
 
+    // Salesforce does not match a person account's full name with a middle name against Name,
+    // so the name is split into first, middle and last name instead.
+    @IsTest
+    static void queryNamedAccountFindsAPersonAccountWithAMiddleName() {
+        List<RecordType> personTypes = [SELECT Id FROM RecordType WHERE SobjectType = 'Account' AND IsPersonType = true LIMIT 1];
+        if (personTypes.isEmpty()) {
+            return;
+        }
+        allowTable();
+        Account julie = new Account(RecordTypeId = personTypes[0].Id, FirstName = 'Julie', MiddleName = 'E', LastName = 'Morris');
+        Account otherJulie = new Account(RecordTypeId = personTypes[0].Id, FirstName = 'Julie', LastName = 'Morris');
+        insert new List<Account>{ julie, otherJulie };
+        stubClientLinks(new List<List<Object>>{
+            new List<Object>{ julie.Id, LOCAL_SOURCE }, new List<Object>{ 'device-9', 'CumulusWeb' }
+        });
+
+        Map<String, Object> result = queryNamed(
+            'SELECT pageUrl__c FROM ' + TABLE + ' WHERE deviceId__c IN ($CLIENT_IDS)', 'Julie E Morris', null, null);
+
+        Assert.areEqual('OK', result.get('status'), String.valueOf(result));
+        Assert.isTrue(DC_CustomerDataSource.testLastSql.contains('\'' + julie.Id + '\''), DC_CustomerDataSource.testLastSql);
+        Assert.isTrue(DC_CustomerDataSource.testLastSql.contains('\'device-9\''), DC_CustomerDataSource.testLastSql);
+    }
+
     @IsTest
     static void queryNamedAccountAsksWhichOneWhenNamesRepeat() {
         allowTable();

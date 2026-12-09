@@ -192,6 +192,9 @@ public with sharing class DC_CustomerDataQuery {
         String name = customerName.trim();
         List<Account> found = [SELECT Id, Name FROM Account WHERE Name = :name ORDER BY Name LIMIT 6];
         if (found.isEmpty()) {
+            found = personAccountsNamed(name);
+        }
+        if (found.isEmpty()) {
             String pattern = '%' + name + '%';
             found = [SELECT Id, Name FROM Account WHERE Name LIKE :pattern ORDER BY Name LIMIT 6];
         }
@@ -206,6 +209,28 @@ public with sharing class DC_CustomerDataQuery {
             throw new QueryRejectedException('More than one account matches "' + name + '": ' + String.join(names, '; ') + '. Ask the banker which one they mean.');
         }
         return found[0].Id;
+    }
+
+    /**
+     * Person accounts with a middle name do not match their full name on Account.Name, so match
+     * "First [Middle...] Last" on the name fields. Needs person accounts and middle names enabled.
+     */
+    private static List<Account> personAccountsNamed(String name) {
+        List<String> parts = name.split('\\s+');
+        if (parts.size() < 2) {
+            return new List<Account>();
+        }
+        String first = parts[0];
+        String last = parts[parts.size() - 1];
+        if (parts.size() == 2) {
+            return [SELECT Id, Name FROM Account WHERE FirstName = :first AND LastName = :last ORDER BY Name LIMIT 6];
+        }
+        List<String> middleParts = new List<String>();
+        for (Integer i = 1; i < parts.size() - 1; i++) {
+            middleParts.add(parts[i]);
+        }
+        String middle = String.join(middleParts, ' ');
+        return [SELECT Id, Name FROM Account WHERE FirstName = :first AND MiddleName = :middle AND LastName = :last ORDER BY Name LIMIT 6];
     }
 
     private static Boolean isAccountId(String value) {
