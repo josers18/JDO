@@ -141,7 +141,7 @@ private class DC_CustomerDataTest {
     static void queryAllowsCustomFieldNamesWithNamespaces() {
         allowTable();
         Map<String, Object> result = query('SELECT ssot__Id__c, deviceId__c FROM ' + TABLE);
-        Assert.areEqual('OK', result.get('status'), (String) result.get('message'));
+        Assert.areEqual('OK', result.get('status'), 'Expected the query to succeed');
     }
 
     @IsTest
@@ -195,7 +195,7 @@ private class DC_CustomerDataTest {
         Map<String, Object> result = query(
             'SELECT pageUrl__c FROM ' + TABLE + ' WHERE deviceId__c IN ($CLIENT_IDS)', ACCOUNT_ID, 'Account');
 
-        Assert.areEqual('OK', result.get('status'), (String) result.get('message'));
+        Assert.areEqual('OK', result.get('status'), 'Expected the query to succeed');
         Assert.areEqual(
             'SELECT pageUrl__c FROM ' + TABLE + ' WHERE deviceId__c IN (\'' + ACCOUNT_ID + '\', \'device-9\') LIMIT 200',
             DC_CustomerDataSource.testLastSql);
