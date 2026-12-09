@@ -24,7 +24,7 @@ Cumulus_Assistant/
 ├── force-app/main/default/
 │   ├── aiAuthoringBundles/Cumulus_Assistant/
 │   │   ├── Cumulus_Assistant.agent           ← 3.7K lines: agent topology, subagents, actions, prompts
-│   │   └── Cumulus_Assistant.bundle-meta.xml ← bundleType=AGENT, target=Cumulus_Assistant.v28
+│   │   └── Cumulus_Assistant.bundle-meta.xml ← bundleType=AGENT (no pinned target)
 │   ├── classes/
 │   │   ├── DC_CustomerDataDescribe.cls       ← DescribeCustomerData action: keyword → tables + columns
 │   │   ├── DC_CustomerDataQuery.cls          ← QueryCustomerData action: guarded SQL, $CLIENT_IDS scope
@@ -72,12 +72,12 @@ start_agent agent_router (Cumulus_Assistant.agent line ~70)
 
 ## Models, runtime and bundle target
 
-This matches the live `Cumulus_Assistant.v28` in the storm org (`jdo-gj9q5q`).
+This matches the live `Cumulus_Assistant.v31` in the storm org (`jdo-gj9q5q`).
 
 - The `agent_router` subagent sets `model://sfdc_ai__DefaultSalesforceKoaExpress` in its own `model_config`. It replaced `DefaultEinsteinHyperClassifier`.
 - A top-level `model_config` sets the agent-wide model to `model://sfdc_ai__DefaultGPT56Luna`.
 - `config.runtime` turns on `streaming`, `thought_chunks`, `citation` and `groundedness`. `reset_to_initial_node` and `user_skills` are `False`.
-- `Cumulus_Assistant.bundle-meta.xml` pins `<target>Cumulus_Assistant.v28</target>`.
+- `Cumulus_Assistant.bundle-meta.xml` holds only `<bundleType>AGENT</bundleType>`. Do not pin a `<target>` to a published version: deploys then fail with "content cannot be changed once the bundle version is published".
 
 ## CustomerData360 subagent
 
@@ -91,6 +91,17 @@ Last subagent in `Cumulus_Assistant.agent`. The router sends it a client's Data 
 `DC_CustomerDataQuery` guards, in order: SELECT/WITH only and no write keywords; no `;`, `"`, backticks, `--` or `/*`; no `SELECT *`; every identifier containing `__` that does not end in `__c` must be an allowlisted DMO; no `LIMIT` above 200; `LIMIT 200` appended when missing.
 
 `$CLIENT_IDS` scope: when the SQL contains the token, the current record must be an `Account` with a valid Id. The class reads `UnifiedRecordId__c` for it from `UnifiedLinkssotAccountAcc__dlm`, then every `SourceRecordId__c` and `ssot__DataSourceId__c` on that unified profile (up to 200), and substitutes them as a quoted, comma-separated list. Identity resolution can merge Accounts from other Salesforce connectors into one profile, so an Account ID is kept only when it is the open account or comes from the open account's own connector. Account IDs from other connectors are dropped. Device and other non-Account IDs are kept. If the profile links a second Account from the open account's connector, or the link list is full (200), the query is refused. Data 360 SQL has no bind variables, so values are escaped by doubling single quotes.
+
+Routing hints in the `CustomerData360` instructions: the agent otherwise picks the wrong table or key, and a wrong guess returns zero rows with `status: OK`, not an error.
+
+| Question | Table | Client filter | Notes |
+|---|---|---|---|
+| Web page views and engagement | `CumulusWeb_Engagements__dlm` | `deviceId__c IN ($CLIENT_IDS)` | Do not filter on `eventType__c` (only value `webInteractions`) or `category__c`. `ssot__WebsiteEngagement__dlm` and `Real_Time_Web_Engagements__dlm` have no `deviceId__c`. |
+| Trades | `BT_Financial_Trades__dlm` | `account_id__c IN ($CLIENT_IDS)` | `Financial_Trades__dlm` is a small older subset. |
+| Marketing and email engagement | `Marketing_Engagements__dlm` | `account_id__c IN ($CLIENT_IDS)` | `engagement_type__c` is Sent, Delivered, Opened or Clicked. |
+| Older campaign sends | `Marketing_Campaigns__dlm` | `AccountID__c IN ($CLIENT_IDS)` | `Send_Date__c`, `Campaign_Name__c`, `Product_Name__c`, `Email_Action__c`. |
+
+When a data family is routed wrong, read the SQL the agent ran from `ssot__AiAgentInteractionStep__dlm` (step name `QueryCustomerData`, `ssot__InputValueText__c`), check the real keys and values with `DescribeCustomerData` and a `GROUP BY`, then add a row here and a sentence to the instructions. Keys, columns and values above were checked against live data for one client.
 
 The allowlist (`DC_Agent_Data_Source__mdt`) is the `Customer-Facing DMOs` sheet rows with **Ready = true**, minus categories `Content` and `Vector_Embedding`. It is a scope control, not a security boundary: Data 360 SQL runs with the user's Data Cloud permissions, not record sharing, and the subagent can query any allowlisted table for any client.
 

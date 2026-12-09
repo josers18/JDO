@@ -17,7 +17,7 @@ The Cumulus Bank Agentforce agent definition + the GenAiFunctions that drive it.
 | Path | Purpose |
 |------|---------|
 | `aiAuthoringBundles/Cumulus_Assistant/Cumulus_Assistant.agent` | 3.7K-line Agent Script defining the Cumulus Bank assistant — agent_router subagent, 18+ topic subagents, action wirings, prompts, knowledge config. |
-| `aiAuthoringBundles/Cumulus_Assistant/Cumulus_Assistant.bundle-meta.xml` | Bundle metadata: `bundleType=AGENT`, `target=Cumulus_Assistant.v28`. |
+| `aiAuthoringBundles/Cumulus_Assistant/Cumulus_Assistant.bundle-meta.xml` | Bundle metadata: `bundleType=AGENT`. Do not pin a `<target>` to a published version; it blocks deploys. |
 | `genAiFunctions/DC_Product_Offers/` | GenAiFunction wrapping the `Product_Offers` retriever. Output `promptResponse` is typed `c__markdownResponse` so Agentforce auto-routes it through the markdown renderer. |
 | `classes/DC_CustomerData*.cls` | Apex behind the `CustomerData360` subagent: `DC_CustomerDataDescribe` (find tables and columns), `DC_CustomerDataQuery` (run guarded SQL), `DC_CustomerDataSource` (allowlist and Data 360 SQL), `DC_CustomerDataTest`. |
 | `objects/DC_Agent_Data_Source__mdt/` + `customMetadata/` | Allowlist of the 140 customer-ready DMOs the subagent may query. Generated, do not hand-edit. |
@@ -29,7 +29,7 @@ The Cumulus Assistant is an **AgentforceEmployeeAgent** template targeted at Cum
 
 Agent Script details live in `Cumulus_Assistant.agent` — too large to summarize here. Open the file and search for `start_agent agent_router:` for the routing logic.
 
-The bundle matches the live `Cumulus_Assistant.v28` in the storm org (`jdo-gj9q5q`). The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and leaves `reset_to_initial_node` and `user_skills` off.
+The bundle matches the live `Cumulus_Assistant.v31` in the storm org (`jdo-gj9q5q`). The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and leaves `reset_to_initial_node` and `user_skills` off.
 
 ## Customer Data 360 subagent
 
@@ -39,6 +39,17 @@ The bundle matches the live `Cumulus_Assistant.v28` in the storm org (`jdo-gj9q5
 2. **`QueryCustomerData`** (`apex://DC_CustomerDataQuery`) runs one read-only SELECT and returns up to 200 rows as JSON. It rejects any statement that is not a SELECT/WITH, contains a write keyword, a second statement, quoted identifiers or comments, uses `SELECT *`, names a table outside the allowlist, or asks for `LIMIT` above 200. It adds `LIMIT 200` when there is no trailing limit.
 
 To scope a query to the client on the open Account, the agent writes `IN ($CLIENT_IDS)`. The query class looks up the account's unified profile in `UnifiedLinkssotAccountAcc__dlm` and replaces the token with the linked source record IDs, quoted. Identity resolution can merge accounts from other Salesforce connectors into one profile, so Account IDs are kept only when they come from the open account's own connector. If the profile links another account from that connector, the query is refused rather than widened.
+
+The subagent instructions route common questions to the right table and client key, because the wrong table or key returns no rows without an error:
+
+| Question | Table | Client filter | Notes |
+|---|---|---|---|
+| Web page views and engagement | `CumulusWeb_Engagements__dlm` | `deviceId__c IN ($CLIENT_IDS)` | Every row is already a web interaction, so do not filter on `eventType__c` (only value `webInteractions`) or `category__c`. `ssot__WebsiteEngagement__dlm` and `Real_Time_Web_Engagements__dlm` have no `deviceId__c` and return no rows. |
+| Trades | `BT_Financial_Trades__dlm` | `account_id__c IN ($CLIENT_IDS)` | `Financial_Trades__dlm` is a small older subset. |
+| Marketing and email engagement | `Marketing_Engagements__dlm` | `account_id__c IN ($CLIENT_IDS)` | `engagement_type__c` is Sent, Delivered, Opened or Clicked. |
+| Older campaign sends | `Marketing_Campaigns__dlm` | `AccountID__c IN ($CLIENT_IDS)` | Columns `Send_Date__c`, `Campaign_Name__c`, `Product_Name__c`, `Email_Action__c`. |
+
+The keys, columns and values were checked against live data for one client. Add a row here and a matching sentence in the `CustomerData360` instructions when another data family gets routed wrong.
 
 The allowlist (`DC_Agent_Data_Source__mdt`) holds the DMOs marked **Ready** on the `Customer-Facing DMOs` sheet of the DataCloud_Inventory workbook, minus the `Content` and `Vector_Embedding` categories. It keeps the agent on customer-ready data; it is not a security boundary. Data 360 SQL runs with the user's Data Cloud permissions, so any user who can reach the agent can query any allowlisted table for any client.
 
