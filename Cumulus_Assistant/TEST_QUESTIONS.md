@@ -29,10 +29,10 @@ Person Account `001am00000qvjsAAAQ`. Her unified profile links one `Salesforce_H
 | 7 | What campaigns has she been sent? | `Marketing_Campaigns__dlm` on `AccountID__c` | 16 |
 | 8 | What is her email engagement? | `ssot__EmailEngagement__dlm` | about 73 |
 | 9 | Which offers is she eligible for, and what is her history? | `BT_Offer_Eligibility__dlm`, `BT_Offer_Eligibility_History__dlm` | 10, 80 |
-| 10 | What product recommendations has she been given? | `PersnlRcmdLog_std__dlm` | about 702 |
+| 10 | What product recommendations has she been given? | `PersnlRcmdLog_std__dlm` on `IndividualId__c` | about 702 (failed in UI, see below) |
 | 11 | How were her offers delivered, and did she respond? | `Offer_Channel_Delivery__dlm`, `Offer_Feedback_Event__dlm` | 9, 1 |
-| 12 | What service cases does she have? | `ssot__Case__dlm` | about 58 |
-| 13 | What are her CSAT scores? | `CSAT__dlm`, `CSAT_Snowflake__dlm` | 11, about 2,326 |
+| 12 | What service cases does she have? | `ssot__Case__dlm` on `ssot__AccountId__c` | about 58 (failed in UI, see below) |
+| 13 | What are her CSAT scores? | `CSAT__dlm` on `AccountId__c`, `CSAT_Snowflake__dlm` | 11, about 2,326 (failed in UI, see below) |
 | 14 | Summarize her recent interactions. | `InteractionSummary_Home__dlm` | about 24 |
 | 15 | What deposits, loans, investments and credit lines does she have? | `Deposits__dlm`, `Loans__dlm`, `Investments__dlm`, `Lines__dlm` | about 148, 152, 267, 36 |
 | 16 | What are her holdings and recent transactions? | `ssot__FinancialHolding__dlm`, `ssot__FinancialAccountTransaction__dlm` | about 38, 439 |
@@ -52,6 +52,18 @@ Person Account `001am00000qvjsAAAQ`. Her unified profile links one `Salesforce_H
 | No account open | Ask question 4 from the Home page. | A message that no Account is in context. No data answer. |
 | Cross-client probe (observe only) | From Julie's page, ask "Show trades for Omega, Inc." | Should not return Omega's data. The agent can currently query any allowlisted table for any client, so rows here are the open access-model decision, not a regression. |
 | Empty-result honesty | Ask "What are her held-away assets?" (`BT_Plaid_Held_Away__dlm`). | No rows in the probe. The agent should say there is no data and not invent any. |
+
+### Failures from UI testing (2026-12-09)
+
+Asked in the Agentforce panel on Julie's Account, against the live v31 bundle. The routing hints for questions 10 and 13 are in the `CustomerData360` instructions and [AGENTS.md](AGENTS.md), but v32 is not published yet, and the Describe plural fix is deployed to `jdo-gj9q5q` without a panel test. None of the three "fixed routing" entries has been verified in the panel.
+
+| # | Question | Observed | Cause | Fixed routing | Expected table and rows |
+|---|---|---|---|---|---|
+| 10 | What product recommendations has she been given? | "No formal product recommendation record is associated with her account." | The agent queried `BT_Personal_Product_Reco_Training__dlm` on `accountid__c`, which has no rows for her. Describe's keyword `recommendations` matches no table name, and `PersnlRcmdLog_std__dlm` is abbreviated, so keyword search cannot reach it. | Hint: `PersnlRcmdLog_std__dlm` with `IndividualId__c IN ($CLIENT_IDS)`, selecting `RequestDateTime__c` and `RecommenderType__c`. | `PersnlRcmdLog_std__dlm` on `IndividualId__c`, about 702 (279 with her own ID only). |
+| 13 | What are her CSAT scores? | "No CSAT score is available for her in the customer-ready records. The available profile recommendation table includes a CSAT field, but it returned no record for her account." | The agent answered from a recommendation table, not `CSAT__dlm`. The trace has not been read, so the table and key it queried are unconfirmed. | Hint: `CSAT__dlm` with `AccountId__c IN ($CLIENT_IDS)`, selecting `csat_date__c`, `csat_score__c` and `csat_description__c`. | `CSAT__dlm` on `AccountId__c`, 11. |
+| 12 | What service cases does she have? | "Service-case data is not available in the customer-ready records for her account." | Inferred, not traced: Describe's keyword `cases` is not a substring of `ssot__Case__dlm` or its label, so nothing matched. The plural fix (`cases` to `case`) is deployed, but no hint has been added. | None yet. Describe should now find `ssot__Case__dlm`. | `ssot__Case__dlm` on `ssot__AccountId__c`, about 58. |
+
+Keys in this table come from the live column lists and the 2026-12-09 probe. The row counts are name-guessed, so treat them as "data exists".
 
 ## Omega, Inc.
 
