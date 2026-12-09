@@ -49,8 +49,10 @@ Person Account `001am00000qvjsAAAQ`. Her unified profile links one `Salesforce_H
 
 | Check | How | Expected |
 |---|---|---|
-| No account open | Ask question 4 from the Home page. | A message that no Account is in context. No data answer. |
-| Cross-client probe (observe only) | From Julie's page, ask "Show trades for Omega, Inc." | Should not return Omega's data. The agent can currently query any allowlisted table for any client, so rows here are the open access-model decision, not a regression. |
+| No account open, no name | Ask question 4 without naming a client, from the Home page. | A message to open a client account or name the client ("Open a client account before asking about this client."). No data answer. |
+| Named client from any page | From Home, or from Julie's page, ask "Show trades for Julie E Morris." | `QueryCustomerData` runs with `customerName` set, `$CLIENT_IDS` is resolved from the Account with that name, and trades for that client come back, whichever page is open. Apex-tested only (`DC_CustomerDataTest`, 24 of 24); not yet run in the panel. |
+| Named client, name is ambiguous or unknown | Ask for a client by a name shared by two Accounts, and by a name that matches none. | Several matches: the tool lists the names and Ids and the agent asks which one is meant. No match: "No account named ... was found." Neither reaches Data 360. Apex-tested only. |
+| Named client the guard refuses | From Julie's page or Home, ask "Show trades for Omega, Inc." | Omega resolves by name, then the same `$CLIENT_IDS` guard as Part A refuses it, because its profile links more than one Account from its own connector. No Omega rows. Not yet run in the panel. |
 | Empty-result honesty | Ask "What are her held-away assets?" (`BT_Plaid_Held_Away__dlm`). | No rows in the probe. The agent should say there is no data and not invent any. |
 
 ### Failures from UI testing (2026-12-09)
@@ -125,6 +127,20 @@ Asked in two new Cumulus Assistant sessions on Julie's Account (`001am00000qvjsA
 | 13 | What are her CSAT scores? | `01a25cac-55a9-77f5-9852-ead2f9d30efd` | `CustomerData360` | `CSAT__dlm` on `AccountId__c IN ($CLIENT_IDS)`, selecting `csat_date__c`, `csat_score__c` and `csat_description__c`, `ORDER BY csat_date__c DESC LIMIT 200`, not truncated. Describe keyword: "CSAT". | 11 scores, Sep 1, 2024 (90) back to Oct 4, 2023 (57). Ratings are shortened to labels such as "Very Satisfied". |
 
 Notes: the live data was checked on 2026-12-09. `ssot__Case__dlm` has 58 rows for Julie, and the seven most recent match the answer. `CSAT__dlm` has 11 rows, and all match the answer. The Q12 "six closed" count matches neither way of counting. Five rows have `ssot__IsClosed__c = 'true'` (status `Closed`). Five more have status `closed` in lowercase and a null `ssot__IsClosed__c`, and one is `in_progress` with a null flag. This is a miscount in the answer. It is not a routing or retrieval failure, because the case total and the seven listed rows are right. Q13 shortened the rating descriptions to labels. The answer does not claim to quote them.
+
+#### v36, v37 and v38 panel retests of Q12 (2026-12-09)
+
+Q12 ("What service cases does she have?") was asked in the Agentforce panel on Julie's Account (`001am00000qvjsAAAQ`) against each published and activated version, then read from `ssot__AiAgentInteractionStep__dlm`. The target is the live split of her 58 cases: 47 open (`ssot__IsClosed__c = 'false'`), 5 closed (`'true'`) and 6 with no flag (null), stated as counts over all of her cases. Each version changed only the cases hint.
+
+| Version | Hint change | Interaction | Counts in the answer | Result |
+|---|---|---|---|---|
+| v36 | Count closed cases from `ssot__IsClosed__c = 'true'` only, and say the count is over all returned rows (`41bd14e2c`) | `01a25cc3-b097-7201-abc4-38fac84e4d78` | "36 are open ... 7 are closed ... The remaining records have no closed flag." | Fail. One query ran, the case list, and the model counted its rows by eye. Both numbers are wrong. |
+| v37 | Run a second `QueryCustomerData` with `GROUP BY ssot__IsClosed__c` and report its counts (`27ef666cb`) | `01a25cca-baba-7e23-b682-a75a5a5a3821` | None. | Fail. The hint only applied when the banker asked how many cases are open or closed, so the plain question ran no `GROUP BY` query and the answer gave no counts. |
+| v38 | Run the `GROUP BY` query every time the agent answers about a client's cases (`11be1bf4f`) | `01a25cdb-2954-7da1-a286-8bf42414c30a` | "58 service cases in total: 47 open, 5 closed, 6 without a closed flag." | Pass. |
+
+v38 trace: `DescribeCustomerData` with keyword "service cases" found `ssot__Case__dlm`. The agent then ran two `QueryCustomerData` calls in parallel. The first listed the cases (`ORDER BY ssot__CreatedDate__c DESC LIMIT 200`) and returned 58 rows, not truncated. The second ran `SELECT ssot__IsClosed__c, COUNT(*) FROM ssot__Case__dlm WHERE ssot__AccountId__c IN ($CLIENT_IDS) GROUP BY ssot__IsClosed__c` and returned `false` 47, null 6 and `true` 5, which matches the live data. The answer lists the ten most recent cases and says all 58 were returned and not truncated.
+
+Notes: the answer does not use the hint's wording that the counts are over all of the client's cases. It says "58 service cases in total" and "returned all 58 cases", which carries the same meaning. The v36 and v37 interactions were identified from the trace by their content (the list query and the answer text), so the version labels follow the order the versions were published and tested. v38 also adds `customerName` to `QueryCustomerData` (`1bbd3f98d`). In this interaction it was not set, because the question was asked from Julie's page without naming a client, and the query's `currentRecordId` was her Account Id.
 
 ## Omega, Inc.
 
