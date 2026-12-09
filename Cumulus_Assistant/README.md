@@ -78,7 +78,7 @@ sf project deploy start --source-dir force-app --target-org my-org --wait 30 \
   --test-level RunSpecifiedTests --tests DC_CustomerDataTest
 ```
 
-The agent bundle is large (~3.7K lines) — deploys take longer than typical metadata. Allow a 10+ minute wait window. The agent's running user needs Apex class access to `DC_CustomerDataDescribe` and `DC_CustomerDataQuery` and Data Cloud query access, or the subagent's actions fail at runtime.
+The agent bundle is large (~3.7K lines) — deploys take longer than typical metadata. Allow a 10+ minute wait window. Assign the `DC_CustomerData360_User` permission set (Apex class access to `DC_CustomerDataDescribe` and `DC_CustomerDataQuery`) to each user who uses the agent. Data Cloud query access is a separate grant. Without both, the subagent's actions fail at runtime.
 
 ## Related
 

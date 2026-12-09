@@ -31,6 +31,7 @@ Cumulus_Assistant/
 │   │   ├── DC_CustomerDataSource.cls         ← allowlist read + the one Data 360 SQL call + test hooks
 │   │   └── DC_CustomerDataTest.cls
 │   ├── objects/DC_Agent_Data_Source__mdt/    ← DMO_API_Name__c, Category__c, Connector_Types__c
+│   ├── permissionsets/DC_CustomerData360_User.permissionset-meta.xml ← Apex class access for the two actions
 │   ├── customMetadata/                       ← 140 DC_Agent_Data_Source.*.md-meta.xml (GENERATED)
 │   └── genAiFunctions/DC_Product_Offers/
 │       ├── DC_Product_Offers.genAiFunction-meta.xml  ← invocationTarget: Product_Offers retriever
@@ -145,7 +146,7 @@ There are no automated tests for `.agent` bundles or GenAiFunctions in this proj
 
 - **Deploy `DC_AgentForce_Markdown_Renderer/` first.** The `c__markdownResponse` type referenced by this project's `output/schema.json` and `.agent` file lives there.
 - **Deploy the Apex and allowlist with the agent.** The bundle references `apex://DC_CustomerDataDescribe` and `apex://DC_CustomerDataQuery`; deploying `force-app` together keeps them in step.
-- **Apex class access.** The agent's running user needs access to `DC_CustomerDataDescribe` and `DC_CustomerDataQuery` (permission set) and Data Cloud query access, or CustomerData360 actions fail at runtime.
+- **Apex class access.** Assign the `DC_CustomerData360_User` permission set (Apex access to `DC_CustomerDataDescribe` and `DC_CustomerDataQuery`) to each user who uses the agent. Employee agents run as the signed-in user, so there is no separate agent user to assign it to. Data Cloud query access is a separate grant. Without both, CustomerData360 actions fail at runtime.
 - **Large `.agent` files take time.** 3.7K lines is the largest agent bundle in the JDO monorepo. Allow 10+ minutes for the deploy.
 - **Subagent reference integrity.** If you remove a subagent, scrub all `go_to_<name>` and `@subagent.<name>` references first or the bundle fails to compile with a cryptic "subagent not found" error.
 - **GenAiFunction `invocationTarget`.** If `Product_Offers` (the retriever) doesn't exist in the target org, the GenAiFunction deploy succeeds but the action fails at runtime. Check Setup → Data Cloud → Retrievers before deploying.
