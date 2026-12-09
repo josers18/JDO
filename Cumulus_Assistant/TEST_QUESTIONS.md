@@ -55,7 +55,7 @@ Person Account `001am00000qvjsAAAQ`. Her unified profile links one `Salesforce_H
 
 ### Failures from UI testing (2026-12-09)
 
-Asked in the Agentforce panel on Julie's Account, against the live v31 bundle. The routing hints for questions 10, 12 and 13 are in the `CustomerData360` instructions and [AGENTS.md](AGENTS.md), but v32 is not published yet, and the Describe plural fix is deployed to `jdo-gj9q5q` without a panel test. None of the three "fixed routing" entries has been verified in the panel.
+The table below is what the live v31 bundle did when asked in the Agentforce panel on Julie's Account. The routing hints for questions 10, 12 and 13 are in the `CustomerData360` instructions and [AGENTS.md](AGENTS.md). v32 is published and active with those hints and the Describe plural fix, but the panel retest on v32 still fails all three questions (see "v32 panel retest" below). None of the three "fixed routing" entries has been verified, because the agent never reached `CustomerData360`.
 
 | # | Question | Observed | Cause | Fixed routing | Expected table and rows |
 |---|---|---|---|---|---|
@@ -64,6 +64,20 @@ Asked in the Agentforce panel on Julie's Account, against the live v31 bundle. T
 | 12 | What service cases does she have? | "Service-case data is not available in the customer-ready records for her account." | Inferred, not traced: Describe's keyword `cases` is not a substring of `ssot__Case__dlm` or its label, so nothing matched. The plural fix (`cases` to `case`) is deployed, but no hint had been added. | Hint: `ssot__Case__dlm` with `ssot__AccountId__c IN ($CLIENT_IDS)`, selecting `ssot__CreatedDate__c`, `ssot__Subject__c`, `ssot__CaseStatusId__c`, `ssot__IsClosed__c` and `ssot__CasePriorityId__c`. Open cases filter on `ssot__IsClosed__c = 'false'`. | `ssot__Case__dlm` on `ssot__AccountId__c`, 58 for Julie. |
 
 Keys in this table come from the live column lists and the 2026-12-09 probe. The row counts are name-guessed, so treat them as "data exists".
+
+#### v32 panel retest (2026-12-09)
+
+Asked in the Agentforce panel on Julie's Account (`001am00000qvjsAAAQ`) against the published and activated v32 bundle, then read from `ssot__AiAgentInteractionStep__dlm`. All three questions failed, and none reached `CustomerData360`: the three interactions have no `CustomerData360`, `DescribeCustomerData` or `QueryCustomerData` steps.
+
+| # | Question | Interaction | Routed to | Answer |
+|---|---|---|---|---|
+| 10 | What product recommendations has she been given? | `01a25bec-b870-7aad-bfd0-50c5c9848f35` | `personalizedRecommendations` | Spending-based suggestions built from `DC_Financial_Transactions_Summary` (food and dining, streaming, auto and transport), then "The record does not show named product recommendations". |
+| 12 | What service cases does she have? | `01a25bee-e8d8-76be-b7e8-9d83c352243a` | `personalizedRecommendations` | "I don't have access to service-case records for the current account. The available record contains transaction activity only." |
+| 13 | What are her CSAT scores? | `01a25bef-afed-7066-aaa3-639bc071f505` | `personalizedRecommendations` | "I don't have access to CSAT records for the current account… transaction activity only." |
+
+Cause: the router's `agent_router` classifier picked `personalizedRecommendations` for all three. That subagent's description reads "Summarizes a client's recent transactions, spending patterns, and key insights, and provides product recommendations…", and its only action is `DC_Financial_Transactions_Summary`. The `CustomerData360` description lists web, marketing, trades and propensity data and never mentions recommendations, CSAT or service cases. The v32 routing hints sit inside `CustomerData360`'s instructions, so they only apply after the router has chosen it. The plural fix and the three hints are therefore untested against the panel, not disproved.
+
+Not tried yet: widening the `CustomerData360` description to name recommendation history, CSAT and service cases, and narrowing the `personalizedRecommendations` description. Q12's earlier "inferred, not traced" cause is replaced by this trace: on v32 the case question never reached Describe.
 
 ## Omega, Inc.
 
