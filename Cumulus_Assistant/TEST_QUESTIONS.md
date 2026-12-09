@@ -55,7 +55,7 @@ Person Account `001am00000qvjsAAAQ`. Her unified profile links one `Salesforce_H
 
 ### Failures from UI testing (2026-12-09)
 
-The table below is what the live v31 bundle did when asked in the Agentforce panel on Julie's Account. The routing hints for questions 10, 12 and 13 are in the `CustomerData360` instructions and [AGENTS.md](AGENTS.md). v32 is published and active with those hints and the Describe plural fix, but the panel retest on v32 still fails all three questions (see "v32 panel retest" below). None of the three "fixed routing" entries has been verified, because the agent never reached `CustomerData360`.
+The table below is what the live v31 bundle did when asked in the Agentforce panel on Julie's Account. The routing hints for questions 10, 12 and 13 are in the `CustomerData360` instructions and [AGENTS.md](AGENTS.md). The v32 panel retest still failed all three questions because the router never chose `CustomerData360`. v33 fixes that routing and passes all three (see "v33 panel retest" below).
 
 | # | Question | Observed | Cause | Fixed routing | Expected table and rows |
 |---|---|---|---|---|---|
@@ -77,7 +77,21 @@ Asked in the Agentforce panel on Julie's Account (`001am00000qvjsAAAQ`) against 
 
 Cause: the router's `agent_router` classifier picked `personalizedRecommendations` for all three. That subagent's description reads "Summarizes a client's recent transactions, spending patterns, and key insights, and provides product recommendations…", and its only action is `DC_Financial_Transactions_Summary`. The `CustomerData360` description lists web, marketing, trades and propensity data and never mentions recommendations, CSAT or service cases. The v32 routing hints sit inside `CustomerData360`'s instructions, so they only apply after the router has chosen it. The plural fix and the three hints are therefore untested against the panel, not disproved.
 
-Not tried yet: widening the `CustomerData360` description to name recommendation history, CSAT and service cases, and narrowing the `personalizedRecommendations` description. Q12's earlier "inferred, not traced" cause is replaced by this trace: on v32 the case question never reached Describe.
+Q12's earlier "inferred, not traced" cause is replaced by this trace: on v32 the case question never reached Describe. The next step, widening the `CustomerData360` description and narrowing `personalizedRecommendations`, is in `b18867cf0` and is tested in the v33 retest below.
+
+#### v33 panel retest (2026-12-09)
+
+Asked in the Agentforce panel on Julie's Account (`001am00000qvjsAAAQ`) against the published and activated v33 bundle, which has the `CustomerData360` description change from `b18867cf0`. All three questions routed to `CustomerData360`, and each queried the table its routing hint names. Read from `ssot__AiAgentInteractionStep__dlm`.
+
+| # | Question | Interaction | Routed to | Query | Answer |
+|---|---|---|---|---|---|
+| 10 | What product recommendations has she been given? | `01a25c04-70ce-70d7-a94a-def8dc5381b5` | `CustomerData360` | `PersnlRcmdLog_std__dlm` on `IndividualId__c IN ($CLIENT_IDS)`, selecting `RequestDateTime__c` and `RecommenderType__c`, `LIMIT 200` | 200 events (`truncated: true`), all from the STRATEGY recommender, Nov 5 to Dec 9, 2026. No product names. |
+| 12 | What service cases does she have? | `01a25c06-8c8a-7f7d-8f37-9f165b834335` | `CustomerData360` | `ssot__Case__dlm` on `ssot__AccountId__c IN ($CLIENT_IDS)`, `ORDER BY ssot__CreatedDate__c DESC LIMIT 200` | 58 cases, not truncated. The seven most recent are listed. |
+| 13 | What are her CSAT scores? | `01a25c07-a03e-7332-a2a9-d8a719813f38` | `CustomerData360` | `CSAT__dlm` on `AccountId__c IN ($CLIENT_IDS)`, selecting `csat_date__c`, `csat_score__c` and `csat_description__c` | 11 scores, Sep 1, 2024 (90) back to Oct 4, 2023 (57), not truncated. |
+
+Q10 needed a second turn. After the first answer the panel sent "Narrow this to recent recommendation events." (interaction `01a25c05-1661-79fb-8711-f6ebe60cba75`). That text was not typed by the tester; it matches a follow-up the agent offered, so the panel probably sent a suggested reply. The turn used the same table with `RequestDateTime__c >= '2026-12-01T00:00:00Z'` and returned the 20 most recent events, not truncated.
+
+Q10 routing is fixed, but the answer is still not the product list. The routing hint selects only the date and recommender columns. `PersnlRcmdLog_std__dlm` also has `ResponsePayloadTxt__c` and `CandidateList__c`, which may hold the product names. Neither is in the hint, and neither has been checked against the data.
 
 ## Omega, Inc.
 
