@@ -91,7 +91,14 @@ Asked in the Agentforce panel on Julie's Account (`001am00000qvjsAAAQ`) against 
 
 Q10 needed a second turn. After the first answer the panel sent "Narrow this to recent recommendation events." (interaction `01a25c05-1661-79fb-8711-f6ebe60cba75`). That text was not typed by the tester; it matches a follow-up the agent offered, so the panel probably sent a suggested reply. The turn used the same table with `RequestDateTime__c >= '2026-12-01T00:00:00Z'` and returned the 20 most recent events, not truncated.
 
-Q10 routing is fixed, but the answer is still not the product list. The routing hint selects only the date and recommender columns. `PersnlRcmdLog_std__dlm` also has `ResponsePayloadTxt__c` and `CandidateList__c`, which may hold the product names. Neither is in the hint, and neither has been checked against the data.
+Q10 routing is fixed, but the answer is still not the product list. The v33 hint selected only the date and recommender columns. The 2026-12-09 probe of Julie's rows in `PersnlRcmdLog_std__dlm` (281 rows) checked the two columns that could hold product names:
+
+- `ResponsePayloadTxt__c` is populated on all 281 rows, but it holds JSON lists of Offer record IDs, not names, for example `{"results":[{"id":"1Xham0000000ydiCAA"}]}`. The `1Xh` key prefix is the `Offer` object.
+- `CandidateList__c` is null on all 281 rows.
+
+The IDs resolve to names. The five IDs sampled map to "5/1 ARM Mortgage", "30-Year Fixed Mortgage", "Travel Points Card Acquisition", "Roth IRA Acquisition" and "Auto Loan Pre-Approval". The allowlisted `ssot__Offer__dlm` holds the same IDs in `ssot__Id__c` and the names in `ssot__Name__c`.
+
+The hint now has a second step (`eb87cc8e0` on `fix/describe-plural-keywords`): select `ResponsePayloadTxt__c` with the first query, then run `SELECT ssot__Id__c, ssot__Name__c FROM ssot__Offer__dlm WHERE ssot__Id__c IN (...)` with the IDs from the payloads. That change is validated but not published or tested in the panel, so Q10 still needs a retest on the next published version to confirm the answer shows product names.
 
 ## Omega, Inc.
 
