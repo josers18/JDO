@@ -2772,7 +2772,7 @@ subagent WealthAdvisorClientMeeting:
 
 subagent personalizedRecommendations:
     label: "Personalized Recommendations"
-    description: "Summarizes a client's recent transactions, spending patterns, and key insights, and provides product recommendations grounded strictly in retrieved data (no fabrication). Uses the current record context and only surfaces values returned by actions."
+    description: "Summarizes a client's recent transactions, spending patterns, and key insights, and suggests next steps grounded strictly in that transaction data (no fabrication). Uses the current record context and only surfaces values returned by actions. Does not hold the history of recommendations already given to a client, CSAT scores or service cases; those belong to Customer Data 360."
     reasoning:
         instructions: ->
             | Intent handling and guardrails:
@@ -3671,7 +3671,7 @@ subagent SemanticDataAnalysis:
 
 subagent CustomerData360:
     label: "Customer Data 360"
-    description: "Answer questions about a client's customer-ready Data 360 data that is not a CRM record or a risk metric: web and digital engagement, marketing engagement, trades, propensity and attrition scores, and other unified-profile data. Use when the banker asks what Data 360 knows about a client or asks for data that lives only in Data 360."
+    description: "Answer questions about a client's customer-ready Data 360 data that is not a CRM record or a risk metric: web and digital engagement, marketing engagement, trades, propensity and attrition scores, the history of product recommendations already given to a client, CSAT scores, service cases, and other unified-profile data. Use when the banker asks what Data 360 knows about a client, asks what recommendations a client has been given, asks about CSAT or service cases, or asks for data that lives only in Data 360."
     reasoning:
         instructions: ->
             | Answer from customer-ready Data 360 data in two steps.
