@@ -113,7 +113,18 @@ Asked "What product recommendations has she been given?" in the Agentforce panel
 | Product names | 14 listed. A `GROUP BY` on `ssot__Offer__dlm.ssot__Name__c` matched all 14 exactly, including the "Acquisition" and "Offer" suffixes: 30-Year Fixed Mortgage, 5/1 ARM Mortgage, First-Time Homebuyer Program, Travel Points Card Acquisition, Auto Loan Pre-Approval, Roth IRA Acquisition, High-Yield Savings Acquisition, Secured Card Acquisition, Certificate of Deposit Offer, Business Loan Offer, Managed Advisory Services, Cash Rewards Card Pre-Qualification, Everyday Checking Acquisition, Business Fundamentals Checking. |
 | Grounding | The trace's groundedness check rated the answer GROUNDED, and instruction adherence was HIGH. |
 
-Notes: the agent called `DescribeCustomerData` three times (`recommendations`, `recommendation log`, `offers`) before the second query, which is extra work but did not change the answer. The answer ended with an offer to narrow to recent recommendations, which the hint does not ask for. Q12 and Q13 were not retested on v35.
+Notes: the agent called `DescribeCustomerData` three times (`recommendations`, `recommendation log`, `offers`) before the second query, which is extra work but did not change the answer. The answer ended with an offer to narrow to recent recommendations, which the hint does not ask for. Q12 and Q13 were retested on v35 in the next section.
+
+#### v35 panel retest of Q12 and Q13 (2026-12-09)
+
+Asked in two new Cumulus Assistant sessions on Julie's Account (`001am00000qvjsAAAQ`) against the published and activated v35 bundle. Read from `ssot__AiAgentInteractionStep__dlm`. Both questions routed to `CustomerData360`, and each was graded GROUNDED with instruction adherence HIGH and task resolution FULLY_RESOLVED. Result: pass, with one miscount in the Q12 answer.
+
+| # | Question | Interaction | Routed to | Query | Answer |
+|---|---|---|---|---|---|
+| 12 | What service cases does she have? | `01a25cab-8599-7238-9fb2-aed33350b63e` | `CustomerData360` | `ssot__Case__dlm` on `ssot__AccountId__c IN ($CLIENT_IDS)`, selecting created date, subject, status, `ssot__IsClosed__c` and priority, `ORDER BY ssot__CreatedDate__c DESC LIMIT 200`, not truncated. Describe keyword: "service cases". | 58 cases on record. The seven most recent are listed. Says "Six cases are marked closed", which the live data does not support (see Notes). |
+| 13 | What are her CSAT scores? | `01a25cac-55a9-77f5-9852-ead2f9d30efd` | `CustomerData360` | `CSAT__dlm` on `AccountId__c IN ($CLIENT_IDS)`, selecting `csat_date__c`, `csat_score__c` and `csat_description__c`, `ORDER BY csat_date__c DESC LIMIT 200`, not truncated. Describe keyword: "CSAT". | 11 scores, Sep 1, 2024 (90) back to Oct 4, 2023 (57). Ratings are shortened to labels such as "Very Satisfied". |
+
+Notes: the live data was checked on 2026-12-09. `ssot__Case__dlm` has 58 rows for Julie, and the seven most recent match the answer. `CSAT__dlm` has 11 rows, and all match the answer. The Q12 "six closed" count matches neither way of counting. Five rows have `ssot__IsClosed__c = 'true'` (status `Closed`). Five more have status `closed` in lowercase and a null `ssot__IsClosed__c`, and one is `in_progress` with a null flag. This is a miscount in the answer. It is not a routing or retrieval failure, because the case total and the seven listed rows are right. Q13 shortened the rating descriptions to labels. The answer does not claim to quote them.
 
 ## Omega, Inc.
 
