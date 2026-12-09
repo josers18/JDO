@@ -101,6 +101,34 @@ private class DC_CustomerDataTest {
     }
 
     @IsTest
+    static void describeMatchesPluralKeywordsToSingularTableNames() {
+        List<DC_CustomerDataSource.AllowedTable> tables = new List<DC_CustomerDataSource.AllowedTable>();
+        for (String[] def : new List<String[]>{
+            new String[]{ 'ssot__Case__dlm', 'Case' },
+            new String[]{ 'PERSONAL_PRODUCT_RECOMMENDATION_INPU__dlm', 'PERSONAL PRODUCT RECOMMENDATION INPU' },
+            new String[]{ 'Customer_Activity__dlm', 'Customer Activity' }
+        }) {
+            DC_CustomerDataSource.AllowedTable t = new DC_CustomerDataSource.AllowedTable();
+            t.dmoName = def[0];
+            t.label = def[1];
+            t.category = 'Related';
+            t.connectors = 'SalesforceDotCom';
+            tables.add(t);
+        }
+        DC_CustomerDataSource.testAllowlist = tables;
+
+        Assert.areEqual('ssot__Case__dlm', firstTableName(describe('cases')));
+        Assert.areEqual('PERSONAL_PRODUCT_RECOMMENDATION_INPU__dlm', firstTableName(describe('recommendations')));
+        Assert.areEqual('Customer_Activity__dlm', firstTableName(describe('activities')));
+    }
+
+    private static String firstTableName(Map<String, Object> cat) {
+        List<Object> tables = (List<Object>) cat.get('tables');
+        Assert.areEqual(1, tables.size(), String.valueOf(cat));
+        return (String) ((Map<String, Object>) tables[0]).get('name');
+    }
+
+    @IsTest
     static void describeSaysWhenNothingMatches() {
         allowTable();
         Map<String, Object> cat = describe('trades');
