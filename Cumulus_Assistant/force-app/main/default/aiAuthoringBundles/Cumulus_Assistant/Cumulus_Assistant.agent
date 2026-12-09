@@ -75,7 +75,7 @@ start_agent agent_router:
         model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
     reasoning:
         instructions: ->
-            | Route a request to show or summarize one household, company, account, lead, or deal to GeneralCRM for its record snapshot. Treat a household or company as an Account and a deal as an Opportunity. Use SemanticDataAnalysis for analytical questions, trends, transactions, or comparisons.
+            | Route a request to show or summarize one household, company, account, lead, or deal to GeneralCRM for its record snapshot. Treat a household or company as an Account and a deal as an Opportunity. Use SemanticDataAnalysis for analytical questions, trends, transactions, or comparisons. Use CustomerData360 for a client's Data 360 data that is not a CRM record or a risk metric, such as web and digital engagement, marketing engagement, trades, propensity or attrition scores, or when the banker asks what Data 360 knows about a client.
               For "this household", "this deal", or "this record", use the current record ID and matching object type when available. An explicit record ID or named record in the request takes precedence, including a follow-up from an earlier card. Without an identifiable record, ask which record the banker means. Do not infer a record from the banker's book.
         actions:
             go_to_off_topic: @utils.transition to @subagent.off_topic
@@ -99,6 +99,7 @@ start_agent agent_router:
             go_to_Referrals: @utils.transition to @subagent.Referrals
             go_to_Product_Offers: @utils.transition to @subagent.Product_Offers
             go_to_SemanticDataAnalysis: @utils.transition to @subagent.SemanticDataAnalysis
+            go_to_CustomerData360: @utils.transition to @subagent.CustomerData360
 
 subagent off_topic:
     label: "Off Topic"
@@ -3667,3 +3668,66 @@ subagent SemanticDataAnalysis:
                     label: "Answer Artifacts"
                     is_displayable: True
                     filter_from_agent: True
+
+subagent CustomerData360:
+    label: "Customer Data 360"
+    description: "Answer questions about a client's customer-ready Data 360 data that is not a CRM record or a risk metric: web and digital engagement, marketing engagement, trades, propensity and attrition scores, and other unified-profile data. Use when the banker asks what Data 360 knows about a client or asks for data that lives only in Data 360."
+    reasoning:
+        instructions: ->
+            | Answer from customer-ready Data 360 data in two steps.
+              1. Call {!@actions.DescribeCustomerData} with one or two keywords for the data the banker wants, such as web, trades, marketing, propensity or profile. Read the returned tables and columns, and skip tables that report an error. If no table fits, try one broader keyword before saying the data is not available.
+              2. Call {!@actions.QueryCustomerData} with one read-only SELECT that uses only table and column names returned by DescribeCustomerData. Name each column you need instead of SELECT *. Aggregate in SQL when the question asks for totals, counts or trends, and use ORDER BY with LIMIT for the most recent records.
+              For "this client", "this account" or "this household", limit rows to the client with the $CLIENT_IDS token in an IN filter on the column that holds the client's individual, party, account or device ID, for example WHERE deviceId__c IN ($CLIENT_IDS). $CLIENT_IDS works only when the current record is an Account. Without an Account in context, ask which client the banker means.
+              If QueryCustomerData returns status ERROR, read the message, fix the SQL once and retry. If it fails again, tell the banker in plain words what could not be retrieved.
+              Answer only from returned rows and never invent values. Say when results are truncated. Summarize the rows in a short table or list with plain labels instead of raw column names, and do not show SQL unless the banker asks for it.
+        actions:
+            DescribeCustomerData: @actions.DescribeCustomerData
+                with keyword=...
+            QueryCustomerData: @actions.QueryCustomerData
+                with sql=...
+                with currentRecordId=@variables.currentRecordId
+                with currentObjectApiName=@variables.currentObjectApiName
+
+    actions:
+        DescribeCustomerData:
+            description: "Find customer-ready Data 360 tables that match a keyword and list their columns. Call before QueryCustomerData so the SQL uses real table and column names."
+            label: "Describe Customer Data"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Finding the right Data 360 data..."
+            target: "apex://DC_CustomerDataDescribe"
+            inputs:
+                keyword: string
+                    description: "One or two words describing the data, such as web, trades, marketing, propensity or profile"
+                    is_required: True
+                    is_user_input: False
+            outputs:
+                catalog: string
+                    description: "JSON with status, message and the matching tables, each with name, label, category and columns"
+                    is_displayable: False
+                    filter_from_agent: False
+        QueryCustomerData:
+            description: "Run one read-only SELECT over customer-ready Data 360 tables and return up to 200 rows. Put $CLIENT_IDS in an IN filter to limit rows to the client on the current Account."
+            label: "Query Customer Data"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Querying Data 360..."
+            target: "apex://DC_CustomerDataQuery"
+            inputs:
+                sql: string
+                    description: "One read-only SELECT using table and column names from DescribeCustomerData, with named columns and optional $CLIENT_IDS filter"
+                    is_required: True
+                    is_user_input: False
+                currentRecordId: string
+                    description: "Id of the record the user is viewing; used to resolve $CLIENT_IDS"
+                    is_required: False
+                    is_user_input: False
+                currentObjectApiName: string
+                    description: "Object API name of the current record, such as Account"
+                    is_required: False
+                    is_user_input: False
+            outputs:
+                result: string
+                    description: "JSON with status, message, columns, rows, rowCount and truncated"
+                    is_displayable: False
+                    filter_from_agent: False

@@ -16,17 +16,37 @@ The Cumulus Bank Agentforce agent definition + the GenAiFunctions that drive it.
 
 | Path | Purpose |
 |------|---------|
-| `aiAuthoringBundles/Cumulus_Assistant/Cumulus_Assistant.agent` | 3.3K-line Agent Script defining the Cumulus Bank assistant — agent_router subagent, 18+ topic subagents, action wirings, prompts, knowledge config. |
+| `aiAuthoringBundles/Cumulus_Assistant/Cumulus_Assistant.agent` | 3.7K-line Agent Script defining the Cumulus Bank assistant — agent_router subagent, 18+ topic subagents, action wirings, prompts, knowledge config. |
 | `aiAuthoringBundles/Cumulus_Assistant/Cumulus_Assistant.bundle-meta.xml` | Bundle metadata: `bundleType=AGENT`, `target=Cumulus_Assistant.v28`. |
 | `genAiFunctions/DC_Product_Offers/` | GenAiFunction wrapping the `Product_Offers` retriever. Output `promptResponse` is typed `c__markdownResponse` so Agentforce auto-routes it through the markdown renderer. |
+| `classes/DC_CustomerData*.cls` | Apex behind the `CustomerData360` subagent: `DC_CustomerDataDescribe` (find tables and columns), `DC_CustomerDataQuery` (run guarded SQL), `DC_CustomerDataSource` (allowlist and Data 360 SQL), `DC_CustomerDataTest`. |
+| `objects/DC_Agent_Data_Source__mdt/` + `customMetadata/` | Allowlist of the 140 customer-ready DMOs the subagent may query. Generated, do not hand-edit. |
+| `scripts/generate_dc_agent_data_source.py` | Regenerates the allowlist records from the DataCloud_Inventory workbook. |
 
 ## Agent surface
 
-The Cumulus Assistant is an **AgentforceEmployeeAgent** template targeted at Cumulus Bank employees: wealth advisors, retail bankers, commercial bankers, and treasury managers. It routes user input through 18+ topic subagents covering Case creation, communication, post-meeting follow-up, general CRM, proactive notifications, sales record creation, web search, client meetings, personalized recommendations, record management, product Q&A, FAQs, financial accounts, client insights, referrals, and product offers.
+The Cumulus Assistant is an **AgentforceEmployeeAgent** template targeted at Cumulus Bank employees: wealth advisors, retail bankers, commercial bankers, and treasury managers. It routes user input through 18+ topic subagents covering Case creation, communication, post-meeting follow-up, general CRM, proactive notifications, sales record creation, web search, client meetings, personalized recommendations, record management, product Q&A, FAQs, financial accounts, client insights, referrals, product offers, semantic data analysis, and customer data from Data 360.
 
 Agent Script details live in `Cumulus_Assistant.agent` — too large to summarize here. Open the file and search for `start_agent agent_router:` for the routing logic.
 
 The bundle matches the live `Cumulus_Assistant.v28` in the storm org (`jdo-gj9q5q`). The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and leaves `reset_to_initial_node` and `user_skills` off.
+
+## Customer Data 360 subagent
+
+`CustomerData360` answers questions about a client's customer-ready Data 360 data that is not a CRM record or a risk metric, such as web engagement, marketing engagement, trades and propensity scores. It works in two steps:
+
+1. **`DescribeCustomerData`** (`apex://DC_CustomerDataDescribe`) takes a keyword, matches it against the allowlist, and returns up to 8 tables with their columns. It reads the columns by running `SELECT * ... LIMIT 1` on each table.
+2. **`QueryCustomerData`** (`apex://DC_CustomerDataQuery`) runs one read-only SELECT and returns up to 200 rows as JSON. It rejects any statement that is not a SELECT/WITH, contains a write keyword, a second statement, quoted identifiers or comments, uses `SELECT *`, names a table outside the allowlist, or asks for `LIMIT` above 200. It adds `LIMIT 200` when there is no trailing limit.
+
+To scope a query to the client on the open Account, the agent writes `IN ($CLIENT_IDS)`. The query class looks up the account's unified profile in `UnifiedLinkssotAccountAcc__dlm` and replaces the token with every linked source record ID, quoted.
+
+The allowlist (`DC_Agent_Data_Source__mdt`) holds the DMOs marked **Ready** on the `Customer-Facing DMOs` sheet of the DataCloud_Inventory workbook, minus the `Content` and `Vector_Embedding` categories. It keeps the agent on customer-ready data; it is not a security boundary. Data 360 SQL runs with the user's Data Cloud permissions, so any user who can reach the agent can query any allowlisted table for any client.
+
+Regenerate the allowlist after the inventory changes. The script reads `../DataCloud_Inventory/output/jdo-gj9q5q/data_stream_inventory.xlsx` unless you pass another workbook path, and replaces every record in `customMetadata/`:
+
+```bash
+python3 -I scripts/generate_dc_agent_data_source.py
+```
 
 ## Cross-project dependency
 
@@ -52,12 +72,13 @@ The V2 client supplies the four external conversation variables `currentAppName`
 cd ../DC_AgentForce_Markdown_Renderer
 sf project deploy start --source-dir force-app --target-org my-org --wait 10
 
-# Step 2: deploy this project (agent + GenAiFunction)
+# Step 2: deploy this project (agent, GenAiFunction, Apex, allowlist) and run its Apex tests
 cd ../Cumulus_Assistant
-sf project deploy start --source-dir force-app --target-org my-org --wait 10
+sf project deploy start --source-dir force-app --target-org my-org --wait 30 \
+  --test-level RunSpecifiedTests --tests DC_CustomerDataTest
 ```
 
-The agent bundle is large (~3.3K lines) — deploys take longer than typical metadata. Allow a 10+ minute wait window.
+The agent bundle is large (~3.7K lines) — deploys take longer than typical metadata. Allow a 10+ minute wait window. The agent's running user needs Apex class access to `DC_CustomerDataDescribe` and `DC_CustomerDataQuery` and Data Cloud query access, or the subagent's actions fail at runtime.
 
 ## Related
 
