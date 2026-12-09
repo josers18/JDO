@@ -98,7 +98,22 @@ Q10 routing is fixed, but the answer is still not the product list. The v33 hint
 
 The IDs resolve to names. The five IDs sampled map to "5/1 ARM Mortgage", "30-Year Fixed Mortgage", "Travel Points Card Acquisition", "Roth IRA Acquisition" and "Auto Loan Pre-Approval". The allowlisted `ssot__Offer__dlm` holds the same IDs in `ssot__Id__c` and the names in `ssot__Name__c`.
 
-The hint now has a second step (`eb87cc8e0` on `fix/describe-plural-keywords`): select `ResponsePayloadTxt__c` with the first query, then run `SELECT ssot__Id__c, ssot__Name__c FROM ssot__Offer__dlm WHERE ssot__Id__c IN (...)` with the IDs from the payloads. That change is validated but not published or tested in the panel, so Q10 still needs a retest on the next published version to confirm the answer shows product names.
+The hint now has a second step (`eb87cc8e0` on `fix/describe-plural-keywords`): select `ResponsePayloadTxt__c` with the first query, then run `SELECT ssot__Id__c, ssot__Name__c FROM ssot__Offer__dlm WHERE ssot__Id__c IN (...)` with the IDs from the payloads. That step was published in v34. The v35 retest below also covers the truncation and exact-name wording added in `6ef55342b`.
+
+#### v35 panel retest of Q10 (2026-12-09)
+
+Asked "What product recommendations has she been given?" in the Agentforce panel on Julie's Account (`001am00000qvjsAAAQ`) against the published and activated v35 bundle, in a new Cumulus Assistant session. The hint in v35 reads the latest 200 `PersnlRcmdLog_std__dlm` rows, says when that history is truncated at 200 rows, and shows each `ssot__Name__c` exactly as returned. Read from `ssot__AiAgentInteractionStep__dlm`, interaction `01a25c67-2292-7023-b606-afb5a11d564d`. Result: pass.
+
+| Check | Result |
+|---|---|
+| Routed to | `CustomerData360` |
+| First query | `PersnlRcmdLog_std__dlm` on `IndividualId__c IN ($CLIENT_IDS)`, selecting `RequestDateTime__c`, `RecommenderType__c` and `ResponsePayloadTxt__c`, `LIMIT 200`. It returned `truncated: true`. |
+| Second query | `SELECT ssot__Id__c, ssot__Name__c FROM ssot__Offer__dlm WHERE ssot__Id__c IN (...)` with 14 Offer IDs from the payloads. It returned 14 rows, `truncated: false`. |
+| Truncation sentence | Shown: "The history is truncated at 200 records, so older recommendations may not be included." |
+| Product names | 14 listed. A `GROUP BY` on `ssot__Offer__dlm.ssot__Name__c` matched all 14 exactly, including the "Acquisition" and "Offer" suffixes: 30-Year Fixed Mortgage, 5/1 ARM Mortgage, First-Time Homebuyer Program, Travel Points Card Acquisition, Auto Loan Pre-Approval, Roth IRA Acquisition, High-Yield Savings Acquisition, Secured Card Acquisition, Certificate of Deposit Offer, Business Loan Offer, Managed Advisory Services, Cash Rewards Card Pre-Qualification, Everyday Checking Acquisition, Business Fundamentals Checking. |
+| Grounding | The trace's groundedness check rated the answer GROUNDED, and instruction adherence was HIGH. |
+
+Notes: the agent called `DescribeCustomerData` three times (`recommendations`, `recommendation log`, `offers`) before the second query, which is extra work but did not change the answer. The answer ended with an offer to narrow to recent recommendations, which the hint does not ask for. Q12 and Q13 were not retested on v35.
 
 ## Omega, Inc.
 
