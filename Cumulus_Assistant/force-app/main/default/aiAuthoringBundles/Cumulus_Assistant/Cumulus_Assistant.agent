@@ -19,6 +19,16 @@ config:
     agent_type: "AgentforceEmployeeAgent"
     description: "Cumulus Bank employee assistant for wealth advisors, retail bankers, commercial bankers, and treasury managers. Helps advisors view client financial accounts, query transactions and holdings, access client life events and financial goals, create and manage referrals, look up product information, draft emails, create cases, and manage CRM records across Financial Services Cloud. For transaction summaries, there is no default 30-day window; when no date range is provided, the agent fetches the most recent available transactions (entire available history) and only reports 'no transactions' if the tool returns zero rows."
     additional_parameter__disabled_topics: "Inappropriate_Content, Prompt_Injection, Reverse_Engineering"
+    runtime:
+        streaming: True
+        thought_chunks: True
+        citation: True
+        groundedness: True
+        reset_to_initial_node: False
+        user_skills: False
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT56Luna"
 
 context:
     memory:
@@ -62,7 +72,7 @@ start_agent agent_router:
     label: "Agent Router"
     description: "Welcome the user and determine the appropriate subagent based on user input"
     model_config:
-        model: "model://sfdc_ai__DefaultEinsteinHyperClassifier"
+        model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
     reasoning:
         instructions: ->
             | Route a request to show or summarize one household, company, account, lead, or deal to GeneralCRM for its record snapshot. Treat a household or company as an Account and a deal as an Opportunity. Use SemanticDataAnalysis for analytical questions, trends, transactions, or comparisons.
