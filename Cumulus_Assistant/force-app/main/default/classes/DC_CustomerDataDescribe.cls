@@ -90,7 +90,7 @@ public with sharing class DC_CustomerDataDescribe {
             String haystack = (t.dmoName + ' ' + t.label + ' ' + t.category + ' ' + t.connectors).toLowerCase();
             Integer hits = 0;
             for (String term : terms) {
-                if (haystack.contains(term)) {
+                if (haystack.contains(term) || haystack.contains(singular(term))) {
                     hits++;
                 }
             }
@@ -99,6 +99,17 @@ public with sharing class DC_CustomerDataDescribe {
             }
         }
         return found;
+    }
+
+    // Table names are mostly singular ("ssot__Case__dlm"), but users ask in plurals ("cases").
+    private static String singular(String term) {
+        if (term.length() > 4 && term.endsWith('ies')) {
+            return term.left(term.length() - 3) + 'y';
+        }
+        if (term.length() > 3 && term.endsWith('s') && !term.endsWith('ss')) {
+            return term.left(term.length() - 1);
+        }
+        return term;
     }
 
     private static TableInfo describeTable(DC_CustomerDataSource.AllowedTable t) {

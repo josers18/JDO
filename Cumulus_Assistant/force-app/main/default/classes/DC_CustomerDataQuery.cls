@@ -8,6 +8,9 @@
  * own Salesforce connector. Refuses when the profile links another account from the same
  * connector. Queries without the token are not limited to one client.
  *
+ * When customerName is set, the Account is found by that name (among Accounts the running
+ * user can see) instead of using the current record, so questions work from any page.
+ *
  * The allowlist keeps the agent on customer-ready data. It is a scope control, not a
  * security boundary: Data 360 SQL runs with the running user's Data Cloud permissions.
  */
@@ -34,6 +37,9 @@ public with sharing class DC_CustomerDataQuery {
 
         @InvocableVariable(label='Current Object API Name' description='Object API name of the current record, such as Account.')
         public String currentObjectApiName;
+
+        @InvocableVariable(label='Customer Name' description='Name of the client the user asked about. When set, $CLIENT_IDS is resolved from the Account with this name instead of the current record.')
+        public String customerName;
     }
 
     public class Response {
@@ -59,17 +65,20 @@ public with sharing class DC_CustomerDataQuery {
             Response res = new Response();
             res.result = JSON.serialize(req == null
                 ? failure('Missing request.')
-                : run(req.sql, req.currentRecordId, req.currentObjectApiName));
+                : run(req.sql, req.currentRecordId, req.currentObjectApiName, req.customerName));
             responses.add(res);
         }
         return responses;
     }
 
-    private static Result run(String sql, String currentRecordId, String currentObjectApiName) {
+    private static Result run(String sql, String currentRecordId, String currentObjectApiName, String customerName) {
         try {
             String statement = checkedStatement(sql);
             if (statement.contains(CLIENT_TOKEN)) {
-                statement = statement.replace(CLIENT_TOKEN, clientIdList(currentRecordId, currentObjectApiName));
+                String clientIds = String.isBlank(customerName)
+                    ? clientIdList(currentRecordId, currentObjectApiName)
+                    : clientIdList(namedAccountId(customerName), 'Account');
+                statement = statement.replace(CLIENT_TOKEN, clientIds);
             }
             return toResult(DC_CustomerDataSource.execute(statement));
         } catch (QueryRejectedException e) {
@@ -176,6 +185,52 @@ public with sharing class DC_CustomerDataQuery {
             throw new QueryRejectedException('No Data 360 profile is linked to this account.');
         }
         return String.join(quoted, ', ');
+    }
+
+    /** Finds the one Account the running user can see with this name, or asks which one is meant. */
+    private static String namedAccountId(String customerName) {
+        String name = customerName.trim();
+        List<Account> found = [SELECT Id, Name FROM Account WHERE Name = :name ORDER BY Name LIMIT 6];
+        if (found.isEmpty()) {
+            found = personAccountsNamed(name);
+        }
+        if (found.isEmpty()) {
+            String pattern = '%' + name + '%';
+            found = [SELECT Id, Name FROM Account WHERE Name LIKE :pattern ORDER BY Name LIMIT 6];
+        }
+        if (found.isEmpty()) {
+            throw new QueryRejectedException('No account named "' + name + '" was found. Ask the banker for the full client name.');
+        }
+        if (found.size() > 1) {
+            List<String> names = new List<String>();
+            for (Account a : found) {
+                names.add(a.Name + ' (' + a.Id + ')');
+            }
+            throw new QueryRejectedException('More than one account matches "' + name + '": ' + String.join(names, '; ') + '. Ask the banker which one they mean.');
+        }
+        return found[0].Id;
+    }
+
+    /**
+     * Person accounts with a middle name do not match their full name on Account.Name, so match
+     * "First [Middle...] Last" on the name fields. Needs person accounts and middle names enabled.
+     */
+    private static List<Account> personAccountsNamed(String name) {
+        List<String> parts = name.split('\\s+');
+        if (parts.size() < 2) {
+            return new List<Account>();
+        }
+        String first = parts[0];
+        String last = parts[parts.size() - 1];
+        if (parts.size() == 2) {
+            return [SELECT Id, Name FROM Account WHERE FirstName = :first AND LastName = :last ORDER BY Name LIMIT 6];
+        }
+        List<String> middleParts = new List<String>();
+        for (Integer i = 1; i < parts.size() - 1; i++) {
+            middleParts.add(parts[i]);
+        }
+        String middle = String.join(middleParts, ' ');
+        return [SELECT Id, Name FROM Account WHERE FirstName = :first AND MiddleName = :middle AND LastName = :last ORDER BY Name LIMIT 6];
     }
 
     private static Boolean isAccountId(String value) {

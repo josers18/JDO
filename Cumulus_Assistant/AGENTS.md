@@ -100,6 +100,9 @@ Routing hints in the `CustomerData360` instructions: the agent otherwise picks t
 | Trades | `BT_Financial_Trades__dlm` | `account_id__c IN ($CLIENT_IDS)` | `Financial_Trades__dlm` is a small older subset. |
 | Marketing and email engagement | `Marketing_Engagements__dlm` | `account_id__c IN ($CLIENT_IDS)` | `engagement_type__c` is Sent, Delivered, Opened or Clicked. |
 | Older campaign sends | `Marketing_Campaigns__dlm` | `AccountID__c IN ($CLIENT_IDS)` | `Send_Date__c`, `Campaign_Name__c`, `Product_Name__c`, `Email_Action__c`. |
+| Product recommendations given to the client | `PersnlRcmdLog_std__dlm` | `IndividualId__c IN ($CLIENT_IDS)` | Abbreviated name, so keyword search does not find it. Other recommendation tables do not hold this data for a client. `ResponsePayloadTxt__c` holds JSON Offer IDs (`CandidateList__c` is null), so a second query reads `ssot__Name__c` from `ssot__Offer__dlm` with `ssot__Id__c IN (...)`. |
+| CSAT scores | `CSAT__dlm` | `AccountId__c IN ($CLIENT_IDS)` | `csat_date__c`, `csat_score__c`, `csat_description__c`. Julie E Morris has 11 rows. |
+| Service cases | `ssot__Case__dlm` | `ssot__AccountId__c IN ($CLIENT_IDS)` | `ssot__IsClosed__c` is the string `'false'` for open cases. Julie E Morris has 58 rows. |
 
 When a data family is routed wrong, read the SQL the agent ran from `ssot__AiAgentInteractionStep__dlm` (step name `QueryCustomerData`, `ssot__InputValueText__c`), check the real keys and values with `DescribeCustomerData` and a `GROUP BY`, then add a row here and a sentence to the instructions. Keys, columns and values above were checked against live data for one client.
 

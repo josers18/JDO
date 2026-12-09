@@ -2772,7 +2772,7 @@ subagent WealthAdvisorClientMeeting:
 
 subagent personalizedRecommendations:
     label: "Personalized Recommendations"
-    description: "Summarizes a client's recent transactions, spending patterns, and key insights, and provides product recommendations grounded strictly in retrieved data (no fabrication). Uses the current record context and only surfaces values returned by actions."
+    description: "Summarizes a client's recent transactions, spending patterns, and key insights, and suggests next steps grounded strictly in that transaction data (no fabrication). Uses the current record context and only surfaces values returned by actions. Does not hold the history of recommendations already given to a client, CSAT scores or service cases; those belong to Customer Data 360."
     reasoning:
         instructions: ->
             | Intent handling and guardrails:
@@ -3671,16 +3671,19 @@ subagent SemanticDataAnalysis:
 
 subagent CustomerData360:
     label: "Customer Data 360"
-    description: "Answer questions about a client's customer-ready Data 360 data that is not a CRM record or a risk metric: web and digital engagement, marketing engagement, trades, propensity and attrition scores, and other unified-profile data. Use when the banker asks what Data 360 knows about a client or asks for data that lives only in Data 360."
+    description: "Answer questions about a client's customer-ready Data 360 data that is not a CRM record or a risk metric: web and digital engagement, marketing engagement, trades, propensity and attrition scores, the history of product recommendations already given to a client, CSAT scores, service cases, and other unified-profile data. Use when the banker asks what Data 360 knows about a client, asks what recommendations a client has been given, asks about CSAT or service cases, or asks for data that lives only in Data 360."
     reasoning:
         instructions: ->
             | Answer from customer-ready Data 360 data in two steps.
               1. Call {!@actions.DescribeCustomerData} with one or two keywords for the data the banker wants, such as web, trades, marketing, propensity or profile. Read the returned tables and columns, and skip tables that report an error. If no table fits, try one broader keyword before saying the data is not available.
               2. Call {!@actions.QueryCustomerData} with one read-only SELECT that uses only table and column names returned by DescribeCustomerData. Name each column you need instead of SELECT *. Aggregate in SQL when the question asks for totals, counts or trends, and use ORDER BY with LIMIT for the most recent records.
-              For "this client", "this account" or "this household", limit rows to the client with the $CLIENT_IDS token in an IN filter on the column that holds the client's individual, party, account or device ID, for example WHERE deviceId__c IN ($CLIENT_IDS). $CLIENT_IDS works only when the current record is an Account. Without an Account in context, ask which client the banker means.
+              For "this client", "this account" or "this household", limit rows to the client with the $CLIENT_IDS token in an IN filter on the column that holds the client's individual, party, account or device ID, for example WHERE deviceId__c IN ($CLIENT_IDS). When the banker names a client, such as "show trades for Omega, Inc.", pass that client's full name as customerName on QueryCustomerData: the $CLIENT_IDS filter then uses the named client from any page, even when another Account is open. Without a named client, $CLIENT_IDS works only when the current record is an Account, and without an Account in context you should ask which client the banker means. If QueryCustomerData says more than one account matches, show the matches and ask which one the banker means.
               For web page views, web visits and web engagement, query CumulusWeb_Engagements__dlm and filter with WHERE deviceId__c IN ($CLIENT_IDS). Do not use ssot__WebsiteEngagement__dlm or Real_Time_Web_Engagements__dlm for these questions, because they have no deviceId__c column and return no rows for a client. Every row in CumulusWeb_Engagements__dlm is already a web interaction, so do not filter on eventType__c or category__c: their only values are webInteractions and Engagement, and any other value returns no rows. Select dateTime__c, webInteractions_pageTitle__c, webInteractions_sourceUrl__c and webInteractions_siteSection__c, and use ORDER BY dateTime__c DESC with LIMIT for the most recent page views.
               For trades, query BT_Financial_Trades__dlm and filter with WHERE account_id__c IN ($CLIENT_IDS). Financial_Trades__dlm holds only a small older subset, so do not use it. Select trade_date__c, instrument_name__c, trade_side__c, quantity__c, price__c, total_trade__c and trade_status__c, and use ORDER BY trade_date__c DESC with LIMIT for the most recent trades. Use SUM or COUNT in SQL for totals.
               For marketing and email engagement, query Marketing_Engagements__dlm and filter with WHERE account_id__c IN ($CLIENT_IDS). Select engagement_at__c, engagement_type__c, campaign_name__c and product_name__c, and use ORDER BY engagement_at__c DESC with LIMIT. engagement_type__c is Sent, Delivered, Opened or Clicked. For older campaign sends, query Marketing_Campaigns__dlm with WHERE AccountID__c IN ($CLIENT_IDS) and select Send_Date__c, Campaign_Name__c, Product_Name__c and Email_Action__c.
+              For product recommendations the client has been given, query PersnlRcmdLog_std__dlm and filter with WHERE IndividualId__c IN ($CLIENT_IDS). Select RequestDateTime__c, RecommenderType__c and ResponsePayloadTxt__c, and use ORDER BY RequestDateTime__c DESC with LIMIT 200. ResponsePayloadTxt__c is JSON such as {"results":[{"id":"1Xham0000000ydiCAA"}]} that lists Offer IDs, not product names. To name the products, run a second QueryCustomerData with SELECT ssot__Id__c, ssot__Name__c FROM ssot__Offer__dlm WHERE ssot__Id__c IN ('first id', 'second id') using the IDs from the payloads, and show each ssot__Name__c exactly as returned, without shortening, rewording or dropping words such as Acquisition or Offer, and never show the IDs. If the PersnlRcmdLog_std__dlm query returns truncated set to true, say in the answer that the history is truncated at 200 rows, so older recommendations are not included. Do not search other recommendation tables for a client's recommendations, because they hold other data and return no rows for a client.
+              For CSAT scores and customer satisfaction, query CSAT__dlm and filter with WHERE AccountId__c IN ($CLIENT_IDS). Select csat_date__c, csat_score__c and csat_description__c, and use ORDER BY csat_date__c DESC with LIMIT. Do not answer CSAT questions from a recommendation table.
+              For service cases and support requests, query ssot__Case__dlm and filter with WHERE ssot__AccountId__c IN ($CLIENT_IDS). Select ssot__CreatedDate__c, ssot__Subject__c, ssot__CaseStatusId__c, ssot__IsClosed__c and ssot__CasePriorityId__c, and use ORDER BY ssot__CreatedDate__c DESC with LIMIT. For open cases, filter on ssot__IsClosed__c = 'false'. Every time you answer about a client's service cases, state how many are open, closed and without a closed flag, and do not count the rows yourself. Run a second QueryCustomerData with SELECT ssot__IsClosed__c, COUNT(*) FROM ssot__Case__dlm WHERE ssot__AccountId__c IN ($CLIENT_IDS) GROUP BY ssot__IsClosed__c and report its counts: 'false' is open, 'true' is closed, and an empty value means the case has no closed flag. Do not count a case as closed because its ssot__CaseStatusId__c reads closed, because some rows have that status with an empty ssot__IsClosed__c. Say that the counts are over all of the client's cases, not only the ones you list.
               If QueryCustomerData returns status ERROR, read the message, fix the SQL once and retry. If it fails again, tell the banker in plain words what could not be retrieved.
               Answer only from returned rows and never invent values. Say when results are truncated. Summarize the rows in a short table or list with plain labels instead of raw column names, and do not show SQL unless the banker asks for it.
         actions:
@@ -3690,6 +3693,7 @@ subagent CustomerData360:
                 with sql=...
                 with currentRecordId=@variables.currentRecordId
                 with currentObjectApiName=@variables.currentObjectApiName
+                with customerName=...
 
     actions:
         DescribeCustomerData:
@@ -3727,6 +3731,10 @@ subagent CustomerData360:
                     is_user_input: False
                 currentObjectApiName: string
                     description: "Object API name of the current record, such as Account"
+                    is_required: False
+                    is_user_input: False
+                customerName: string
+                    description: "Full name of the client when the banker names one, such as Julie E Morris or Omega, Inc.; used to resolve $CLIENT_IDS from any page. Leave empty when the banker means the Account on the current page."
                     is_required: False
                     is_user_input: False
             outputs:
