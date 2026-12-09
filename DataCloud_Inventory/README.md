@@ -9,7 +9,7 @@ it writes two artifacts you can slice on the fly.
 ```bash
 cd DataCloud_Inventory
 pip install -r requirements.txt          # one-time (needs openpyxl)
-python generate_inventory.py             # defaults to org alias jdo-oe0sdd
+python generate_inventory.py             # defaults to org alias jdo-gj9q5q
 open output/data_stream_inventory.html   # or the .xlsx
 ```
 
@@ -20,7 +20,7 @@ the target org (`sf org login web -o <alias>`). No tokens live in the script.
 
 | Flag | Default | Purpose |
 |------|---------|---------|
-| `--org` | `jdo-oe0sdd` | sf org alias to inventory |
+| `--org` | `jdo-gj9q5q` | sf org alias to inventory |
 | `--out` | `output` | output directory |
 | `--api-version` | `67.0` | Salesforce API version (org is v67) |
 | `--workers` | `16` | parallel mapping queries |

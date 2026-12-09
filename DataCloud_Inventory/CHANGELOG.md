@@ -8,6 +8,14 @@ editing prior ones.
 
 ## [December 2026] — 2026-12-08
 
+### 2026-12-08 — Default org is now `jdo-gj9q5q`
+
+- `chore(datacloud-inventory)` — `--org` now defaults to `jdo-gj9q5q` (was
+  `jdo-oe0sdd`, which no longer resolves to a registered `sf` alias); the module
+  docstring example, `--org` help text, README and AGENTS.md quick-start text
+  follow. `corrections/jdo-oe0sdd.json` stays as the older org's history, and
+  `corrections/<org>.json` is still resolved from `--org`.
+
 ### 2026-12-08 — Customer Facing + Ready columns, Customer-Facing DMOs sheet
 
 - `feat(datacloud-inventory)` — New `Customer Facing` column (curated: OK to

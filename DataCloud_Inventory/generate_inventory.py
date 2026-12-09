@@ -12,7 +12,7 @@ Pulls every Data Cloud data stream in an org and enriches it with its DLO
 Auth is borrowed from the Salesforce CLI (`sf`); no secrets live in this file.
 Run it yourself anytime:
 
-    python generate_inventory.py --org jdo-oe0sdd
+    python generate_inventory.py --org jdo-gj9q5q
 
 See README.md for the column guide and method caveats.
 """
@@ -1025,7 +1025,7 @@ buildHead();render();
 
 def main():
     ap = argparse.ArgumentParser(description="Generate a Data Cloud stream/DLO/DMO inventory.")
-    ap.add_argument("--org", default="jdo-oe0sdd", help="sf org alias (default: jdo-oe0sdd)")
+    ap.add_argument("--org", default="jdo-gj9q5q", help="sf org alias (default: jdo-gj9q5q)")
     ap.add_argument("--out", default="output", help="output directory (default: ./output)")
     ap.add_argument("--api-version", default="67.0", help="Salesforce API version (default: 67.0)")
     ap.add_argument("--workers", type=int, default=16, help="parallel mapping queries (default: 16)")
