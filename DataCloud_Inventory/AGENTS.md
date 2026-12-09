@@ -46,7 +46,7 @@ DataCloud_Inventory/
 ```bash
 cd DataCloud_Inventory
 pip install -r requirements.txt          # one-time (needs openpyxl)
-python generate_inventory.py             # defaults to org alias jdo-oe0sdd
+python generate_inventory.py             # defaults to org alias jdo-gj9q5q
 open output/data_stream_inventory.html   # or the .xlsx
 
 # flags
