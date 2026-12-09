@@ -3677,7 +3677,7 @@ subagent CustomerData360:
             | Answer from customer-ready Data 360 data in two steps.
               1. Call {!@actions.DescribeCustomerData} with one or two keywords for the data the banker wants, such as web, trades, marketing, propensity or profile. Read the returned tables and columns, and skip tables that report an error. If no table fits, try one broader keyword before saying the data is not available.
               2. Call {!@actions.QueryCustomerData} with one read-only SELECT that uses only table and column names returned by DescribeCustomerData. Name each column you need instead of SELECT *. Aggregate in SQL when the question asks for totals, counts or trends, and use ORDER BY with LIMIT for the most recent records.
-              For "this client", "this account" or "this household", limit rows to the client with the $CLIENT_IDS token in an IN filter on the column that holds the client's individual, party, account or device ID, for example WHERE deviceId__c IN ($CLIENT_IDS). $CLIENT_IDS works only when the current record is an Account. Without an Account in context, ask which client the banker means.
+              For "this client", "this account" or "this household", limit rows to the client with the $CLIENT_IDS token in an IN filter on the column that holds the client's individual, party, account or device ID, for example WHERE deviceId__c IN ($CLIENT_IDS). When the banker names a client, such as "show trades for Omega, Inc.", pass that client's full name as customerName on QueryCustomerData: the $CLIENT_IDS filter then uses the named client from any page, even when another Account is open. Without a named client, $CLIENT_IDS works only when the current record is an Account, and without an Account in context you should ask which client the banker means. If QueryCustomerData says more than one account matches, show the matches and ask which one the banker means.
               For web page views, web visits and web engagement, query CumulusWeb_Engagements__dlm and filter with WHERE deviceId__c IN ($CLIENT_IDS). Do not use ssot__WebsiteEngagement__dlm or Real_Time_Web_Engagements__dlm for these questions, because they have no deviceId__c column and return no rows for a client. Every row in CumulusWeb_Engagements__dlm is already a web interaction, so do not filter on eventType__c or category__c: their only values are webInteractions and Engagement, and any other value returns no rows. Select dateTime__c, webInteractions_pageTitle__c, webInteractions_sourceUrl__c and webInteractions_siteSection__c, and use ORDER BY dateTime__c DESC with LIMIT for the most recent page views.
               For trades, query BT_Financial_Trades__dlm and filter with WHERE account_id__c IN ($CLIENT_IDS). Financial_Trades__dlm holds only a small older subset, so do not use it. Select trade_date__c, instrument_name__c, trade_side__c, quantity__c, price__c, total_trade__c and trade_status__c, and use ORDER BY trade_date__c DESC with LIMIT for the most recent trades. Use SUM or COUNT in SQL for totals.
               For marketing and email engagement, query Marketing_Engagements__dlm and filter with WHERE account_id__c IN ($CLIENT_IDS). Select engagement_at__c, engagement_type__c, campaign_name__c and product_name__c, and use ORDER BY engagement_at__c DESC with LIMIT. engagement_type__c is Sent, Delivered, Opened or Clicked. For older campaign sends, query Marketing_Campaigns__dlm with WHERE AccountID__c IN ($CLIENT_IDS) and select Send_Date__c, Campaign_Name__c, Product_Name__c and Email_Action__c.
@@ -3693,6 +3693,7 @@ subagent CustomerData360:
                 with sql=...
                 with currentRecordId=@variables.currentRecordId
                 with currentObjectApiName=@variables.currentObjectApiName
+                with customerName=...
 
     actions:
         DescribeCustomerData:
@@ -3730,6 +3731,10 @@ subagent CustomerData360:
                     is_user_input: False
                 currentObjectApiName: string
                     description: "Object API name of the current record, such as Account"
+                    is_required: False
+                    is_user_input: False
+                customerName: string
+                    description: "Full name of the client when the banker names one, such as Julie E Morris or Omega, Inc.; used to resolve $CLIENT_IDS from any page. Leave empty when the banker means the Account on the current page."
                     is_required: False
                     is_user_input: False
             outputs:
