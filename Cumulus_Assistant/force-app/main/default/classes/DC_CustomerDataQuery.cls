@@ -4,8 +4,9 @@
  * Rejected SQL comes back as status ERROR with a message the agent can act on.
  *
  * Client scope: the token $CLIENT_IDS is replaced with the quoted source record IDs that
- * Data 360 identity resolution links to the account in context. Queries without the token
- * are not limited to one client.
+ * Data 360 identity resolution links to the account in context, limited to that account's
+ * own Salesforce connector. Refuses when the profile links another account from the same
+ * connector. Queries without the token are not limited to one client.
  *
  * The allowlist keeps the agent on customer-ready data. It is a scope control, not a
  * security boundary: Data 360 SQL runs with the running user's Data Cloud permissions.
@@ -133,20 +134,52 @@ public with sharing class DC_CustomerDataQuery {
             throw new QueryRejectedException('No Data 360 profile is linked to this account.');
         }
         DC_CustomerDataSource.Output sources = DC_CustomerDataSource.execute(
-            'SELECT SourceRecordId__c FROM ' + LINK_TABLE
+            'SELECT SourceRecordId__c, ssot__DataSourceId__c FROM ' + LINK_TABLE
             + ' WHERE UnifiedRecordId__c = ' + quote(String.valueOf(linked.rows[0][0]))
             + ' LIMIT ' + MAX_CLIENT_SOURCE_IDS
         );
+        // A full page may hide another account's link, so refuse rather than guess.
+        if (sources.rows.size() >= MAX_CLIENT_SOURCE_IDS) {
+            throw new QueryRejectedException('This client has too many linked records to scope to one account.');
+        }
+        // Identity resolution can merge accounts from other Salesforce connectors into this profile.
+        // Only accounts from the open account's own connector belong to this client.
+        String openAccountKey = accountId.left(15);
+        String ownSource = null;
+        for (List<Object> row : sources.rows) {
+            if (!row.isEmpty() && row[0] != null && isAccountId(String.valueOf(row[0]))
+                && String.valueOf(row[0]).left(15) == openAccountKey && row.size() > 1 && row[1] != null) {
+                ownSource = String.valueOf(row[1]);
+            }
+        }
+        if (ownSource == null) {
+            throw new QueryRejectedException('No Data 360 profile is linked to this account.');
+        }
         List<String> quoted = new List<String>();
         for (List<Object> row : sources.rows) {
-            if (!row.isEmpty() && row[0] != null) {
-                quoted.add(quote(String.valueOf(row[0])));
+            if (row.isEmpty() || row[0] == null) {
+                continue;
             }
+            String sourceId = String.valueOf(row[0]);
+            String source = row.size() > 1 && row[1] != null ? String.valueOf(row[1]) : null;
+            if (isAccountId(sourceId)) {
+                if (sourceId.left(15) == openAccountKey) {
+                    quoted.add(quote(sourceId));
+                } else if (source == ownSource) {
+                    throw new QueryRejectedException('This client\'s Data 360 profile links more than one account, so its data cannot be limited to this account.');
+                }
+                continue;
+            }
+            quoted.add(quote(sourceId));
         }
         if (quoted.isEmpty()) {
             throw new QueryRejectedException('No Data 360 profile is linked to this account.');
         }
         return String.join(quoted, ', ');
+    }
+
+    private static Boolean isAccountId(String value) {
+        return value.startsWith('001') && RECORD_ID.matcher(value).matches();
     }
 
     private static String quote(String value) {

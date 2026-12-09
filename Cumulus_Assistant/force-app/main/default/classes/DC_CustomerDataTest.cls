@@ -2,6 +2,9 @@
 private class DC_CustomerDataTest {
     private static final String TABLE = 'Test_Web_Engagement__dlm';
     private static final String ACCOUNT_ID = '001000000000001AAA';
+    private static final String OTHER_ACCOUNT_ID = '001000000000002AAA';
+    private static final String LOCAL_SOURCE = 'Salesforce_Home';
+    private static final String OTHER_SOURCE = 'Salesforce_FinsDC1';
 
     private static void allowTable() {
         DC_CustomerDataSource.AllowedTable t = new DC_CustomerDataSource.AllowedTable();
@@ -190,7 +193,9 @@ private class DC_CustomerDataTest {
     @IsTest
     static void queryReplacesClientTokenWithLinkedSourceIds() {
         allowTable();
-        stubClientLinks(new List<List<Object>>{ new List<Object>{ ACCOUNT_ID }, new List<Object>{ 'device-9' } });
+        stubClientLinks(new List<List<Object>>{
+            new List<Object>{ ACCOUNT_ID, LOCAL_SOURCE }, new List<Object>{ 'device-9', 'CumulusWeb' }
+        });
 
         Map<String, Object> result = query(
             'SELECT pageUrl__c FROM ' + TABLE + ' WHERE deviceId__c IN ($CLIENT_IDS)', ACCOUNT_ID, 'Account');
@@ -204,9 +209,11 @@ private class DC_CustomerDataTest {
     @IsTest
     static void queryEscapesQuotesInLinkedIds() {
         allowTable();
-        stubClientLinks(new List<List<Object>>{ new List<Object>{ 'o\'brien' } });
+        stubClientLinks(new List<List<Object>>{
+            new List<Object>{ ACCOUNT_ID, LOCAL_SOURCE }, new List<Object>{ 'o\'brien', 'CumulusWeb' }
+        });
         query('SELECT pageUrl__c FROM ' + TABLE + ' WHERE deviceId__c IN ($CLIENT_IDS)', ACCOUNT_ID, 'Account');
-        Assert.isTrue(DC_CustomerDataSource.testLastSql.contains('IN (\'o\'\'brien\')'), DC_CustomerDataSource.testLastSql);
+        Assert.isTrue(DC_CustomerDataSource.testLastSql.contains('\'o\'\'brien\''), DC_CustomerDataSource.testLastSql);
     }
 
     @IsTest
@@ -226,6 +233,59 @@ private class DC_CustomerDataTest {
             'SELECT pageUrl__c FROM ' + TABLE + ' WHERE deviceId__c IN ($CLIENT_IDS)', ACCOUNT_ID, 'Account');
         Assert.areEqual('ERROR', result.get('status'));
         Assert.isTrue(((String) result.get('message')).contains('No Data 360 profile'));
+    }
+
+    @IsTest
+    static void queryRefusesProfileLinkedToAnotherAccount() {
+        // Same shape as a live profile linking two accounts: the open account, another account, and a device.
+        allowTable();
+        stubClientLinks(new List<List<Object>>{
+            new List<Object>{ ACCOUNT_ID, LOCAL_SOURCE },
+            new List<Object>{ OTHER_ACCOUNT_ID, LOCAL_SOURCE },
+            new List<Object>{ 'device-9', 'CumulusWeb' }
+        });
+
+        Map<String, Object> result = query(
+            'SELECT pageUrl__c FROM ' + TABLE + ' WHERE deviceId__c IN ($CLIENT_IDS)', ACCOUNT_ID, 'Account');
+
+        Assert.areEqual('ERROR', result.get('status'));
+        Assert.isTrue(((String) result.get('message')).contains('more than one account'), (String) result.get('message'));
+        Assert.isFalse(DC_CustomerDataSource.testLastSql.contains(TABLE), 'Client data must not be queried');
+    }
+
+    @IsTest
+    static void queryRefusesWhenLinkedRecordsMayBeTruncated() {
+        allowTable();
+        List<List<Object>> rows = new List<List<Object>>{ new List<Object>{ ACCOUNT_ID, LOCAL_SOURCE } };
+        for (Integer i = 0; i < 199; i++) {
+            rows.add(new List<Object>{ 'device-' + i, 'CumulusWeb' });
+        }
+        stubClientLinks(rows);
+
+        Map<String, Object> result = query(
+            'SELECT pageUrl__c FROM ' + TABLE + ' WHERE deviceId__c IN ($CLIENT_IDS)', ACCOUNT_ID, 'Account');
+
+        Assert.areEqual('ERROR', result.get('status'));
+        Assert.isFalse(DC_CustomerDataSource.testLastSql.contains(TABLE), 'Client data must not be queried');
+    }
+
+    @IsTest
+    static void queryIgnoresAccountsFromOtherSalesforceConnectors() {
+        // Identity resolution can merge accounts from other connectors into this profile.
+        allowTable();
+        stubClientLinks(new List<List<Object>>{
+            new List<Object>{ ACCOUNT_ID, LOCAL_SOURCE },
+            new List<Object>{ OTHER_ACCOUNT_ID, OTHER_SOURCE },
+            new List<Object>{ 'device-9', 'CumulusWeb' }
+        });
+
+        Map<String, Object> result = query(
+            'SELECT pageUrl__c FROM ' + TABLE + ' WHERE deviceId__c IN ($CLIENT_IDS)', ACCOUNT_ID, 'Account');
+
+        Assert.areEqual('OK', result.get('status'), 'Expected the query to succeed');
+        Assert.areEqual(
+            'SELECT pageUrl__c FROM ' + TABLE + ' WHERE deviceId__c IN (\'' + ACCOUNT_ID + '\', \'device-9\') LIMIT 200',
+            DC_CustomerDataSource.testLastSql);
     }
 
     // --- response parsing ---
