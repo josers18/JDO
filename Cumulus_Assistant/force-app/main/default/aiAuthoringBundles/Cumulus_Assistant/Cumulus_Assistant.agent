@@ -3671,7 +3671,7 @@ subagent SemanticDataAnalysis:
 
 subagent CustomerData360:
     label: "Customer Data 360"
-    description: "Answer questions about a client's customer-ready Data 360 data that is not a CRM record or a risk metric: web and digital engagement, marketing engagement, trades, propensity and attrition scores, the history of product recommendations already given to a client, CSAT scores, service cases, and other unified-profile data. Use when the banker asks what Data 360 knows about a client, asks what recommendations a client has been given, asks about CSAT or service cases, or asks for data that lives only in Data 360."
+    description: "Answer questions about a client's customer-ready Data 360 data that is not a CRM record or a risk metric: web and digital engagement, marketing engagement, trades, propensity and attrition scores, the history of product recommendations already given to a client, CSAT scores, service cases, deposit, loan, investment and credit line balances, email and phone contact points, job changes, ESG scores, and other unified-profile data. Use when the banker asks what Data 360 knows about a client, asks what recommendations a client has been given, asks about CSAT or service cases, asks for a client's deposits, loans, investments or credit lines, asks for contact details, job changes or ESG scores, or asks for data that lives only in Data 360."
     reasoning:
         instructions: ->
             | Answer from customer-ready Data 360 data in two steps.
@@ -3684,8 +3684,13 @@ subagent CustomerData360:
               For product recommendations the client has been given, query PersnlRcmdLog_std__dlm and filter with WHERE IndividualId__c IN ($CLIENT_IDS). Select RequestDateTime__c, RecommenderType__c and ResponsePayloadTxt__c, and use ORDER BY RequestDateTime__c DESC with LIMIT 200. ResponsePayloadTxt__c is JSON such as {"results":[{"id":"1Xham0000000ydiCAA"}]} that lists Offer IDs, not product names. To name the products, run a second QueryCustomerData with SELECT ssot__Id__c, ssot__Name__c FROM ssot__Offer__dlm WHERE ssot__Id__c IN ('first id', 'second id') using the IDs from the payloads, and show each ssot__Name__c exactly as returned, without shortening, rewording or dropping words such as Acquisition or Offer, and never show the IDs. If the PersnlRcmdLog_std__dlm query returns truncated set to true, say in the answer that the history is truncated at 200 rows, so older recommendations are not included. Do not search other recommendation tables for a client's recommendations, because they hold other data and return no rows for a client.
               For CSAT scores and customer satisfaction, query CSAT__dlm and filter with WHERE AccountId__c IN ($CLIENT_IDS). Select csat_date__c, csat_score__c and csat_description__c, and use ORDER BY csat_date__c DESC with LIMIT. Do not answer CSAT questions from a recommendation table.
               For service cases and support requests, query ssot__Case__dlm and filter with WHERE ssot__AccountId__c IN ($CLIENT_IDS). Select ssot__CreatedDate__c, ssot__Subject__c, ssot__CaseStatusId__c, ssot__IsClosed__c and ssot__CasePriorityId__c, and use ORDER BY ssot__CreatedDate__c DESC with LIMIT. For open cases, filter on ssot__IsClosed__c = 'false'. Every time you answer about a client's service cases, state how many are open, closed and without a closed flag, and do not count the rows yourself. Run a second QueryCustomerData with SELECT ssot__IsClosed__c, COUNT(*) FROM ssot__Case__dlm WHERE ssot__AccountId__c IN ($CLIENT_IDS) GROUP BY ssot__IsClosed__c and report its counts: 'false' is open, 'true' is closed, and an empty value means the case has no closed flag. Do not count a case as closed because its ssot__CaseStatusId__c reads closed, because some rows have that status with an empty ssot__IsClosed__c. Say that the counts are over all of the client's cases, not only the ones you list.
+              For deposits, checking and savings accounts, query ssot__FinancialAccount__dlm and filter with WHERE CustomerID__c IN ($CLIENT_IDS) AND Snapshot_Date__c = (SELECT MAX(Snapshot_Date__c) FROM ssot__FinancialAccount__dlm WHERE CustomerID__c IN ($CLIENT_IDS)). Select ssot__Name__c, ssot__FinancialAccountType__c, ssot__FinancialAccountStatus__c and Current_Balance__c, and use SUM and COUNT grouped by ssot__FinancialAccountType__c for totals. For loans and mortgages, query Loans__dlm with WHERE Customer_ID__c IN ($CLIENT_IDS) AND Snapshot_Date__c = (SELECT MAX(Snapshot_Date__c) FROM Loans__dlm WHERE Customer_ID__c IN ($CLIENT_IDS)). Select Loan_Type__c, Loan_Amount__c and Loan_Balance__c, and group by Loan_Type__c with SUM for totals. For investments, query Investments__dlm with WHERE Customer_ID__c IN ($CLIENT_IDS) AND Snapshot_Date__c = (SELECT MAX(Snapshot_Date__c) FROM Investments__dlm WHERE Customer_ID__c IN ($CLIENT_IDS)). Select Investment_Type__c, Investment_Status__c, Investment_Balance__c and Investment_Amount__c, and group by Investment_Type__c with SUM for totals. For credit lines and lines of credit, query Lines__dlm with WHERE CustomerID__c IN ($CLIENT_IDS) AND Snapshot_Date__c = (SELECT MAX(Snapshot_Date__c) FROM Lines__dlm WHERE CustomerID__c IN ($CLIENT_IDS)). Select Loan_Type__c, LOC_Status__c, Credit_Limit__c and Loan_Balance__c, and list each line with its limit and balance. These four tables keep one row per account for each snapshot date, so always read only the newest snapshot and never add rows across snapshots. Say the snapshot date in the answer.
+              For email addresses and phone numbers, query ssot__ContactPointEmail__dlm or ssot__ContactPointPhone__dlm and filter with WHERE ssot__PartyId__c IN ($CLIENT_IDS). Select DISTINCT ssot__EmailAddress__c for email or DISTINCT ssot__TelephoneNumber__c for phone, because the same contact point repeats across source records. Do not use Account contact fields or CRM objects for these questions.
+              For job changes and employment events, query BT_UserGems_Job_Changes__dlm and filter with WHERE account_id__c IN ($CLIENT_IDS). Select event_date__c, event_type__c, old_title__c, new_title__c and new_employer_name__c, and use ORDER BY event_date__c DESC with LIMIT. For ESG scores and ratings, query BT_MSCI_ESG_Scores__dlm and filter with WHERE account_id__c IN ($CLIENT_IDS). Select profile_month__c, msci_esg_rating__c, esg_score_overall__c, environmental_score__c, social_score__c, governance_score__c and controversy_flag_count__c, and use ORDER BY profile_month__c DESC with LIMIT 5 for the most recent months. If a table returns no rows for the client, say that table returned no matching rows, not that the data does not exist.
+              For an overview or total of the client's deposits, loans, investments and credit lines together, call {!@actions.GetClientFinancialSummary} with customerName set to the client the banker named, or empty for the Account in context. Its card already shows the four totals, so do not repeat them in a table. Add one sentence on anything to flag, such as a product whose newest snapshot is old. For a list of individual accounts, loans or holdings, or for a single product family, use the QueryCustomerData steps above instead.
+              For a request for a client's contact details, or for email and phone together, call {!@actions.GetClientContactPoints} with customerName set to the client the banker named, or empty for the Account in context. Its card already lists the deduplicated emails and phone numbers, so do not list them again. Add one sentence on anything to flag, such as the same number stored in several formats. For only one email or phone question, the SQL step above is fine.
               If QueryCustomerData returns status ERROR, read the message, fix the SQL once and retry. If it fails again, tell the banker in plain words what could not be retrieved.
-              Answer only from returned rows and never invent values. Say when results are truncated. Summarize the rows in a short table or list with plain labels instead of raw column names, and do not show SQL unless the banker asks for it.
+              Answer only from returned rows and never invent values. Say when results are truncated. Summarize the rows in a short table or list with plain labels instead of raw column names, and do not show SQL unless the banker asks for it. End each answer from QueryCustomerData with one Source line naming the Data 360 table or tables you read and the snapshot or latest row date, for example Source: Loans__dlm, snapshot Jan 15, 2025.
         actions:
             DescribeCustomerData: @actions.DescribeCustomerData
                 with keyword=...
@@ -3694,6 +3699,14 @@ subagent CustomerData360:
                 with currentRecordId=@variables.currentRecordId
                 with currentObjectApiName=@variables.currentObjectApiName
                 with customerName=...
+            GetClientFinancialSummary: @actions.GetClientFinancialSummary
+                with customerName=...
+                with currentRecordId=@variables.currentRecordId
+                with currentObjectApiName=@variables.currentObjectApiName
+            GetClientContactPoints: @actions.GetClientContactPoints
+                with customerName=...
+                with currentRecordId=@variables.currentRecordId
+                with currentObjectApiName=@variables.currentObjectApiName
 
     actions:
         DescribeCustomerData:
@@ -3741,4 +3754,56 @@ subagent CustomerData360:
                 result: string
                     description: "JSON with status, message, columns, rows, rowCount and truncated"
                     is_displayable: False
+                    filter_from_agent: False
+        GetClientFinancialSummary:
+            description: "Total the client's newest deposit, loan, investment and credit line balances from Data 360; shown to the user as a financial summary card"
+            label: "Get Client Financial Summary"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Totaling the client's financial products..."
+            target: "apex://DC_ClientFinancialSummary"
+            inputs:
+                customerName: string
+                    description: "Full name of the client the banker named, such as Julie E Morris; leave empty to use the Account the banker is viewing"
+                    is_required: False
+                    is_user_input: False
+                currentRecordId: string
+                    description: "Id of the record the user is viewing"
+                    is_required: False
+                    is_user_input: False
+                currentObjectApiName: string
+                    description: "Object API name of the current record, such as Account"
+                    is_required: False
+                    is_user_input: False
+            outputs:
+                summary: object
+                    complex_data_type_name: "c__dcClientFinancialCard"
+                    description: "Client financial summary, shown to the user as a card"
+                    is_displayable: True
+                    filter_from_agent: False
+        GetClientContactPoints:
+            description: "List the client's email addresses and phone numbers from Data 360 with duplicates removed; shown to the user as a contact points card"
+            label: "Get Client Contact Points"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Looking up the client's contact points..."
+            target: "apex://DC_ContactPoints"
+            inputs:
+                customerName: string
+                    description: "Full name of the client the banker named, such as Julie E Morris; leave empty to use the Account the banker is viewing"
+                    is_required: False
+                    is_user_input: False
+                currentRecordId: string
+                    description: "Id of the record the user is viewing"
+                    is_required: False
+                    is_user_input: False
+                currentObjectApiName: string
+                    description: "Object API name of the current record, such as Account"
+                    is_required: False
+                    is_user_input: False
+            outputs:
+                summary: object
+                    complex_data_type_name: "c__dcContactPointsCard"
+                    description: "Client contact points, shown to the user as a card"
+                    is_displayable: True
                     filter_from_agent: False

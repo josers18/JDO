@@ -29,7 +29,13 @@ Cumulus_Assistant/
 │   │   ├── DC_CustomerDataDescribe.cls       ← DescribeCustomerData action: keyword → tables + columns
 │   │   ├── DC_CustomerDataQuery.cls          ← QueryCustomerData action: guarded SQL, $CLIENT_IDS scope
 │   │   ├── DC_CustomerDataSource.cls         ← allowlist read + the one Data 360 SQL call + test hooks
-│   │   └── DC_CustomerDataTest.cls
+│   │   ├── DC_CustomerDataTest.cls
+│   │   ├── DC_ClientFinancialSummary.cls     ← GetClientFinancialSummary action: typed output for the HXL card
+│   │   ├── DC_ClientFinancialSummaryTest.cls
+│   │   ├── DC_ContactPoints.cls              ← GetClientContactPoints action: typed output for the contact points card
+│   │   └── DC_ContactPointsTest.cls
+│   ├── lightningTypes/dcClientFinancialCard/ ← Apex-based CLTs (also dcContactPointsCard/) mapping each Summary output onto its widget
+│   ├── uiWidgets/dcClientFinancialCard/      ← HXL widgets (also dcContactPointsCard/; need API v67+ and the HXL Setup toggle)
 │   ├── objects/DC_Agent_Data_Source__mdt/    ← DMO_API_Name__c, Category__c, Connector_Types__c
 │   ├── permissionsets/DC_CustomerData360_User.permissionset-meta.xml ← Apex class access for the two actions
 │   ├── customMetadata/                       ← 140 DC_Agent_Data_Source.*.md-meta.xml (GENERATED)
@@ -86,7 +92,13 @@ Last subagent in `Cumulus_Assistant.agent`. The router sends it a client's Data 
 | Action | Apex | Input → output |
 |---|---|---|
 | `DescribeCustomerData` | `DC_CustomerDataDescribe` | `keyword` → `catalog`: up to 8 allowlisted tables matching all terms (else any term), each with columns read from `SELECT * … LIMIT 1` |
-| `QueryCustomerData` | `DC_CustomerDataQuery` | `sql`, `currentRecordId`, `currentObjectApiName` → `result`: `status`, `message`, `columns`, `rows`, `rowCount`, `truncated` |
+| `QueryCustomerData` | `DC_CustomerDataQuery` | `sql`, `currentRecordId`, `currentObjectApiName`, `customerName` → `result`: `status`, `message`, `columns`, `rows`, `rowCount`, `truncated` |
+| `GetClientFinancialSummary` | `DC_ClientFinancialSummary` | `customerName`, `currentRecordId`, `currentObjectApiName` → `summary` (typed, `c__dcClientFinancialCard`, displayable): totals and snapshot dates for deposits, loans, investments and credit lines, plus `found`, `message`, `recordUrl` |
+| `GetClientContactPoints` | `DC_ContactPoints` | `customerName`, `currentRecordId`, `currentObjectApiName` → `summary` (typed, `c__dcContactPointsCard`, displayable): deduplicated emails and phone numbers with counts, plus `found`, `message`, `recordUrl` |
+
+`GetClientFinancialSummary` runs four aggregate queries through `DC_CustomerDataQuery.query`, so scope and the allowlist apply as for any query. Each reads only the client's newest `Snapshot_Date__c`. A family with no rows shows "No rows returned"; an unknown or ambiguous client returns `found = false` with the reason in `message`. The widget and CLT deploy at API v67 or later (`sf project deploy` at the project's 66.0 fails with "Not available for deploy for this API version"); deploy them from a temporary project with `sourceApiVersion` 67.0, widget first, then Apex, then the CLT.
+
+`GetClientContactPoints` runs two `SELECT DISTINCT` queries (`ssot__ContactPointEmail__dlm`, `ssot__ContactPointPhone__dlm`) through the same `DC_CustomerDataQuery.query`. Emails are deduplicated ignoring case. Phones are grouped by digits with a leading US `1` dropped, so `8635841901`, `+18635841901` and `18635841901` show once, in the most formatted variant. Each list shows up to 10 values and then "+N more"; an empty table shows "None on file". Deploy order and the API v67 note above apply to its widget and CLT too.
 
 `DC_CustomerDataQuery` guards, in order: SELECT/WITH only and no write keywords; no `;`, `"`, backticks, `--` or `/*`; no `SELECT *`; every identifier containing `__` that does not end in `__c` must be an allowlisted DMO; no `LIMIT` above 200; `LIMIT 200` appended when missing.
 
@@ -103,6 +115,15 @@ Routing hints in the `CustomerData360` instructions: the agent otherwise picks t
 | Product recommendations given to the client | `PersnlRcmdLog_std__dlm` | `IndividualId__c IN ($CLIENT_IDS)` | Abbreviated name, so keyword search does not find it. Other recommendation tables do not hold this data for a client. `ResponsePayloadTxt__c` holds JSON Offer IDs (`CandidateList__c` is null), so a second query reads `ssot__Name__c` from `ssot__Offer__dlm` with `ssot__Id__c IN (...)`. |
 | CSAT scores | `CSAT__dlm` | `AccountId__c IN ($CLIENT_IDS)` | `csat_date__c`, `csat_score__c`, `csat_description__c`. Julie E Morris has 11 rows. |
 | Service cases | `ssot__Case__dlm` | `ssot__AccountId__c IN ($CLIENT_IDS)` | `ssot__IsClosed__c` is the string `'false'` for open cases. Julie E Morris has 58 rows. |
+| Deposits | `ssot__FinancialAccount__dlm` | `CustomerID__c IN ($CLIENT_IDS)` | One row per account per snapshot, so also filter `Snapshot_Date__c = (SELECT MAX(Snapshot_Date__c) …)`; balance is `Current_Balance__c`. |
+| Loans | `Loans__dlm` | `Customer_ID__c IN ($CLIENT_IDS)` | Newest snapshot only; `Loan_Type__c`, `Loan_Amount__c`, `Loan_Balance__c`. Can differ from property-record mortgage balances. |
+| Investments | `Investments__dlm` | `Customer_ID__c IN ($CLIENT_IDS)` | Newest snapshot only; `Investment_Balance__c`, `Investment_Amount__c`. |
+| Credit lines | `Lines__dlm` | `CustomerID__c IN ($CLIENT_IDS)` | Newest snapshot only; `Credit_Limit__c`, `Loan_Balance__c`, `LOC_Status__c`. |
+| Email and phone | `ssot__ContactPointEmail__dlm`, `ssot__ContactPointPhone__dlm` | `ssot__PartyId__c IN ($CLIENT_IDS)` | Rows repeat across source records, so use `SELECT DISTINCT`. Julie E Morris has 4 distinct emails. |
+| Job changes | `BT_UserGems_Job_Changes__dlm` | `account_id__c IN ($CLIENT_IDS)` | `event_date__c`, `event_type__c`, `old_title__c`, `new_title__c`, `new_employer_name__c`. |
+| ESG scores | `BT_MSCI_ESG_Scores__dlm` | `account_id__c IN ($CLIENT_IDS)` | Several rows can share one `profile_month__c`; report that rather than picking one rating. |
+
+These tables key on the client's linked source IDs, not the CRM Account Id alone: querying them with only the Account Id returns zero rows.
 
 When a data family is routed wrong, read the SQL the agent ran from `ssot__AiAgentInteractionStep__dlm` (step name `QueryCustomerData`, `ssot__InputValueText__c`), check the real keys and values with `DescribeCustomerData` and a `GROUP BY`, then add a row here and a sentence to the instructions. Keys, columns and values above were checked against live data for one client.
 
@@ -159,8 +180,8 @@ There are no automated tests for `.agent` bundles or GenAiFunctions in this proj
 # Deploy gotchas
 
 - **Deploy `DC_AgentForce_Markdown_Renderer/` first.** The `c__markdownResponse` type referenced by this project's `output/schema.json` and `.agent` file lives there.
-- **Deploy the Apex and allowlist with the agent.** The bundle references `apex://DC_CustomerDataDescribe` and `apex://DC_CustomerDataQuery`; deploying `force-app` together keeps them in step.
-- **Apex class access.** Assign the `DC_CustomerData360_User` permission set (Apex access to `DC_CustomerDataDescribe` and `DC_CustomerDataQuery`) to each user who uses the agent. Employee agents run as the signed-in user, so there is no separate agent user to assign it to. Data Cloud query access is a separate grant. Without both, CustomerData360 actions fail at runtime.
+- **Deploy the Apex and allowlist with the agent.** The bundle references `apex://DC_CustomerDataDescribe`, `apex://DC_CustomerDataQuery`, `apex://DC_ClientFinancialSummary` and `apex://DC_ContactPoints`; deploying `force-app` together keeps them in step.
+- **Apex class access.** Assign the `DC_CustomerData360_User` permission set (Apex access to `DC_CustomerDataDescribe`, `DC_CustomerDataQuery`, `DC_ClientFinancialSummary` and `DC_ContactPoints`) to each user who uses the agent. Employee agents run as the signed-in user, so there is no separate agent user to assign it to. Data Cloud query access is a separate grant. Without both, CustomerData360 actions fail at runtime.
 - **Large `.agent` files take time.** 3.7K lines is the largest agent bundle in the JDO monorepo. Allow 10+ minutes for the deploy.
 - **Subagent reference integrity.** If you remove a subagent, scrub all `go_to_<name>` and `@subagent.<name>` references first or the bundle fails to compile with a cryptic "subagent not found" error.
 - **GenAiFunction `invocationTarget`.** If `Product_Offers` (the retriever) doesn't exist in the target org, the GenAiFunction deploy succeeds but the action fails at runtime. Check Setup → Data Cloud → Retrievers before deploying.

@@ -1,0 +1,19 @@
+{
+  "renderer": {
+    "componentOverrides": {
+      "$": {
+        "definition": "@widget/c/dcContactPointsCard",
+        "attributes": {
+          "found": "{!$attrs.found}",
+          "message": "{!$attrs.message}",
+          "clientName": "{!$attrs.clientName}",
+          "emailCount": "{!$attrs.emailCount}",
+          "emails": "{!$attrs.emails}",
+          "phoneCount": "{!$attrs.phoneCount}",
+          "phones": "{!$attrs.phones}",
+          "recordUrl": "{!$attrs.recordUrl}"
+        }
+      }
+    }
+  }
+}

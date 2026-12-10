@@ -1,0 +1,60 @@
+{
+  "title": "DC Client Financial Card",
+  "description": "Client financial summary: deposits, loans, investments and credit lines from Data 360.",
+  "type": "object",
+  "properties": {
+    "attributes": {
+      "lightning:type": "lightning__objectType",
+      "properties": {
+        "found": {
+          "title": "Found",
+          "lightning:type": "lightning__booleanType"
+        },
+        "message": {
+          "title": "Message",
+          "lightning:type": "lightning__textType"
+        },
+        "clientName": {
+          "title": "ClientName",
+          "lightning:type": "lightning__textType"
+        },
+        "depositsTotal": {
+          "title": "DepositsTotal",
+          "lightning:type": "lightning__textType"
+        },
+        "depositsDetail": {
+          "title": "DepositsDetail",
+          "lightning:type": "lightning__textType"
+        },
+        "loansTotal": {
+          "title": "LoansTotal",
+          "lightning:type": "lightning__textType"
+        },
+        "loansDetail": {
+          "title": "LoansDetail",
+          "lightning:type": "lightning__textType"
+        },
+        "investmentsTotal": {
+          "title": "InvestmentsTotal",
+          "lightning:type": "lightning__textType"
+        },
+        "investmentsDetail": {
+          "title": "InvestmentsDetail",
+          "lightning:type": "lightning__textType"
+        },
+        "creditLinesTotal": {
+          "title": "CreditLinesTotal",
+          "lightning:type": "lightning__textType"
+        },
+        "creditLinesDetail": {
+          "title": "CreditLinesDetail",
+          "lightning:type": "lightning__textType"
+        },
+        "recordUrl": {
+          "title": "RecordUrl",
+          "lightning:type": "lightning__urlType"
+        }
+      }
+    }
+  }
+}
