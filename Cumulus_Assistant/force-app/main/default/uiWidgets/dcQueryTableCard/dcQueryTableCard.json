@@ -14,7 +14,7 @@
               "definition": "tile/column",
               "attributes": {
                 "gap": "sm",
-                "align": "start",
+                "align": "stretch",
                 "width": "stretch"
               },
               "children": [
@@ -47,51 +47,10 @@
                   ]
                 },
                 {
-                  "definition": "tile/row",
+                  "definition": "tile/container",
                   "attributes": {
-                    "gap": "sm",
-                    "align": "start",
-                    "isWrapped": false
-                  },
-                  "children": [
-                    {
-                      "definition": "tile/column",
-                      "meta": {
-                        "forEach": "{!$attrs.columns}",
-                        "forItem": "$col"
-                      },
-                      "attributes": {
-                        "gap": "none",
-                        "align": "start",
-                        "width": "stretch"
-                      },
-                      "children": [
-                        {
-                          "definition": "tile/text",
-                          "attributes": {
-                            "text": "{!$col.header}",
-                            "variant": "caption",
-                            "color": "muted",
-                            "weight": "medium"
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "definition": "tile/separator"
-                },
-                {
-                  "definition": "tile/column",
-                  "meta": {
-                    "forEach": "{!$attrs.rows}",
-                    "forItem": "$row"
-                  },
-                  "attributes": {
-                    "gap": "xs",
-                    "align": "start",
-                    "width": "stretch"
+                    "variant": "emphasis",
+                    "borderless": true
                   },
                   "children": [
                     {
@@ -105,27 +64,82 @@
                         {
                           "definition": "tile/column",
                           "meta": {
-                            "forEach": "{!$row.fields}",
-                            "forItem": "$field"
+                            "forEach": "{!$attrs.columns}",
+                            "forItem": "$col"
                           },
                           "attributes": {
                             "gap": "none",
                             "align": "start",
-                            "width": "stretch"
+                            "width": "{!$col.width}"
                           },
                           "children": [
                             {
                               "definition": "tile/text",
                               "attributes": {
-                                "text": "{!$field.value}"
+                                "text": "{!$col.header}",
+                                "variant": "caption",
+                                "weight": "bold"
                               }
                             }
                           ]
                         }
                       ]
-                    },
+                    }
+                  ]
+                },
+                {
+                  "definition": "tile/container",
+                  "attributes": {
+                    "variant": "default"
+                  },
+                  "children": [
                     {
-                      "definition": "tile/separator"
+                      "definition": "tile/column",
+                      "meta": {
+                        "forEach": "{!$attrs.rows}",
+                        "forItem": "$row"
+                      },
+                      "attributes": {
+                        "gap": "xs",
+                        "align": "stretch",
+                        "width": "stretch"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/row",
+                          "attributes": {
+                            "gap": "sm",
+                            "align": "start",
+                            "isWrapped": false
+                          },
+                          "children": [
+                            {
+                              "definition": "tile/column",
+                              "meta": {
+                                "forEach": "{!$row.fields}",
+                                "forItem": "$field"
+                              },
+                              "attributes": {
+                                "gap": "none",
+                                "align": "start",
+                                "width": "{!$field.width}"
+                              },
+                              "children": [
+                                {
+                                  "definition": "tile/text",
+                                  "attributes": {
+                                    "text": "{!$field.value}",
+                                    "variant": "caption"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "definition": "tile/separator"
+                        }
+                      ]
                     }
                   ]
                 }

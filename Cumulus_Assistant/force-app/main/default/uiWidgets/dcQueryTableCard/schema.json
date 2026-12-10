@@ -24,6 +24,11 @@
               "align": {
                 "title": "Align",
                 "lightning:type": "lightning__textType"
+              },
+              "width": {
+                "title": "Width",
+                "description": "Width token for the column: xs, sm or stretch.",
+                "lightning:type": "lightning__textType"
               }
             }
           }
@@ -47,6 +52,11 @@
                     },
                     "value": {
                       "title": "Value",
+                      "lightning:type": "lightning__textType"
+                    },
+                    "width": {
+                      "title": "Width",
+                      "description": "Width token of the column this cell is in.",
                       "lightning:type": "lightning__textType"
                     }
                   }

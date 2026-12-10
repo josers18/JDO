@@ -7,17 +7,34 @@
 global with sharing class DC_QueryTable {
     @TestVisible private static final Integer MAX_COLUMNS = 8;
     @TestVisible private static final Integer MAX_ROWS = 25;
+    // Doubles in the source come back with noise far past any real money or quantity precision.
+    @TestVisible private static final Integer MAX_DECIMALS = 6;
     private static final Pattern NUMERIC = Pattern.compile('^-?\\d+(\\.\\d+)?$');
     private static final String SEPARATOR = '  ·  ';
+    // Columns whose longest value (or header word) fits get a fixed width token so the text column keeps
+    // the rest of the row. Fixed tokens, unlike "auto", line up between the header row and every body row.
+    @TestVisible private static final Integer XS_CHARS = 6;
+    @TestVisible private static final Integer SM_CHARS = 10;
+    // Measured in the 398px Agentforce panel on 2026-12-10: xs is about 57px, sm about 79px, the gap between
+    // cells 8px, and a row's usable width about 252px. A text column needs about 80px or it breaks mid-word.
+    @TestVisible private static final Integer XS_PX = 57;
+    @TestVisible private static final Integer SM_PX = 79;
+    private static final Integer GAP_PX = 8;
+    private static final Integer ROW_PX = 252;
+    private static final Integer TEXT_MIN_PX = 80;
 
     global class Column {
         @InvocableVariable(label='Header')
         global String header;
+        @InvocableVariable(label='Width')
+        global String width;
     }
 
     global class Field {
         @InvocableVariable(label='Value')
         global String value;
+        @InvocableVariable(label='Width')
+        global String width;
     }
 
     global class Row {
@@ -40,12 +57,24 @@ global with sharing class DC_QueryTable {
         Integer rowCount = Math.min(data.size(), MAX_ROWS);
 
         TableCard card = new TableCard();
+        List<List<String>> cells = new List<List<String>>();
+        for (Integer r = 0; r < rowCount; r++) {
+            List<String> line = new List<String>();
+            for (Integer c = 0; c < columnCount; c++) {
+                line.add(cell(data[r], c));
+            }
+            cells.add(line);
+        }
+
         card.columns = new List<Column>();
         for (Integer c = 0; c < columnCount; c++) {
             Column col = new Column();
             col.header = header(columnNames[c]);
+            col.width = width(col.header, cells, c);
             card.columns.add(col);
         }
+
+        fit(card.columns);
 
         card.rows = new List<Row>();
         for (Integer r = 0; r < rowCount; r++) {
@@ -53,7 +82,8 @@ global with sharing class DC_QueryTable {
             row.fields = new List<Field>();
             for (Integer c = 0; c < columnCount; c++) {
                 Field f = new Field();
-                f.value = cell(data[r], c);
+                f.value = cells[r][c];
+                f.width = card.columns[c].width;
                 row.fields.add(f);
             }
             card.rows.add(row);
@@ -61,6 +91,44 @@ global with sharing class DC_QueryTable {
 
         card.summary = summary(rowCount, data.size(), truncated == true, columnCount, columnNames.size());
         return card;
+    }
+
+    /** Width token for a column: short values (dates, numbers, sides) stay narrow, anything longer shares the rest. */
+    @TestVisible
+    private static String width(String header, List<List<String>> cells, Integer column) {
+        Integer longest = 0;
+        for (String word : header.split(' ')) {
+            longest = Math.max(longest, word.length());
+        }
+        for (List<String> line : cells) {
+            longest = Math.max(longest, line[column].length());
+        }
+        return longest <= XS_CHARS ? 'xs' : (longest <= SM_CHARS ? 'sm' : 'stretch');
+    }
+
+    /**
+     * Keeps the narrow tokens only when a text column still gets its minimum width. Otherwise every column
+     * shares the row equally: fixed tokens that crowd the text column out are worse than equal cells.
+     */
+    @TestVisible
+    private static void fit(List<Column> columns) {
+        Integer fixed = 0;
+        Integer flexible = 0;
+        for (Column col : columns) {
+            if (col.width == 'xs') {
+                fixed += XS_PX;
+            } else if (col.width == 'sm') {
+                fixed += SM_PX;
+            } else {
+                flexible++;
+            }
+        }
+        Integer free = ROW_PX - GAP_PX * (columns.size() - 1) - fixed;
+        if (flexible == 0 || free < TEXT_MIN_PX * flexible) {
+            for (Column col : columns) {
+                col.width = 'stretch';
+            }
+        }
     }
 
     /** "ssot__CreatedDate__c" → "Created Date", "csat_score__c" → "Csat Score". */
@@ -83,7 +151,10 @@ global with sharing class DC_QueryTable {
         return words.isEmpty() ? name : String.join(words, ' ');
     }
 
-    /** Cell text; decimals lose trailing zeros ("1250.5000" → "1250.5"). */
+    /**
+     * Cell text; decimals lose trailing zeros ("1250.5000" → "1250.5") and float noise past
+     * six decimal places is rounded off ("21357.590000000145519" → "21357.59").
+     */
     @TestVisible
     private static String cell(List<Object> row, Integer column) {
         if (row == null || column >= row.size() || row[column] == null) {
@@ -91,6 +162,9 @@ global with sharing class DC_QueryTable {
         }
         String v = String.valueOf(row[column]).trim();
         if (v.contains('.') && NUMERIC.matcher(v).matches()) {
+            if (v.substringAfter('.').length() > MAX_DECIMALS) {
+                v = Decimal.valueOf(v).setScale(MAX_DECIMALS, RoundingMode.HALF_UP).toPlainString();
+            }
             v = v.replaceAll('0+$', '').removeEnd('.');
         }
         return v;
