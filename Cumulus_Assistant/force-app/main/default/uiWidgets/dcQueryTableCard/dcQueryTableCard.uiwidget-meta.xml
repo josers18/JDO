@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<UiWidgetBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <masterLabel>DC Query Table Card</masterLabel>
+    <description>Rows returned by the QueryCustomerData action, shown as a table of wrapping cells in the Agentforce panel.</description>
+    <widgetType>JSON</widgetType>
+</UiWidgetBundle>

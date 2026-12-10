@@ -1,0 +1,5 @@
+{
+  "title": "DC Query Table Card",
+  "description": "Rows returned by the QueryCustomerData action, shown as a table of wrapping cells.",
+  "lightning:type": "@apexClassType/c__DC_QueryTable$TableCard"
+}

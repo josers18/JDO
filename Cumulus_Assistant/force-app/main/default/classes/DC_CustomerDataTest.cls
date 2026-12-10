@@ -217,6 +217,48 @@ private class DC_CustomerDataTest {
         Assert.areEqual('deviceId__c', ((List<Object>) result.get('columns'))[0]);
     }
 
+    private static DC_CustomerDataQuery.Response queryWithTable(String sql, Boolean showTable) {
+        DC_CustomerDataQuery.Request req = new DC_CustomerDataQuery.Request();
+        req.sql = sql;
+        req.showTable = showTable;
+        return DC_CustomerDataQuery.query(new List<DC_CustomerDataQuery.Request>{ req })[0];
+    }
+
+    private static void stubPages(Integer rowCount) {
+        List<List<Object>> rows = new List<List<Object>>();
+        for (Integer i = 0; i < rowCount; i++) {
+            rows.add(new List<Object>{ '2026-11-0' + (i + 1), '/page' + i });
+        }
+        DC_CustomerDataSource.testOutputsBySql.put('FROM ' + TABLE,
+            output(new List<String>{ 'ssot__EngagementDateTm__c', 'pageUrl__c' }, rows));
+    }
+
+    @IsTest
+    static void queryReturnsTableCardWhenAsked() {
+        allowTable();
+        stubPages(2);
+
+        DC_CustomerDataQuery.Response res = queryWithTable('SELECT ssot__EngagementDateTm__c, pageUrl__c FROM ' + TABLE, true);
+
+        Assert.isNotNull(res.table, 'Expected a table card');
+        Assert.areEqual('Engagement Date Tm', res.table.columns[0].header);
+        Assert.areEqual('/page1', res.table.rows[1].fields[1].value);
+        Assert.isTrue(res.result.contains('"rowCount":2'), 'The agent still gets the rows as JSON');
+    }
+
+    @IsTest
+    static void queryOmitsTableCardWhenNotAskedOrTooFewRows() {
+        allowTable();
+        stubPages(2);
+        Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, false).table);
+        Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, null).table);
+
+        stubPages(1);
+        Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, true).table, 'One row is answered in a sentence');
+
+        Assert.isNull(queryWithTable('DELETE FROM ' + TABLE, true).table, 'Rejected SQL has no table');
+    }
+
     @IsTest
     static void queryReturnsDataCloudError() {
         allowTable();

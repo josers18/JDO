@@ -1,0 +1,105 @@
+{
+  "title": "DC Query Table Card",
+  "description": "Rows returned by a Data 360 customer data query, shown as a table of wrapping cells.",
+  "type": "object",
+  "properties": {
+    "attributes": {
+      "lightning:type": "lightning__objectType",
+      "properties": {
+        "columns": {
+          "title": "Columns",
+          "description": "Column headers, in the same order as the cells in each row. Only header is used; key and align are kept because a deployed widget schema cannot drop properties.",
+          "lightning:type": "lightning__listType",
+          "items": {
+            "lightning:type": "lightning__objectType",
+            "properties": {
+              "key": {
+                "title": "Key",
+                "lightning:type": "lightning__textType"
+              },
+              "header": {
+                "title": "Header",
+                "lightning:type": "lightning__textType"
+              },
+              "align": {
+                "title": "Align",
+                "lightning:type": "lightning__textType"
+              }
+            }
+          }
+        },
+        "rows": {
+          "title": "Rows",
+          "lightning:type": "lightning__listType",
+          "items": {
+            "lightning:type": "lightning__objectType",
+            "properties": {
+              "fields": {
+                "title": "Fields",
+                "lightning:type": "lightning__listType",
+                "items": {
+                  "lightning:type": "lightning__objectType",
+                  "properties": {
+                    "header": {
+                      "title": "Header",
+                      "description": "Unused. Kept because a deployed widget schema cannot drop properties.",
+                      "lightning:type": "lightning__textType"
+                    },
+                    "value": {
+                      "title": "Value",
+                      "lightning:type": "lightning__textType"
+                    }
+                  }
+                }
+              },
+              "c1": {
+                "title": "Column 1",
+                "description": "Unused. Kept because a deployed widget schema cannot drop properties.",
+                "lightning:type": "lightning__textType"
+              },
+              "c2": {
+                "title": "Column 2",
+                "description": "Unused. Kept because a deployed widget schema cannot drop properties.",
+                "lightning:type": "lightning__textType"
+              },
+              "c3": {
+                "title": "Column 3",
+                "description": "Unused. Kept because a deployed widget schema cannot drop properties.",
+                "lightning:type": "lightning__textType"
+              },
+              "c4": {
+                "title": "Column 4",
+                "description": "Unused. Kept because a deployed widget schema cannot drop properties.",
+                "lightning:type": "lightning__textType"
+              },
+              "c5": {
+                "title": "Column 5",
+                "description": "Unused. Kept because a deployed widget schema cannot drop properties.",
+                "lightning:type": "lightning__textType"
+              },
+              "c6": {
+                "title": "Column 6",
+                "description": "Unused. Kept because a deployed widget schema cannot drop properties.",
+                "lightning:type": "lightning__textType"
+              },
+              "c7": {
+                "title": "Column 7",
+                "description": "Unused. Kept because a deployed widget schema cannot drop properties.",
+                "lightning:type": "lightning__textType"
+              },
+              "c8": {
+                "title": "Column 8",
+                "description": "Unused. Kept because a deployed widget schema cannot drop properties.",
+                "lightning:type": "lightning__textType"
+              }
+            }
+          }
+        },
+        "summary": {
+          "title": "Summary",
+          "lightning:type": "lightning__textType"
+        }
+      }
+    }
+  }
+}

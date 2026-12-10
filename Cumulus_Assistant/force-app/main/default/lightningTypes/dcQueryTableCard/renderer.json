@@ -1,0 +1,14 @@
+{
+  "renderer": {
+    "componentOverrides": {
+      "$": {
+        "definition": "@widget/c/dcQueryTableCard",
+        "attributes": {
+          "columns": "{!$attrs.columns}",
+          "rows": "{!$attrs.rows}",
+          "summary": "{!$attrs.summary}"
+        }
+      }
+    }
+  }
+}
