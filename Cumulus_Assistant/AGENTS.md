@@ -86,7 +86,7 @@ This matches the live `Cumulus_Assistant.v53` in the storm org (`jdo-gj9q5q`), a
 
 - The `agent_router` subagent sets `model://sfdc_ai__DefaultSalesforceKoaExpress` in its own `model_config`. It replaced `DefaultEinsteinHyperClassifier`.
 - A top-level `model_config` sets the agent-wide model to `model://sfdc_ai__DefaultGPT56Luna`.
-- `config.runtime` turns on `streaming`, `thought_chunks`, `citation` and `groundedness`. `reset_to_initial_node` and `user_skills` are `False`.
+- `config.runtime` turns on `streaming`, `thought_chunks`, `citation`, `groundedness` and `reset_to_initial_node`; `user_skills` is `False`. With `reset_to_initial_node: True` every turn starts at `agent_router`, so a product question after a client question goes to `Product_Questions` instead of staying in `CustomerData360`. Before 2026-12-11 it was `False`, and each turn resumed in the last subagent.
 - `Cumulus_Assistant.bundle-meta.xml` holds only `<bundleType>AGENT</bundleType>`. Do not pin a `<target>` to a published version: deploys then fail with "content cannot be changed once the bundle version is published".
 
 ## CustomerData360 subagent
