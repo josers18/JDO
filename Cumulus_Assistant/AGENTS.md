@@ -82,7 +82,7 @@ start_agent agent_router (Cumulus_Assistant.agent line ~70)
 
 ## Models, runtime and bundle target
 
-This matches the live `Cumulus_Assistant.v31` in the storm org (`jdo-gj9q5q`).
+This matches the live `Cumulus_Assistant.v53` in the storm org (`jdo-gj9q5q`), active since 2026-12-11, which added `Data360Search`. To roll back, activate v52.
 
 - The `agent_router` subagent sets `model://sfdc_ai__DefaultSalesforceKoaExpress` in its own `model_config`. It replaced `DefaultEinsteinHyperClassifier`.
 - A top-level `model_config` sets the agent-wide model to `model://sfdc_ai__DefaultGPT56Luna`.
