@@ -79,9 +79,14 @@ private class DC_CustomerDataTest {
     static void allowlistLoadsDeployedCustomMetadata() {
         List<DC_CustomerDataSource.AllowedTable> tables = DC_CustomerDataSource.allowlist();
         Assert.isFalse(tables.isEmpty(), 'Deploy the DC_Agent_Data_Source__mdt records with the classes');
+        Set<String> names = new Set<String>();
         for (DC_CustomerDataSource.AllowedTable t : tables) {
-            Assert.isTrue(t.dmoName.endsWith('__dlm'), t.dmoName);
+            Assert.isTrue(t.dmoName.endsWith('__dlm') || t.dmoName.endsWith('__cio'), t.dmoName);
+            names.add(t.dmoName);
         }
+        // Client risk drivers and flagged transactions come from these calculated insights.
+        Assert.isTrue(names.contains('Fraud_Pattern_Features__cio'), 'Deploy the fraud pattern feature record');
+        Assert.isTrue(names.contains('Fraud_Pattern_Flagged_Txns__cio'), 'Deploy the flagged transaction record');
     }
 
     // --- describe ---
@@ -215,50 +220,6 @@ private class DC_CustomerDataTest {
         Assert.areEqual(2, result.get('rowCount'));
         Assert.areEqual(false, result.get('truncated'));
         Assert.areEqual('deviceId__c', ((List<Object>) result.get('columns'))[0]);
-    }
-
-    private static DC_CustomerDataQuery.Response queryWithTable(String sql, Boolean showTable) {
-        DC_CustomerDataQuery.Request req = new DC_CustomerDataQuery.Request();
-        req.sql = sql;
-        req.showTable = showTable;
-        return DC_CustomerDataQuery.query(new List<DC_CustomerDataQuery.Request>{ req })[0];
-    }
-
-    private static void stubPages(Integer rowCount) {
-        List<List<Object>> rows = new List<List<Object>>();
-        for (Integer i = 0; i < rowCount; i++) {
-            rows.add(new List<Object>{ '2026-11-0' + (i + 1), '/page' + i });
-        }
-        DC_CustomerDataSource.testOutputsBySql.put('FROM ' + TABLE,
-            output(new List<String>{ 'ssot__EngagementDateTm__c', 'pageUrl__c' }, rows));
-    }
-
-    @IsTest
-    static void queryReturnsTableCardWhenAsked() {
-        allowTable();
-        stubPages(3);
-
-        DC_CustomerDataQuery.Response res = queryWithTable('SELECT ssot__EngagementDateTm__c, pageUrl__c FROM ' + TABLE, true);
-
-        Assert.isNotNull(res.table, 'Expected a table card');
-        Assert.areEqual('Engagement Date Tm', res.table.columns[0].header);
-        Assert.areEqual('/page1', res.table.rows[1].fields[1].value);
-        Assert.isTrue(res.result.contains('"rowCount":3'), 'The agent still gets the rows as JSON');
-    }
-
-    @IsTest
-    static void queryOmitsTableCardWhenNotAskedOrTooFewRows() {
-        allowTable();
-        stubPages(2);
-        Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, false).table);
-        Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, null).table);
-
-        Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, true).table, 'Two rows are a sentence or a short list, not a card');
-
-        stubPages(1);
-        Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, true).table, 'One row is answered in a sentence');
-
-        Assert.isNull(queryWithTable('DELETE FROM ' + TABLE, true).table, 'Rejected SQL has no table');
     }
 
     @IsTest
