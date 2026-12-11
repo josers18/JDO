@@ -38,7 +38,7 @@ Cumulus_Assistant/
 │   ├── uiWidgets/dcClientFinancialCard/      ← HXL widgets (also dcContactPointsCard/; need API v67+ and the HXL Setup toggle)
 │   ├── objects/DC_Agent_Data_Source__mdt/    ← DMO_API_Name__c, Category__c, Connector_Types__c
 │   ├── permissionsets/DC_CustomerData360_User.permissionset-meta.xml ← Apex class access for the two actions
-│   ├── customMetadata/                       ← 140 DC_Agent_Data_Source.*.md-meta.xml (GENERATED) + 2 hand-written __cio records
+│   ├── customMetadata/                       ← 142 DC_Agent_Data_Source.*.md-meta.xml (GENERATED: 140 DMOs + 2 __cio calculated insights)
 │   └── genAiFunctions/DC_Product_Offers/
 │       ├── DC_Product_Offers.genAiFunction-meta.xml  ← invocationTarget: Product_Offers retriever
 │       ├── input/schema.json                          ← Input:ProductOfferQuestion (text)
@@ -132,7 +132,7 @@ When a data family is routed wrong, read the SQL the agent ran from `ssot__AiAge
 
 The allowlist (`DC_Agent_Data_Source__mdt`) is the `Customer-Facing DMOs` sheet rows with **Ready = true**, minus categories `Content` and `Vector_Embedding`. It is a scope control, not a security boundary: Data 360 SQL runs with the user's Data Cloud permissions, not record sharing, and the subagent can query any allowlisted table for any client.
 
-The two calculated-insight records `DC_Agent_Data_Source.Fraud_Pattern_Features.md-meta.xml` and `DC_Agent_Data_Source.Fraud_Pattern_Flagged_Txns.md-meta.xml` are hand-written, not generated. Regenerating the allowlist deletes them, so add them back to the generator or re-create them after any regeneration.
+The two calculated-insight records `DC_Agent_Data_Source.Fraud_Pattern_Features.md-meta.xml` and `DC_Agent_Data_Source.Fraud_Pattern_Flagged_Txns.md-meta.xml` are not in the inventory workbook, so the generator adds them from its `EXTRA_RECORDS` list and regeneration keeps them. Add any other calculated insight the agent queries to that list.
 
 Regenerate after inventory changes. The script deletes and rewrites every record:
 
