@@ -3555,6 +3555,8 @@ subagent SemanticDataAnalysis:
                 ]
               }
               
+              Exception: when the banker asks about one client's risk or fraud, such as why Julie E Morris or this client is flagged, a client's risk drivers, flagged transactions or amounts, or a client's MCC exposure, do not invoke AnalyzeSemanticData: use go_to_CustomerData360 instead, because that subagent answers from the client's own Data 360 risk data.
+
               Always invoke the AnalyzeSemanticData action immediately, without prompting the user for further clarification beforehand
               
               When the user refers to "this account", "this client", "this customer", "this record", or "the current client", you MUST pass the currentRecordId and currentObjectApiName context variables to the AnalyzeSemanticData action to scope the analysis to that one account. Never return data for more than one account when currentRecordId is available, and never ask the user for an account name or ID that is already provided by currentRecordId.
@@ -3584,6 +3586,7 @@ subagent SemanticDataAnalysis:
                 with currentObjectApiName=...
                 with conversationContext=...
                 with utterance=...
+            go_to_CustomerData360: @utils.transition to @subagent.CustomerData360
 
 
 
@@ -3674,7 +3677,8 @@ subagent CustomerData360:
     description: "Answer questions about a client's customer-ready Data 360 data that is not a CRM record: risk and fraud for one client (why the client is flagged, risk drivers, flagged and high-risk transactions, MCC exposure), web and digital engagement, marketing engagement, trades, propensity and attrition scores, the history of product recommendations already given to a client, CSAT scores, service cases, deposit, loan, investment and credit line balances, email and phone contact points, job changes, ESG scores, and other unified-profile data. Use when the banker asks what Data 360 knows about a client, asks why a client is flagged or what drives a client's risk, asks what recommendations a client has been given, asks about CSAT or service cases, asks for a client's deposits, loans, investments or credit lines, asks for contact details, job changes or ESG scores, or asks for data that lives only in Data 360. Also use for any list of a client's recent trades and for trade totals or counts, even when the banker says transactions. Send portfolio-wide risk metrics, dashboards and comparisons across clients to SemanticDataAnalysis instead."
     reasoning:
         instructions: ->
-            | Answer from customer-ready Data 360 data in two steps.
+            | Check the scope before any other step. This subagent answers about one client. If the banker asks about risk or fraud across all clients or the whole portfolio, or asks to rank, compare or break down clients, such as which merchant categories have the most flagged transactions across all clients or a ranking of all clients by high-risk share, do not call DescribeCustomerData or QueryCustomerData: call go_to_SemanticDataAnalysis and stop, because a query here without the $CLIENT_IDS filter reads every client's rows.
+              Answer from customer-ready Data 360 data in two steps.
               1. Call {!@actions.DescribeCustomerData} with one or two keywords for the data the banker wants, such as web, trades, marketing, propensity or profile. Read the returned tables and columns, and skip tables that report an error. If no table fits, try one broader keyword before saying the data is not available.
               2. Call {!@actions.QueryCustomerData} with one read-only SELECT that uses only table and column names returned by DescribeCustomerData. Name each column you need instead of SELECT *. Give each column a short alias without quotes, such as AS day, AS page or AS rating for csat_description__c, so the result is easy to read. Cast date and timestamp columns with CAST(col AS DATE) unless the time of day matters. Aggregate in SQL when the question asks for totals, counts or trends, and use ORDER BY with LIMIT for the most recent records.
               For "this client", "this account" or "this household", limit rows to the client with the $CLIENT_IDS token in an IN filter on the column that holds the client's individual, party, account or device ID, for example WHERE deviceId__c IN ($CLIENT_IDS). When the banker names a client, such as "show trades for Omega, Inc.", pass that client's full name as customerName on QueryCustomerData: the $CLIENT_IDS filter then uses the named client from any page, even when another Account is open. Without a named client, $CLIENT_IDS works only when the current record is an Account, and without an Account in context you should ask which client the banker means. If QueryCustomerData says more than one account matches, show the matches and ask which one the banker means.
@@ -3708,6 +3712,7 @@ subagent CustomerData360:
                 with customerName=...
                 with currentRecordId=@variables.currentRecordId
                 with currentObjectApiName=@variables.currentObjectApiName
+            go_to_SemanticDataAnalysis: @utils.transition to @subagent.SemanticDataAnalysis
 
     actions:
         DescribeCustomerData:

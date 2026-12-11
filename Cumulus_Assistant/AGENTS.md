@@ -87,7 +87,7 @@ This matches the live `Cumulus_Assistant.v31` in the storm org (`jdo-gj9q5q`).
 
 ## CustomerData360 subagent
 
-Last subagent in `Cumulus_Assistant.agent`. The router sends it a client's Data 360 data that is not a CRM record (web and marketing engagement, trades, propensity scores), and a client's own risk questions: why the client is flagged, risk drivers, flagged and high-risk transactions, MCC exposure. Portfolio-wide risk metrics stay with `SemanticDataAnalysis`. Two Apex actions, both returning one JSON string so errors reach the agent as `status: "ERROR"` with a message instead of an action failure:
+Last subagent in `Cumulus_Assistant.agent`. The router sends it a client's Data 360 data that is not a CRM record (web and marketing engagement, trades, propensity scores), and a client's own risk questions: why the client is flagged, risk drivers, flagged and high-risk transactions, MCC exposure. Portfolio-wide risk metrics stay with `SemanticDataAnalysis`. A subagent stays active across follow-up turns, so each of the two has a `go_to_` handoff to the other: `CustomerData360` hands an all-clients or ranking question to `SemanticDataAnalysis` before it queries, and `SemanticDataAnalysis` hands one client's risk question to `CustomerData360`. Two Apex actions, both returning one JSON string so errors reach the agent as `status: "ERROR"` with a message instead of an action failure:
 
 | Action | Apex | Input → output |
 |---|---|---|
