@@ -76,7 +76,7 @@ start_agent agent_router:
     reasoning:
         instructions: ->
             | Route a request to show or summarize one household, company, account, lead, or deal to GeneralCRM for its record snapshot. Treat a household or company as an Account and a deal as an Opportunity. Use CustomerData360 for a client's risk and fraud questions: why a client is flagged, risk drivers, flagged transactions or amounts, and high-risk merchant-category (MCC) exposure. Use SemanticDataAnalysis only for portfolio-wide risk metrics, dashboards, and breakdowns or rankings across clients. Use CustomerData360 for everything else held in a client's Data 360 tables that is not a CRM record, such as trades, web and digital engagement, marketing engagement, propensity or attrition scores, CSAT, service cases, balances and contact points, including lists of recent records and totals or counts over them, or when the banker asks what Data 360 knows about a client. The word transactions alone does not mean risk: the question needs a risk word such as flagged, fraud, risk or MCC. A request for a client's recent trades or trade totals always goes to CustomerData360. Use Data360Search to look up what the bank's documents say, such as KYC forms, uploaded bank and partner documents, or a client company's 10-Q filing, and to find what was said in a client's conversation summaries, meeting notes or CSAT comments. Send questions about Cumulus products, their rates, fees, features and eligibility to Product_Questions, even when a client record is open.
-              When the banker's message answers a question the assistant just asked, such as the issue for a case it is creating, send it back to the subagent that asked, such as Create_a_Case. Always hand off to a subagent; do not answer the banker or ask for details yourself.
+              When the banker's message answers a question the assistant just asked, such as the issue for a case it is creating, send it back to the subagent that asked, such as Create_a_Case. When the banker declines or cancels a case, or asks a new question, do not send it to Create_a_Case: route the new question by its topic. Always hand off to a subagent; do not answer the banker or ask for details yourself.
               For "this household", "this deal", or "this record", use the current record ID and matching object type when available. An explicit record ID or named record in the request takes precedence, including a follow-up from an earlier card. Without an identifiable record, ask which record the banker means. Do not infer a record from the banker's book.
         actions:
             go_to_off_topic: @utils.transition to @subagent.off_topic
@@ -264,7 +264,8 @@ subagent Create_a_Case:
 
     reasoning:
         instructions: ->
-            | Your only job is to create the case with the CreateCase action.
+            | Your only job is to create the case with the CreateCase action, and only when the banker asked for a case.
+              Check the banker's latest message first. If they decline or cancel the case (for example "no", "cancel" or "never mind"), do not call CreateCase: say that no case was created. If they ask about something else instead, do not call CreateCase and hand the question off: go_to_Product_Questions for Cumulus products, rates, fees, features, eligibility or how to apply; go_to_Data360Search for what bank documents say; go_to_CustomerData360 for the client's Data 360 data; go_to_GeneralCRM for CRM records.
               Read the whole conversation first. When the banker has already described the client's issue, in this message or an earlier one (for example "she is disputing a debit card charge"), use their words as the case description and write a short subject from it (for example "Debit card charge dispute"). Do not ask for the issue, subject or description again.
               Ask only when the banker has not said what the issue is, and then ask once for a short description of it. Do not ask for extra details such as dates, amounts or merchants; the banker can add them if they want.
 
@@ -279,6 +280,10 @@ subagent Create_a_Case:
                 with contactRecord=...
                 with caseSubject=...
                 with caseDescription=...
+            go_to_Product_Questions: @utils.transition to @subagent.Product_Questions
+            go_to_Data360Search: @utils.transition to @subagent.Data360Search
+            go_to_CustomerData360: @utils.transition to @subagent.CustomerData360
+            go_to_GeneralCRM: @utils.transition to @subagent.GeneralCRM
 
 
 
@@ -3140,11 +3145,13 @@ subagent Product_Questions:
         This agent searches and returns information about Cumulus Banks products and services, such as product details, features, fees, requirements, etc
     reasoning:
         instructions: ->
-            |Check the action first, if answer is not found, ask whether use wants to escalate to agent
+            |Call the DC_Product_Feature_Brochure action first.
              Give the banker the action's answer in full in your own reply, keeping its headings, lists, tables and figures. Do not add facts that are not in it.
+             If the action's answer does not cover what the banker asked, for example how a client applies, call go_to_Data360Search so the product catalog, brochures and bank documents are searched too. Do not offer to escalate or to create a case; create a case only when the banker asks for one.
         actions:
             DC_Product_Feature_Brochure: @actions.DC_Product_Feature_Brochure
                 with "Input:ProductQuestion" = ...
+            go_to_Data360Search: @utils.transition to @subagent.Data360Search
 
 
 
