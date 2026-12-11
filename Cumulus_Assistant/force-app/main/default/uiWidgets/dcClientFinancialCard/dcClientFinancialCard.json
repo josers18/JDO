@@ -1,0 +1,241 @@
+{
+  "type": "lightning__agentforceWidget",
+  "contentBody": {
+    "widgetBody": {
+      "definition": "tile/widget",
+      "children": [
+        {
+          "definition": "tile/container",
+          "attributes": {
+            "variant": "default"
+          },
+          "children": [
+            {
+              "definition": "tile/column",
+              "attributes": {
+                "gap": "md",
+                "align": "stretch",
+                "width": "stretch"
+              },
+              "children": [
+                {
+                  "definition": "tile/row",
+                  "attributes": {
+                    "gap": "sm",
+                    "align": "start",
+                    "isWrapped": false
+                  },
+                  "children": [
+                    {
+                      "definition": "tile/icon",
+                      "attributes": {
+                        "alt": "Financial summary",
+                        "name": "dollar-sign",
+                        "size": "sm",
+                        "color": "primary"
+                      }
+                    },
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "none",
+                        "align": "start",
+                        "width": "stretch"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.clientName}",
+                            "variant": "h4",
+                            "weight": "semibold"
+                          }
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "Financial summary from Data 360, newest snapshot per product",
+                            "variant": "caption",
+                            "color": "muted"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "definition": "tile/row",
+                  "attributes": {
+                    "gap": "md",
+                    "align": "start",
+                    "isWrapped": true
+                  },
+                  "children": [
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "none",
+                        "align": "start",
+                        "width": "auto"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "Deposits",
+                            "variant": "caption",
+                            "color": "muted",
+                            "weight": "medium"
+                          }
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.depositsTotal}",
+                            "variant": "h3",
+                            "weight": "semibold"
+                          }
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.depositsDetail}",
+                            "variant": "caption",
+                            "color": "muted"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "none",
+                        "align": "start",
+                        "width": "auto"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "Investments",
+                            "variant": "caption",
+                            "color": "muted",
+                            "weight": "medium"
+                          }
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.investmentsTotal}",
+                            "variant": "h3",
+                            "weight": "semibold"
+                          }
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.investmentsDetail}",
+                            "variant": "caption",
+                            "color": "muted"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "definition": "tile/row",
+                  "attributes": {
+                    "gap": "md",
+                    "align": "start",
+                    "isWrapped": true
+                  },
+                  "children": [
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "none",
+                        "align": "start",
+                        "width": "auto"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "Loans",
+                            "variant": "caption",
+                            "color": "muted",
+                            "weight": "medium"
+                          }
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.loansTotal}",
+                            "variant": "h3",
+                            "weight": "semibold"
+                          }
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.loansDetail}",
+                            "variant": "caption",
+                            "color": "muted"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "none",
+                        "align": "start",
+                        "width": "auto"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "Credit lines (limit)",
+                            "variant": "caption",
+                            "color": "muted",
+                            "weight": "medium"
+                          }
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.creditLinesTotal}",
+                            "variant": "h3",
+                            "weight": "semibold"
+                          }
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.creditLinesDetail}",
+                            "variant": "caption",
+                            "color": "muted"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "definition": "tile/link",
+                  "attributes": {
+                    "href": "{!$attrs.recordUrl}",
+                    "text": "Open account",
+                    "underline": "always"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

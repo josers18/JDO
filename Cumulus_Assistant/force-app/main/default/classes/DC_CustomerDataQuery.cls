@@ -63,9 +63,10 @@ public with sharing class DC_CustomerDataQuery {
         List<Response> responses = new List<Response>();
         for (Request req : requests) {
             Response res = new Response();
-            res.result = JSON.serialize(req == null
+            Result result = req == null
                 ? failure('Missing request.')
-                : run(req.sql, req.currentRecordId, req.currentObjectApiName, req.customerName));
+                : run(req.sql, req.currentRecordId, req.currentObjectApiName, req.customerName);
+            res.result = JSON.serialize(result);
             responses.add(res);
         }
         return responses;
@@ -188,7 +189,7 @@ public with sharing class DC_CustomerDataQuery {
     }
 
     /** Finds the one Account the running user can see with this name, or asks which one is meant. */
-    private static String namedAccountId(String customerName) {
+    public static String namedAccountId(String customerName) {
         String name = customerName.trim();
         List<Account> found = [SELECT Id, Name FROM Account WHERE Name = :name ORDER BY Name LIMIT 6];
         if (found.isEmpty()) {

@@ -1,0 +1,5 @@
+{
+  "title": "DC Client Financial Card",
+  "description": "DC_ClientFinancialSummary output rendered as the dcClientFinancialCard HXL widget in Agentforce",
+  "lightning:type": "@apexClassType/c__DC_ClientFinancialSummary$Summary"
+}

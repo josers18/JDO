@@ -29,6 +29,10 @@ Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [
 
 ## [December 2026] — 2026-12-01 → present
 
+### Removed
+
+- **Cumulus_Assistant QueryCustomerData table card** (PR [#237](https://github.com/josers18/JDO/pull/237)): `DC_QueryTable`, its test, the `c__dcQueryTableCard` type and the `dcQueryTableCard` widget were removed from the repo, so answers are written as briefings rather than tables. On 2026-12-11 they were also deleted from `jdo-gj9q5q`, together with agent versions v42–v49, which referenced them. See `Cumulus_Assistant/AGENTS.md`.
+
 ### Added
 
 - **AFD360_Utilities Document AI upload** (PR [#224](https://github.com/josers18/JDO/pull/224)) — the Connect API form gets an **Attach document** picker for operations with a `files` body (extract data, detect schema, generate schema). The file is base64-encoded on send and shortened in the approval preview and Wire; `/api/connect` accepts 20 MB bodies. `idpConfigurationIdOrName` gains a **Choose from org** picker. Extraction output (an HTML-escaped JSON string of typed nodes) now opens in **Readable** as a field list with confidence scores (`shared/documentAi.ts`). Run Document AI process takes no file; it reads the configuration's source DMO.

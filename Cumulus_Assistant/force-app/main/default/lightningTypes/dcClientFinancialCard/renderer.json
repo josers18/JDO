@@ -1,0 +1,23 @@
+{
+  "renderer": {
+    "componentOverrides": {
+      "$": {
+        "definition": "@widget/c/dcClientFinancialCard",
+        "attributes": {
+          "found": "{!$attrs.found}",
+          "message": "{!$attrs.message}",
+          "clientName": "{!$attrs.clientName}",
+          "depositsTotal": "{!$attrs.depositsTotal}",
+          "depositsDetail": "{!$attrs.depositsDetail}",
+          "loansTotal": "{!$attrs.loansTotal}",
+          "loansDetail": "{!$attrs.loansDetail}",
+          "investmentsTotal": "{!$attrs.investmentsTotal}",
+          "investmentsDetail": "{!$attrs.investmentsDetail}",
+          "creditLinesTotal": "{!$attrs.creditLinesTotal}",
+          "creditLinesDetail": "{!$attrs.creditLinesDetail}",
+          "recordUrl": "{!$attrs.recordUrl}"
+        }
+      }
+    }
+  }
+}

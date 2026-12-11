@@ -1,0 +1,5 @@
+{
+  "title": "DC Contact Points Card",
+  "description": "DC_ContactPoints output rendered as the dcContactPointsCard HXL widget in Agentforce",
+  "lightning:type": "@apexClassType/c__DC_ContactPoints$Summary"
+}

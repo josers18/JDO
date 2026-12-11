@@ -79,9 +79,14 @@ private class DC_CustomerDataTest {
     static void allowlistLoadsDeployedCustomMetadata() {
         List<DC_CustomerDataSource.AllowedTable> tables = DC_CustomerDataSource.allowlist();
         Assert.isFalse(tables.isEmpty(), 'Deploy the DC_Agent_Data_Source__mdt records with the classes');
+        Set<String> names = new Set<String>();
         for (DC_CustomerDataSource.AllowedTable t : tables) {
-            Assert.isTrue(t.dmoName.endsWith('__dlm'), t.dmoName);
+            Assert.isTrue(t.dmoName.endsWith('__dlm') || t.dmoName.endsWith('__cio'), t.dmoName);
+            names.add(t.dmoName);
         }
+        // Client risk drivers and flagged transactions come from these calculated insights.
+        Assert.isTrue(names.contains('Fraud_Pattern_Features__cio'), 'Deploy the fraud pattern feature record');
+        Assert.isTrue(names.contains('Fraud_Pattern_Flagged_Txns__cio'), 'Deploy the flagged transaction record');
     }
 
     // --- describe ---
