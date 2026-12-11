@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Data 360 search indexes that the Cumulus Assistant SearchCustomerContent action may search. The record's developer name is the source name the agent passes. Sources with a client key field are limited to the client in scope.</description>
+    <label>DC Agent Search Source</label>
+    <pluralLabel>DC Agent Search Sources</pluralLabel>
+    <visibility>Public</visibility>
+</CustomObject>

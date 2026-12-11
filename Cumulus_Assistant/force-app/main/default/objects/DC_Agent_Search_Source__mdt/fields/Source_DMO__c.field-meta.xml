@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Source_DMO__c</fullName>
+    <description>DMO the index was built on. Its Id__c matches the chunk SourceRecordId__c.</description>
+    <externalId>false</externalId>
+    <label>Source DMO</label>
+    <length>80</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

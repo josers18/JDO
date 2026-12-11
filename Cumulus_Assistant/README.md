@@ -20,6 +20,7 @@ The Cumulus Bank Agentforce agent definition + the GenAiFunctions that drive it.
 | `aiAuthoringBundles/Cumulus_Assistant/Cumulus_Assistant.bundle-meta.xml` | Bundle metadata: `bundleType=AGENT`. Do not pin a `<target>` to a published version; it blocks deploys. |
 | `genAiFunctions/DC_Product_Offers/` | GenAiFunction wrapping the `Product_Offers` retriever. Output `promptResponse` is typed `c__markdownResponse` so Agentforce auto-routes it through the markdown renderer. |
 | `classes/DC_CustomerData*.cls` | Apex behind the `CustomerData360` subagent: `DC_CustomerDataDescribe` (find tables and columns), `DC_CustomerDataQuery` (run guarded SQL), `DC_CustomerDataSource` (allowlist and Data 360 SQL), `DC_CustomerDataTest`. `classes/DC_ClientFinancialSummary.cls` is the typed action behind the financial summary card, with `lightningTypes/dcClientFinancialCard` and `uiWidgets/dcClientFinancialCard` (HXL, needs API v67+). `classes/DC_ContactPoints.cls` is the same for the contact points card (`lightningTypes/dcContactPointsCard`, `uiWidgets/dcContactPointsCard`). `QueryCustomerData` returns rows only; the earlier table card (`DC_QueryTable`, `dcQueryTableCard`) was removed from the repo and from `jdo-gj9q5q`. |
+| `classes/DC_CustomerContentSearch.cls` + `objects/DC_Agent_Search_Source__mdt/` | `SearchCustomerContent` action behind the `Data360Search` subagent, and the allowlist of 8 Data 360 search indexes it may search (hand-written `DC_Agent_Search_Source.*` records). Test: `DC_CustomerContentSearchTest`. |
 | `objects/DC_Agent_Data_Source__mdt/` + `customMetadata/` | Allowlist of the 140 customer-ready DMOs the subagent may query. Generated, do not hand-edit. |
 | `scripts/generate_dc_agent_data_source.py` | Regenerates the allowlist records from the DataCloud_Inventory workbook. |
 
@@ -59,6 +60,37 @@ Regenerate the allowlist after the inventory changes. The script reads `../DataC
 python3 -I scripts/generate_dc_agent_data_source.py
 ```
 
+## Data360Search subagent
+
+`Data360Search` (label "Search Bank Documents") answers from the org's Data 360 search indexes: what a KYC form, uploaded bank or partner document, product sheet, brochure or 10-Q filing says, and what was said in a client's conversation summaries, meeting notes or CSAT comments. `CustomerData360` uses the same action for what was said or written about a client, and keeps `QueryCustomerData` for counts, dates and scores. Each of the two subagents can hand off to the other.
+
+**`SearchCustomerContent`** (`apex://DC_CustomerContentSearch`) takes `source`, `query`, `customerName`, `currentRecordId`, `currentObjectApiName` and `maxResults` (1 to 10, default 5). It returns one JSON string `{status, message, source, results:[{text, score, reference}]}`. The agent never writes the SQL. The class builds the query below from the source's custom metadata record:
+
+```sql
+SELECT c.Chunk__c AS text, v.score__c AS score, c.SourceRecordId__c AS reference
+FROM vector_search(TABLE(<Index>_index__dlm), '<query>', '', <k>) v      -- hybrid_search / hybrid_score__c for Hybrid sources
+JOIN <Index>_chunk__dlm c ON v.RecordId__c = c.RecordId__c
+[JOIN <Source DMO> s ON c.SourceRecordId__c = s.Id__c WHERE s.<client key> IN (<client IDs>)]
+ORDER BY score DESC LIMIT <n>
+```
+
+Client sources are limited to the client's linked source IDs, resolved the same way as `$CLIENT_IDS` (`DC_CustomerDataQuery.clientIds`). The filter runs after the search, so client sources search 5,000 candidates and document sources 50. A query that prefilters inside the search returned no rows. The query is whitespace-normalized, capped at 500 characters and escaped. Index and field names from the metadata must match `^[A-Za-z0-9_]+$`. Results are HTML-unescaped, scores are rounded to 3 places, and file paths are shortened to the file name.
+
+The allowlist is `DC_Agent_Search_Source__mdt` (`Index_Name__c`, `Search_Type__c`, `Source_DMO__c`, `Client_Key_Field__c`, `Description__c`). The allowlist generator deletes only `DC_Agent_Data_Source.*` records, so these hand-written records survive regeneration.
+
+| Source | Index | Search | Client key |
+|---|---|---|---|
+| `Client_Conversations` | `InteractionSummary_Home` | Vector | `InteractionSummary_Home__dlm.AccountId__c` |
+| `Meeting_Notes` | `Meeting_Note_c_Home` | Vector | `Meeting_Note_c_Home__dlm.Account_c__c` |
+| `Client_Feedback` | `CSAT` | Vector | `CSAT__dlm.AccountId__c` |
+| `KYC_Forms` | `KYC_Hybrid` | Hybrid | none |
+| `Product_Catalog` | `Cumulus_Products` | Hybrid | none |
+| `Product_Brochures` | `Financial_Products_Brochures` | Hybrid | none |
+| `Bank_Documents` | `FileUDMO_SI` | Hybrid | none |
+| `Quarterly_Earnings` | `Quarterly_Earnings_10Q` | Vector | none |
+
+Left out: `EAC_Documents` (empty), `KYC_Data` (unreadable chunks; `KYC_Hybrid` covers the same forms) and `Quarterly_Earnings_10QPDF` (same filings as the HTML index). KYC search for one client also returns other clients' forms, so the instructions tell the agent to use only passages whose file name is that client's form. The 10-Q indexes have no keyword index (`hybrid_search` fails on them), and a statement table can rank below the top 5, so the agent retries once with `maxResults` 10 and a shorter query before trying another source.
+
 ## Cross-project dependency
 
 The `DC_Product_Offers` GenAiFunction's `output/schema.json` types `promptResponse` as `c__markdownResponse`. That type is owned by sibling project `DC_AgentForce_Markdown_Renderer/` (Lightning Type + LWC). **Deploy the renderer project FIRST**, otherwise this project's deploy will fail at the type lookup.
@@ -86,10 +118,10 @@ sf project deploy start --source-dir force-app --target-org my-org --wait 10
 # Step 2: deploy this project (agent, GenAiFunction, Apex, allowlist) and run its Apex tests
 cd ../Cumulus_Assistant
 sf project deploy start --source-dir force-app --target-org my-org --wait 30 \
-  --test-level RunSpecifiedTests --tests DC_CustomerDataTest
+  --test-level RunSpecifiedTests --tests DC_CustomerDataTest --tests DC_CustomerContentSearchTest
 ```
 
-The agent bundle is large (~3.7K lines) — deploys take longer than typical metadata. Allow a 10+ minute wait window. Assign the `DC_CustomerData360_User` permission set (Apex class access to `DC_CustomerDataDescribe` and `DC_CustomerDataQuery`) to each user who uses the agent. Data Cloud query access is a separate grant. Without both, the subagent's actions fail at runtime.
+The agent bundle is large (~3.7K lines) — deploys take longer than typical metadata. Allow a 10+ minute wait window. Assign the `DC_CustomerData360_User` permission set (Apex class access to the `DC_CustomerData*`, `DC_ClientFinancialSummary`, `DC_ContactPoints` and `DC_CustomerContentSearch` actions) to each user who uses the agent. Data Cloud query access is a separate grant. Without both, the subagent's actions fail at runtime.
 
 ## Related
 

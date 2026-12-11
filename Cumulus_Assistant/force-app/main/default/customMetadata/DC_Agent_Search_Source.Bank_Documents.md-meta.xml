@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Bank Documents</label>
+    <protected>false</protected>
+    <values>
+        <field>Client_Key_Field__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Description__c</field>
+        <value xsi:type="xsd:string">Uploaded bank documents: corporate documents, current product offers, and partner and client files such as OPERS, CFSCU and Meril.</value>
+    </values>
+    <values>
+        <field>Index_Name__c</field>
+        <value xsi:type="xsd:string">FileUDMO_SI</value>
+    </values>
+    <values>
+        <field>Search_Type__c</field>
+        <value xsi:type="xsd:string">Hybrid</value>
+    </values>
+    <values>
+        <field>Source_DMO__c</field>
+        <value xsi:type="xsd:string">RagFileUDMO__dlm</value>
+    </values>
+</CustomMetadata>
