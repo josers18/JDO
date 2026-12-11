@@ -76,10 +76,7 @@ public with sharing class DC_CustomerDataQuery {
         try {
             String statement = checkedStatement(sql);
             if (statement.contains(CLIENT_TOKEN)) {
-                String clientIds = String.isBlank(customerName)
-                    ? clientIdList(currentRecordId, currentObjectApiName)
-                    : clientIdList(namedAccountId(customerName), 'Account');
-                statement = statement.replace(CLIENT_TOKEN, clientIds);
+                statement = statement.replace(CLIENT_TOKEN, clientIds(customerName, currentRecordId, currentObjectApiName));
             }
             return toResult(DC_CustomerDataSource.execute(statement));
         } catch (QueryRejectedException e) {
@@ -125,6 +122,13 @@ public with sharing class DC_CustomerDataQuery {
             }
         }
         return ENDS_WITH_LIMIT.matcher(stmt).find() ? stmt : stmt + ' LIMIT ' + DC_CustomerDataSource.MAX_ROWS;
+    }
+
+    /** The client's quoted source record IDs for an IN list: the named client, else the Account in context. */
+    public static String clientIds(String customerName, String currentRecordId, String currentObjectApiName) {
+        return String.isBlank(customerName)
+            ? clientIdList(currentRecordId, currentObjectApiName)
+            : clientIdList(namedAccountId(customerName), 'Account');
     }
 
     /** Quoted, comma-separated source record IDs linked to the account's unified profile. */

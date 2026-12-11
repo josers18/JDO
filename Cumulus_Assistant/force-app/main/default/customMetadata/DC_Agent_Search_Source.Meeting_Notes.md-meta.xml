@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Meeting Notes</label>
+    <protected>false</protected>
+    <values>
+        <field>Client_Key_Field__c</field>
+        <value xsi:type="xsd:string">Account_c__c</value>
+    </values>
+    <values>
+        <field>Description__c</field>
+        <value xsi:type="xsd:string">Advisor meeting notes for the client, such as financial plan reviews and business planning sessions.</value>
+    </values>
+    <values>
+        <field>Index_Name__c</field>
+        <value xsi:type="xsd:string">Meeting_Note_c_Home</value>
+    </values>
+    <values>
+        <field>Search_Type__c</field>
+        <value xsi:type="xsd:string">Vector</value>
+    </values>
+    <values>
+        <field>Source_DMO__c</field>
+        <value xsi:type="xsd:string">Meeting_Note_c_Home__dlm</value>
+    </values>
+</CustomMetadata>

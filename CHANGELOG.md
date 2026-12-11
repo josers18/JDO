@@ -35,6 +35,7 @@ Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [
 
 ### Added
 
+- **Cumulus_Assistant Data 360 search**: a new `Data360Search` subagent ("Search Bank Documents") and a `SearchCustomerContent` action (`DC_CustomerContentSearch`) answer from 8 Data 360 search indexes: client conversation summaries, meeting notes and CSAT comments (limited to the client in scope), KYC forms, product sheets, brochures, uploaded bank documents and 10-Q filings. Sources are allowlisted in the new `DC_Agent_Search_Source__mdt`; the agent picks a source and never writes the SQL. `CustomerData360` uses the same action for what was said about a client. See `Cumulus_Assistant/README.md`.
 - **AFD360_Utilities Document AI upload** (PR [#224](https://github.com/josers18/JDO/pull/224)) — the Connect API form gets an **Attach document** picker for operations with a `files` body (extract data, detect schema, generate schema). The file is base64-encoded on send and shortened in the approval preview and Wire; `/api/connect` accepts 20 MB bodies. `idpConfigurationIdOrName` gains a **Choose from org** picker. Extraction output (an HTML-escaped JSON string of typed nodes) now opens in **Readable** as a field list with confidence scores (`shared/documentAi.ts`). Run Document AI process takes no file; it reads the configuration's source DMO.
 
 ---

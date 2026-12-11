@@ -24,7 +24,7 @@ config:
         thought_chunks: True
         citation: True
         groundedness: True
-        reset_to_initial_node: False
+        reset_to_initial_node: True
         user_skills: False
 
 model_config:
@@ -75,7 +75,8 @@ start_agent agent_router:
         model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
     reasoning:
         instructions: ->
-            | Route a request to show or summarize one household, company, account, lead, or deal to GeneralCRM for its record snapshot. Treat a household or company as an Account and a deal as an Opportunity. Use CustomerData360 for a client's risk and fraud questions: why a client is flagged, risk drivers, flagged transactions or amounts, and high-risk merchant-category (MCC) exposure. Use SemanticDataAnalysis only for portfolio-wide risk metrics, dashboards, and breakdowns or rankings across clients. Use CustomerData360 for everything else held in a client's Data 360 tables that is not a CRM record, such as trades, web and digital engagement, marketing engagement, propensity or attrition scores, CSAT, service cases, balances and contact points, including lists of recent records and totals or counts over them, or when the banker asks what Data 360 knows about a client. The word transactions alone does not mean risk: the question needs a risk word such as flagged, fraud, risk or MCC. A request for a client's recent trades or trade totals always goes to CustomerData360.
+            | Route a request to show or summarize one household, company, account, lead, or deal to GeneralCRM for its record snapshot. Treat a household or company as an Account and a deal as an Opportunity. Use CustomerData360 for a client's risk and fraud questions: why a client is flagged, risk drivers, flagged transactions or amounts, and high-risk merchant-category (MCC) exposure. Use SemanticDataAnalysis only for portfolio-wide risk metrics, dashboards, and breakdowns or rankings across clients. Use CustomerData360 for everything else held in a client's Data 360 tables that is not a CRM record, such as trades, web and digital engagement, marketing engagement, propensity or attrition scores, CSAT, service cases, balances and contact points, including lists of recent records and totals or counts over them, or when the banker asks what Data 360 knows about a client. The word transactions alone does not mean risk: the question needs a risk word such as flagged, fraud, risk or MCC. A request for a client's recent trades or trade totals always goes to CustomerData360. Use Data360Search to look up what the bank's documents say, such as KYC forms, uploaded bank and partner documents, or a client company's 10-Q filing, and to find what was said in a client's conversation summaries, meeting notes or CSAT comments. Send questions about Cumulus products, their rates, fees, features and eligibility to Product_Questions, even when a client record is open.
+              When the banker's message answers a question the assistant just asked, such as the issue for a case it is creating, send it back to the subagent that asked, such as Create_a_Case. Always hand off to a subagent; do not answer the banker or ask for details yourself.
               For "this household", "this deal", or "this record", use the current record ID and matching object type when available. An explicit record ID or named record in the request takes precedence, including a follow-up from an earlier card. Without an identifiable record, ask which record the banker means. Do not infer a record from the banker's book.
         actions:
             go_to_off_topic: @utils.transition to @subagent.off_topic
@@ -100,6 +101,7 @@ start_agent agent_router:
             go_to_Product_Offers: @utils.transition to @subagent.Product_Offers
             go_to_SemanticDataAnalysis: @utils.transition to @subagent.SemanticDataAnalysis
             go_to_CustomerData360: @utils.transition to @subagent.CustomerData360
+            go_to_Data360Search: @utils.transition to @subagent.Data360Search
 
 subagent off_topic:
     label: "Off Topic"
@@ -262,8 +264,15 @@ subagent Create_a_Case:
 
     reasoning:
         instructions: ->
-            | Your only job is to call the Salesforce Flow called "Create Case" per the action associated with this Topic. But make sure you ask the customer for xxx details
-              
+            | Your only job is to create the case with the CreateCase action.
+              Read the whole conversation first. When the banker has already described the client's issue, in this message or an earlier one (for example "she is disputing a debit card charge"), use their words as the case description and write a short subject from it (for example "Debit card charge dispute"). Do not ask for the issue, subject or description again.
+              Ask only when the banker has not said what the issue is, and then ask once for a short description of it. Do not ask for extra details such as dates, amounts or merchants; the banker can add them if they want.
+
+            if @variables.currentRecordId is None or @variables.currentRecordId == "":
+                | No client record is open. Do not call CreateCase yet: ask the banker to open the client's account record and then ask again, because the case needs that record as its contact.
+            else:
+                | The client is the record the banker has open (Current Record ID {!@variables.currentRecordId}); use it as the contact record. Do not ask which client.
+
 
         actions:
             CreateCase: @actions.CreateCase
@@ -3132,6 +3141,7 @@ subagent Product_Questions:
     reasoning:
         instructions: ->
             |Check the action first, if answer is not found, ask whether use wants to escalate to agent
+             Give the banker the action's answer in full in your own reply, keeping its headings, lists, tables and figures. Do not add facts that are not in it.
         actions:
             DC_Product_Feature_Brochure: @actions.DC_Product_Feature_Brochure
                 with "Input:ProductQuestion" = ...
@@ -3163,7 +3173,7 @@ subagent Product_Questions:
                     description: |
                         The prompt response generated by the action based on the specified prompt and input.
                     label: "Prompt Response"
-                    is_displayable: True
+                    is_displayable: False
                     filter_from_agent: False
             progress_indicator_message: "Retrieving Product Details..."
 
@@ -3694,6 +3704,7 @@ subagent CustomerData360:
               For job changes and employment events, query BT_UserGems_Job_Changes__dlm and filter with WHERE account_id__c IN ($CLIENT_IDS). Select event_date__c, event_type__c, old_title__c, new_title__c and new_employer_name__c, and use ORDER BY event_date__c DESC with LIMIT. For ESG scores and ratings, query BT_MSCI_ESG_Scores__dlm and filter with WHERE account_id__c IN ($CLIENT_IDS). Select profile_month__c, msci_esg_rating__c, esg_score_overall__c, environmental_score__c, social_score__c, governance_score__c and controversy_flag_count__c, and use ORDER BY profile_month__c DESC with LIMIT 5 for the most recent months. If a table returns no rows for the client, say that table returned no matching rows, not that the data does not exist.
               For an overview or total of the client's deposits, loans, investments and credit lines together, call {!@actions.GetClientFinancialSummary} with customerName set to the client the banker named, or empty for the Account in context. Its card already shows the four totals, so do not restate them. Add one sentence on anything to flag, such as a product whose newest snapshot is old. For a list of individual accounts, loans or holdings, or for a single product family, use the QueryCustomerData steps above instead.
               For a request for a client's contact details, or for email and phone together, call {!@actions.GetClientContactPoints} with customerName set to the client the banker named, or empty for the Account in context. Its card already lists the deduplicated emails and phone numbers, so do not list them again. Add one sentence on anything to flag, such as the same number stored in several formats. For only one email or phone question, the SQL step above is fine.
+              For what was said or written about a client, such as what was discussed in recent conversations or meetings, or what the client complained about or praised in CSAT comments, call {!@actions.SearchCustomerContent} with source Client_Conversations, Meeting_Notes or Client_Feedback, the banker's question as query, and customerName set as for QueryCustomerData. Answer only from the returned passages and do not show record Ids. Keep using QueryCustomerData for counts, dates and scores. For documents such as KYC forms, product sheets, bank documents or 10-Q filings, call go_to_Data360Search.
               If QueryCustomerData returns status ERROR, read the message, fix the SQL once and retry. If it fails again, tell the banker in plain words what could not be retrieved.
               Answer only from returned rows and never invent values. Say when results are truncated. Write each answer as a short briefing for the banker, not a readout of the query: say what the rows show about the client, such as the latest activity, the size or direction of a total, the largest item, a pattern, or a gap in the data, and support it with the few figures that matter, with thousands separators on large numbers such as 161,952,098.22. Do not paste the rows back, and do not write a markdown table; a short bulleted list of up to five items is fine when the banker needs to pick one out. When you show values that come from more than one query, such as recommendation names, list them with plain labels instead of raw column names. Do not show SQL unless the banker asks for it. End each answer from QueryCustomerData with one Source line naming the Data 360 table or tables you read and the snapshot or latest row date, for example Source: Loans__dlm, snapshot Jan 15, 2025.
         actions:
@@ -3712,7 +3723,15 @@ subagent CustomerData360:
                 with customerName=...
                 with currentRecordId=@variables.currentRecordId
                 with currentObjectApiName=@variables.currentObjectApiName
+            SearchCustomerContent: @actions.SearchCustomerContent
+                with source=...
+                with query=...
+                with customerName=...
+                with maxResults=...
+                with currentRecordId=@variables.currentRecordId
+                with currentObjectApiName=@variables.currentObjectApiName
             go_to_SemanticDataAnalysis: @utils.transition to @subagent.SemanticDataAnalysis
+            go_to_Data360Search: @utils.transition to @subagent.Data360Search
 
     actions:
         DescribeCustomerData:
@@ -3812,4 +3831,101 @@ subagent CustomerData360:
                     complex_data_type_name: "c__dcContactPointsCard"
                     description: "Client contact points, shown to the user as a card"
                     is_displayable: True
+                    filter_from_agent: False
+        SearchCustomerContent:
+            description: "Search one Data 360 content source and return the best matching passages, each with a score and a reference (file name or record Id). Sources: Client_Conversations (the client's interaction summaries), Meeting_Notes (advisor meeting notes for the client), Client_Feedback (the client's CSAT comments), KYC_Forms (Know Your Customer forms), Product_Catalog (product sheets with rates, APRs, fees and terms), Product_Brochures (brochures and planning guides), Bank_Documents (uploaded corporate documents, product offers and partner files), Quarterly_Earnings (client companies' 10-Q filings)."
+            label: "Search Customer Content"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Searching Data 360 content..."
+            target: "apex://DC_CustomerContentSearch"
+            inputs:
+                source: string
+                    description: "One of Client_Conversations, Meeting_Notes, Client_Feedback, KYC_Forms, Product_Catalog, Product_Brochures, Bank_Documents or Quarterly_Earnings"
+                    is_required: True
+                    is_user_input: False
+                query: string
+                    description: "What to look for, in the banker's own words, including the client, company or product name"
+                    is_required: True
+                    is_user_input: False
+                customerName: string
+                    description: "Full name of the client the banker named, such as Julie E Morris; leave empty to use the Account the banker is viewing. Used only by Client_Conversations, Meeting_Notes and Client_Feedback."
+                    is_required: False
+                    is_user_input: False
+                currentRecordId: string
+                    description: "Id of the record the user is viewing"
+                    is_required: False
+                    is_user_input: False
+                currentObjectApiName: string
+                    description: "Object API name of the current record, such as Account"
+                    is_required: False
+                    is_user_input: False
+                maxResults: integer
+                    description: "How many passages to return, 1 to 10. Leave empty for 5; use 10 when retrying a long document such as a 10-Q filing."
+                    is_required: False
+                    is_user_input: False
+            outputs:
+                result: string
+                    description: "JSON with status, message, source and results, each with text, score and reference"
+                    is_displayable: False
+                    filter_from_agent: False
+
+subagent Data360Search:
+    label: "Search Bank Documents"
+    description: "Search the bank's Data 360 documents and notes: KYC forms, uploaded corporate and partner documents such as OPERS, CFSCU and Meril files, current product offer documents, product sheets and brochures, and client companies' 10-Q filings, plus a client's conversation summaries, meeting notes and CSAT comments. Use when the banker asks what a document, form, filing or note says, or what was discussed with a client."
+    reasoning:
+        instructions: ->
+            | Answer from the Data 360 search indexes with {!@actions.SearchCustomerContent}.
+              Pick the source that fits the question: Client_Conversations for what was discussed with a client in calls, meetings and visits; Meeting_Notes for advisor meeting notes; Client_Feedback for what a client said in CSAT surveys; KYC_Forms for a client's KYC details such as occupation, source of funds and risk rating; Product_Catalog for product rates, APRs, fees, minimums and terms; Product_Brochures for brochures and planning guides; Bank_Documents for uploaded corporate documents, current product offers and partner files such as OPERS, CFSCU and Meril; Quarterly_Earnings for a client company's 10-Q figures and disclosures. Pass the banker's question as query, in their own words, with the client, company or product name.
+              For Client_Conversations, Meeting_Notes and Client_Feedback, pass the client's full name as customerName when the banker names one, and leave it empty to use the Account in context. If the action asks for a client account or name, ask the banker which client they mean. For KYC_Forms, put the client's name in query and use only passages whose reference is that client's form, because other clients' forms can match too.
+              If a source returns no passages, or none that answer the question, search it once more with maxResults 10 and a shorter query of the key terms, then try one other source that fits before saying the documents do not cover it. If status is ERROR, tell the banker in plain words what could not be searched.
+              Answer only from the returned text and never invent figures, rates or quotes. Give the banker what they asked for in a short answer, with figures exactly as they appear. End with one Sources line naming the source and the file names from reference, such as Sources: Product_Catalog, Cumulus_HELOC.pdf. For client conversation sources, name the source only and do not show record Ids.
+              For counts, dates, balances or scores from a client's Data 360 tables, call go_to_CustomerData360.
+        actions:
+            SearchCustomerContent: @actions.SearchCustomerContent
+                with source=...
+                with query=...
+                with customerName=...
+                with maxResults=...
+                with currentRecordId=@variables.currentRecordId
+                with currentObjectApiName=@variables.currentObjectApiName
+            go_to_CustomerData360: @utils.transition to @subagent.CustomerData360
+
+    actions:
+        SearchCustomerContent:
+            description: "Search one Data 360 content source and return the best matching passages, each with a score and a reference (file name or record Id). Sources: Client_Conversations (the client's interaction summaries), Meeting_Notes (advisor meeting notes for the client), Client_Feedback (the client's CSAT comments), KYC_Forms (Know Your Customer forms), Product_Catalog (product sheets with rates, APRs, fees and terms), Product_Brochures (brochures and planning guides), Bank_Documents (uploaded corporate documents, product offers and partner files), Quarterly_Earnings (client companies' 10-Q filings)."
+            label: "Search Customer Content"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Searching Data 360 content..."
+            target: "apex://DC_CustomerContentSearch"
+            inputs:
+                source: string
+                    description: "One of Client_Conversations, Meeting_Notes, Client_Feedback, KYC_Forms, Product_Catalog, Product_Brochures, Bank_Documents or Quarterly_Earnings"
+                    is_required: True
+                    is_user_input: False
+                query: string
+                    description: "What to look for, in the banker's own words, including the client, company or product name"
+                    is_required: True
+                    is_user_input: False
+                customerName: string
+                    description: "Full name of the client the banker named, such as Julie E Morris; leave empty to use the Account the banker is viewing. Used only by Client_Conversations, Meeting_Notes and Client_Feedback."
+                    is_required: False
+                    is_user_input: False
+                currentRecordId: string
+                    description: "Id of the record the user is viewing"
+                    is_required: False
+                    is_user_input: False
+                currentObjectApiName: string
+                    description: "Object API name of the current record, such as Account"
+                    is_required: False
+                    is_user_input: False
+                maxResults: integer
+                    description: "How many passages to return, 1 to 10. Leave empty for 5; use 10 when retrying a long document such as a 10-Q filing."
+                    is_required: False
+                    is_user_input: False
+            outputs:
+                result: string
+                    description: "JSON with status, message, source and results, each with text, score and reference"
+                    is_displayable: False
                     filter_from_agent: False

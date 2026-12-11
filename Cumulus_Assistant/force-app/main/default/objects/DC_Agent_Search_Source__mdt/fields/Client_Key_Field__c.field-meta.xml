@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Client_Key_Field__c</fullName>
+    <description>Column on the source DMO that holds the client ID. Leave blank for documents that are not tied to one client.</description>
+    <externalId>false</externalId>
+    <label>Client Key Field</label>
+    <length>80</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>
