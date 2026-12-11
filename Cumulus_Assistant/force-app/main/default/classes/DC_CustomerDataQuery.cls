@@ -8,9 +8,6 @@
  * own Salesforce connector. Refuses when the profile links another account from the same
  * connector. Queries without the token are not limited to one client.
  *
- * When showTable is true and three or more rows come back, `table` also carries the rows as a
- * DC_QueryTable card, which the agent renders with the dcQueryTableCard widget.
- *
  * When customerName is set, the Account is found by that name (among Accounts the running
  * user can see) instead of using the current record, so questions work from any page.
  *
@@ -21,8 +18,6 @@ public with sharing class DC_CustomerDataQuery {
     private static final String CLIENT_TOKEN = '$CLIENT_IDS';
     private static final String LINK_TABLE = 'UnifiedLinkssotAccountAcc__dlm';
     private static final Integer MAX_CLIENT_SOURCE_IDS = 200;
-    // Two or fewer rows read better as sentences or a short list than as a card.
-    private static final Integer MIN_TABLE_ROWS = 3;
 
     private static final Pattern STARTS_READ = Pattern.compile('(?i)^(select|with)\\s');
     private static final Pattern MUTATING = Pattern.compile('(?i)\\b(insert|update|delete|merge|drop|truncate|alter|create|exec|execute|call|grant|revoke)\\b');
@@ -45,17 +40,11 @@ public with sharing class DC_CustomerDataQuery {
 
         @InvocableVariable(label='Customer Name' description='Name of the client the user asked about. When set, $CLIENT_IDS is resolved from the Account with this name instead of the current record.')
         public String customerName;
-
-        @InvocableVariable(label='Show Table' description='True on the query whose rows you will present to the user; returns them as a table card. False for helper queries such as counts or name lookups.')
-        public Boolean showTable;
     }
 
     public class Response {
         @InvocableVariable(label='Result' description='JSON with status, message, columns, rows, rowCount and truncated')
         public String result;
-
-        @InvocableVariable(label='Table' description='The rows as a table card. Set only when showTable is true and the query returns two or more rows.')
-        public DC_QueryTable.TableCard table;
     }
 
     public class Result {
@@ -78,9 +67,6 @@ public with sharing class DC_CustomerDataQuery {
                 ? failure('Missing request.')
                 : run(req.sql, req.currentRecordId, req.currentObjectApiName, req.customerName);
             res.result = JSON.serialize(result);
-            if (req != null && req.showTable == true && result.status == 'OK' && result.rowCount >= MIN_TABLE_ROWS) {
-                res.table = DC_QueryTable.build(result.columns, result.rows, result.truncated);
-            }
             responses.add(res);
         }
         return responses;
