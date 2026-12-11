@@ -8,7 +8,7 @@
  * own Salesforce connector. Refuses when the profile links another account from the same
  * connector. Queries without the token are not limited to one client.
  *
- * When showTable is true and two or more rows come back, `table` also carries the rows as a
+ * When showTable is true and three or more rows come back, `table` also carries the rows as a
  * DC_QueryTable card, which the agent renders with the dcQueryTableCard widget.
  *
  * When customerName is set, the Account is found by that name (among Accounts the running
@@ -21,8 +21,8 @@ public with sharing class DC_CustomerDataQuery {
     private static final String CLIENT_TOKEN = '$CLIENT_IDS';
     private static final String LINK_TABLE = 'UnifiedLinkssotAccountAcc__dlm';
     private static final Integer MAX_CLIENT_SOURCE_IDS = 200;
-    // One row reads better as a sentence than as a table.
-    private static final Integer MIN_TABLE_ROWS = 2;
+    // Two or fewer rows read better as sentences or a short list than as a card.
+    private static final Integer MIN_TABLE_ROWS = 3;
 
     private static final Pattern STARTS_READ = Pattern.compile('(?i)^(select|with)\\s');
     private static final Pattern MUTATING = Pattern.compile('(?i)\\b(insert|update|delete|merge|drop|truncate|alter|create|exec|execute|call|grant|revoke)\\b');

@@ -236,14 +236,14 @@ private class DC_CustomerDataTest {
     @IsTest
     static void queryReturnsTableCardWhenAsked() {
         allowTable();
-        stubPages(2);
+        stubPages(3);
 
         DC_CustomerDataQuery.Response res = queryWithTable('SELECT ssot__EngagementDateTm__c, pageUrl__c FROM ' + TABLE, true);
 
         Assert.isNotNull(res.table, 'Expected a table card');
         Assert.areEqual('Engagement Date Tm', res.table.columns[0].header);
         Assert.areEqual('/page1', res.table.rows[1].fields[1].value);
-        Assert.isTrue(res.result.contains('"rowCount":2'), 'The agent still gets the rows as JSON');
+        Assert.isTrue(res.result.contains('"rowCount":3'), 'The agent still gets the rows as JSON');
     }
 
     @IsTest
@@ -252,6 +252,8 @@ private class DC_CustomerDataTest {
         stubPages(2);
         Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, false).table);
         Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, null).table);
+
+        Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, true).table, 'Two rows are a sentence or a short list, not a card');
 
         stubPages(1);
         Assert.isNull(queryWithTable('SELECT pageUrl__c FROM ' + TABLE, true).table, 'One row is answered in a sentence');

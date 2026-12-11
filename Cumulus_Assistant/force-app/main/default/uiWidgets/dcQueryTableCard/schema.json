@@ -8,7 +8,7 @@
       "properties": {
         "columns": {
           "title": "Columns",
-          "description": "Column headers, in the same order as the cells in each row. Only header is used; key and align are kept because a deployed widget schema cannot drop properties.",
+          "description": "Column headers, in the same order as the cells in each row. Header, width and align are used; key is kept because a deployed widget schema cannot drop properties.",
           "lightning:type": "lightning__listType",
           "items": {
             "lightning:type": "lightning__objectType",
@@ -23,7 +23,8 @@
               },
               "align": {
                 "title": "Align",
-                "lightning:type": "lightning__textType"
+                "lightning:type": "lightning__textType",
+                "description": "Alignment token for the column: start for text, end for numbers."
               },
               "width": {
                 "title": "Width",
@@ -57,6 +58,11 @@
                     "width": {
                       "title": "Width",
                       "description": "Width token of the column this cell is in.",
+                      "lightning:type": "lightning__textType"
+                    },
+                    "align": {
+                      "title": "Align",
+                      "description": "Alignment token of the column this cell is in.",
                       "lightning:type": "lightning__textType"
                     }
                   }

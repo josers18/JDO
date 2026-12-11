@@ -19,8 +19,8 @@ private class DC_QueryTableTest {
         Assert.areEqual(3, first.size());
         Assert.areEqual('2026-11-12', first[0].value);
         Assert.areEqual('9', first[1].value);
-        Assert.areEqual('1250.5', first[2].value, 'Trailing zeros are trimmed');
-        Assert.areEqual('300', card.rows[1].fields[2].value);
+        Assert.areEqual('1,250.50', first[2].value, 'Separators, and two places down a column with decimals');
+        Assert.areEqual('300.00', card.rows[1].fields[2].value);
         Assert.areEqual('2 rows', card.summary);
     }
 
@@ -40,8 +40,8 @@ private class DC_QueryTableTest {
             new List<String>{ 'total' },
             new List<List<Object>>{ new List<Object>{ Decimal.valueOf('21357.590000000145519') }, new List<Object>{ 251 } },
             false);
-        Assert.areEqual('21357.59', card.rows[0].fields[0].value);
-        Assert.areEqual('251', card.rows[1].fields[0].value);
+        Assert.areEqual('21,357.59', card.rows[0].fields[0].value);
+        Assert.areEqual('251.00', card.rows[1].fields[0].value);
     }
 
     @IsTest
@@ -86,6 +86,61 @@ private class DC_QueryTableTest {
 
         Assert.areEqual('stretch', card.columns[0].width);
         Assert.areEqual('stretch', card.columns[1].width);
+    }
+
+    @IsTest
+    static void formatsQuantitiesWithSeparatorsAndAlignsThemRight() {
+        DC_QueryTable.TableCard card = DC_QueryTable.build(
+            new List<String>{ 'side', 'count', 'total' },
+            new List<List<Object>>{
+                new List<Object>{ 'Buy', 2214, '161952098.22' },
+                new List<Object>{ 'Sell', 2136, '157009927.05' }
+            },
+            false);
+
+        Assert.areEqual('2,214', card.rows[0].fields[1].value);
+        Assert.areEqual('161,952,098.22', card.rows[0].fields[2].value);
+        Assert.areEqual('157,009,927.05', card.rows[1].fields[2].value);
+        Assert.areEqual('start', card.columns[0].align, 'Text stays left');
+        Assert.areEqual('end', card.columns[1].align);
+        Assert.areEqual('end', card.columns[2].align);
+        Assert.areEqual('end', card.rows[0].fields[2].align, 'Cells repeat their column alignment');
+        Assert.areEqual('Buy', card.rows[0].fields[0].value);
+    }
+
+    @IsTest
+    static void padsDecimalsDownAColumnAndKeepsNegatives() {
+        Assert.areEqual('-1,234.50', DC_QueryTable.formatNumber('-1234.5', 2));
+        Assert.areEqual('999', DC_QueryTable.formatNumber('999', 0));
+        Assert.areEqual('1,000,000', DC_QueryTable.formatNumber('1000000', 0));
+        Assert.areEqual('0.30', DC_QueryTable.formatNumber('0.3', 2));
+
+        DC_QueryTable.TableCard card = DC_QueryTable.build(
+            new List<String>{ 'total' },
+            new List<List<Object>>{ new List<Object>{ '30967.2' }, new List<Object>{ '38720' }, new List<Object>{ '21357.5912' } },
+            false);
+        Assert.areEqual('30,967.2000', card.rows[0].fields[0].value, 'Every cell gets the column\'s longest decimals');
+        Assert.areEqual('38,720.0000', card.rows[1].fields[0].value);
+        Assert.areEqual('21,357.5912', card.rows[2].fields[0].value);
+    }
+
+    @IsTest
+    static void leavesIdentifiersAndLeadingZeroNumbersAlone() {
+        DC_QueryTable.TableCard card = DC_QueryTable.build(
+            new List<String>{ 'phone', 'year', 'ref', 'qty' },
+            new List<List<Object>>{
+                new List<Object>{ '8635841901', 2026, '007', 1500 },
+                new List<Object>{ '8635841902', 2025, '012', 20 }
+            },
+            false);
+
+        Assert.areEqual('8635841901', card.rows[0].fields[0].value);
+        Assert.areEqual('2026', card.rows[0].fields[1].value);
+        Assert.areEqual('007', card.rows[0].fields[2].value);
+        Assert.areEqual('1,500', card.rows[0].fields[3].value);
+        Assert.areEqual('start', card.columns[0].align);
+        Assert.areEqual('start', card.columns[2].align);
+        Assert.areEqual('end', card.columns[3].align);
     }
 
     @IsTest

@@ -69,7 +69,7 @@
                           },
                           "attributes": {
                             "gap": "none",
-                            "align": "start",
+                            "align": "{!$col.align}",
                             "width": "{!$col.width}"
                           },
                           "children": [
@@ -121,7 +121,7 @@
                               },
                               "attributes": {
                                 "gap": "none",
-                                "align": "start",
+                                "align": "{!$field.align}",
                                 "width": "{!$field.width}"
                               },
                               "children": [
