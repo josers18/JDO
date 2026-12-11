@@ -82,7 +82,7 @@ start_agent agent_router (Cumulus_Assistant.agent line ~70)
 
 ## Models, runtime and bundle target
 
-This matches the live `Cumulus_Assistant.v53` in the storm org (`jdo-gj9q5q`), active since 2026-12-11, which added `Data360Search`. To roll back, activate v52.
+This matches the live `Cumulus_Assistant.v56` in the storm org (`jdo-gj9q5q`), active since 2026-12-11. v53 added `Data360Search`; v54 turned on `reset_to_initial_node` so every turn is routed again; v55 makes `Create_a_Case` use the issue the banker already described, and the router send follow-up answers back to the subagent that asked; v56 stops showing the brochure prompt output as raw text, so `Product_Questions` gives the answer in its own reply, which the panel renders as markdown (prompt template outputs accept only `lightning__textType` or `lightning__richTextType`, not `c__markdownResponse`). To roll back, activate v55.
 
 - The `agent_router` subagent sets `model://sfdc_ai__DefaultSalesforceKoaExpress` in its own `model_config`. It replaced `DefaultEinsteinHyperClassifier`.
 - A top-level `model_config` sets the agent-wide model to `model://sfdc_ai__DefaultGPT56Luna`.
