@@ -268,6 +268,11 @@ subagent Create_a_Case:
               Read the whole conversation first. When the banker has already described the client's issue, in this message or an earlier one (for example "she is disputing a debit card charge"), use their words as the case description and write a short subject from it (for example "Debit card charge dispute"). Do not ask for the issue, subject or description again.
               Ask only when the banker has not said what the issue is, and then ask once for a short description of it. Do not ask for extra details such as dates, amounts or merchants; the banker can add them if they want.
 
+            if @variables.currentRecordId is None or @variables.currentRecordId == "":
+                | No client record is open. Do not call CreateCase yet: ask the banker to open the client's account record and then ask again, because the case needs that record as its contact.
+            else:
+                | The client is the record the banker has open (Current Record ID {!@variables.currentRecordId}); use it as the contact record. Do not ask which client.
+
 
         actions:
             CreateCase: @actions.CreateCase
