@@ -21,6 +21,7 @@ The Cumulus Bank Agentforce agent definition + the GenAiFunctions that drive it.
 | `genAiFunctions/DC_Product_Offers/` | GenAiFunction wrapping the `Product_Offers` retriever. Output `promptResponse` is typed `c__markdownResponse` so Agentforce auto-routes it through the markdown renderer. |
 | `classes/DC_CustomerData*.cls` | Apex behind the `CustomerData360` subagent: `DC_CustomerDataDescribe` (find tables and columns), `DC_CustomerDataQuery` (run guarded SQL), `DC_CustomerDataSource` (allowlist and Data 360 SQL), `DC_CustomerDataTest`. `classes/DC_ClientFinancialSummary.cls` is the typed action behind the financial summary card, with `lightningTypes/dcClientFinancialCard` and `uiWidgets/dcClientFinancialCard` (HXL, needs API v67+). `classes/DC_ContactPoints.cls` is the same for the contact points card (`lightningTypes/dcContactPointsCard`, `uiWidgets/dcContactPointsCard`). `QueryCustomerData` returns rows only; the earlier table card (`DC_QueryTable`, `dcQueryTableCard`) was removed from the repo and from `jdo-gj9q5q`. |
 | `classes/DC_CustomerContentSearch.cls` + `objects/DC_Agent_Search_Source__mdt/` | `SearchCustomerContent` action behind the `Data360Search` subagent, and the allowlist of 8 Data 360 search indexes it may search (hand-written `DC_Agent_Search_Source.*` records). Test: `DC_CustomerContentSearchTest`. |
+| `classes/DC_KnowledgeSearch.cls` | `SearchKnowledgeArticles` action behind `GeneralFAQ` and `Product_Questions`: SOSL over online FAQ and KCS Knowledge articles. Test: `DC_KnowledgeSearchTest`. |
 | `objects/DC_Agent_Data_Source__mdt/` + `customMetadata/` | Allowlist of the 140 customer-ready DMOs the subagent may query. Generated, do not hand-edit. |
 | `scripts/generate_dc_agent_data_source.py` | Regenerates the allowlist records from the DataCloud_Inventory workbook. |
 
@@ -30,7 +31,7 @@ The Cumulus Assistant is an **AgentforceEmployeeAgent** template targeted at Cum
 
 Agent Script details live in `Cumulus_Assistant.agent` — too large to summarize here. Open the file and search for `start_agent agent_router:` for the routing logic.
 
-The bundle matches the live `Cumulus_Assistant.v58` in the storm org (`jdo-gj9q5q`), active since 2026-12-11; v57 is the rollback. The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and `reset_to_initial_node`, so every turn is routed again, and leaves `user_skills` off.
+The bundle matches the live `Cumulus_Assistant.v59` in the storm org (`jdo-gj9q5q`), active since 2026-12-12; v58 is the rollback. The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and `reset_to_initial_node`, so every turn is routed again, and leaves `user_skills` off.
 
 ## Customer Data 360 subagent
 
@@ -91,6 +92,18 @@ The allowlist is `DC_Agent_Search_Source__mdt` (`Index_Name__c`, `Search_Type__c
 
 Left out: `EAC_Documents` (empty), `KYC_Data` (unreadable chunks; `KYC_Hybrid` covers the same forms) and `Quarterly_Earnings_10QPDF` (same filings as the HTML index). KYC search for one client also returns other clients' forms, so the instructions tell the agent to use only passages whose file name is that client's form. The 10-Q indexes have no keyword index (`hybrid_search` fails on them), and a statement table can rank below the top 5, so the agent retries once with `maxResults` 10 and a shorter query before trying another source.
 
+## Knowledge article search
+
+`GeneralFAQ` answers bank policy, procedure and how-to questions (disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit, power of attorney) from the org's Salesforce Knowledge articles, and ends with a Sources line of article titles and numbers. When no article answers, it hands off to `Data360Search`. `Product_Questions` tries the product brochure first, then the articles (for example how a client applies or which documents are needed), then `Data360Search`. Neither offers to escalate to a live agent.
+
+**`SearchKnowledgeArticles`** (`apex://DC_KnowledgeSearch`) takes `query` (key words) and `maxResults` (1 to 5, default 3). It returns one JSON string `{status, message, articles:[{articleNumber, title, type, question, answer, url}]}`.
+
+- One SOSL `FIND ... IN ALL FIELDS RETURNING Knowledge__kav(...) WITH USER_MODE`, limited to `PublishStatus = 'Online'`, `Language = 'en_US'` and the `SDO_Knowledge_FAQ` and `SDO_Knowledge_KCSArticle` record types. Articles with no record type, drafts and archived versions are left out.
+- The query is reduced to words (SOSL operators and reserved characters dropped, 200 characters max). If all the words together find nothing, it retries with `OR` between them.
+- FAQ answers come from `FAQ_Answer__c`. KCS articles leave that field empty, so their answer is `Issue`, `Cause` and `Resolution`, labelled and joined. HTML is stripped and each answer is capped at 4,000 characters.
+
+The org has no data library indexing `Knowledge__kav`, so the standard knowledge action would not find these articles; SOSL runs as the banker and respects their article access. Bankers need Knowledge read access as well as the permission set.
+
 ## Cross-project dependency
 
 The `DC_Product_Offers` GenAiFunction's `output/schema.json` types `promptResponse` as `c__markdownResponse`. That type is owned by sibling project `DC_AgentForce_Markdown_Renderer/` (Lightning Type + LWC). **Deploy the renderer project FIRST**, otherwise this project's deploy will fail at the type lookup.
@@ -118,10 +131,10 @@ sf project deploy start --source-dir force-app --target-org my-org --wait 10
 # Step 2: deploy this project (agent, GenAiFunction, Apex, allowlist) and run its Apex tests
 cd ../Cumulus_Assistant
 sf project deploy start --source-dir force-app --target-org my-org --wait 30 \
-  --test-level RunSpecifiedTests --tests DC_CustomerDataTest --tests DC_CustomerContentSearchTest
+  --test-level RunSpecifiedTests --tests DC_CustomerDataTest --tests DC_CustomerContentSearchTest --tests DC_KnowledgeSearchTest
 ```
 
-The agent bundle is large (~3.7K lines) — deploys take longer than typical metadata. Allow a 10+ minute wait window. Assign the `DC_CustomerData360_User` permission set (Apex class access to the `DC_CustomerData*`, `DC_ClientFinancialSummary`, `DC_ContactPoints` and `DC_CustomerContentSearch` actions) to each user who uses the agent. Data Cloud query access is a separate grant. Without both, the subagent's actions fail at runtime.
+The agent bundle is large (~3.7K lines) — deploys take longer than typical metadata. Allow a 10+ minute wait window. Assign the `DC_CustomerData360_User` permission set (Apex class access to the `DC_CustomerData*`, `DC_ClientFinancialSummary`, `DC_ContactPoints`, `DC_CustomerContentSearch` and `DC_KnowledgeSearch` actions) to each user who uses the agent. Data Cloud query access is a separate grant. Without both, the subagent's actions fail at runtime.
 
 ## Related
 

@@ -35,6 +35,8 @@ Cumulus_Assistant/
 │   │   ├── DC_ContactPoints.cls              ← GetClientContactPoints action: typed output for the contact points card
 │   │   ├── DC_CustomerContentSearch.cls      ← SearchCustomerContent action: vector/hybrid search over allowlisted search indexes
 │   │   ├── DC_CustomerContentSearchTest.cls
+│   │   ├── DC_KnowledgeSearch.cls            ← SearchKnowledgeArticles action: SOSL over online FAQ and KCS Knowledge articles
+│   │   ├── DC_KnowledgeSearchTest.cls
 │   │   └── DC_ContactPointsTest.cls
 │   ├── lightningTypes/dcClientFinancialCard/ ← Apex-based CLTs (also dcContactPointsCard/) mapping each typed output onto its widget
 │   ├── uiWidgets/dcClientFinancialCard/      ← HXL widgets (also dcContactPointsCard/; need API v67+ and the HXL Setup toggle)
@@ -69,7 +71,8 @@ start_agent agent_router (Cumulus_Assistant.agent line ~70)
         ├─ go_to_WealthAdvisorClient...   ← multiple wealth-advisor topic subagents
         ├─ go_to_GeneralCRM
         ├─ go_to_RecordManagement
-        ├─ go_to_Product_Questions
+        ├─ go_to_Product_Questions        ← brochure prompt, then Apex: DC_KnowledgeSearch, then Data360Search
+        ├─ go_to_GeneralFAQ               ← Apex: DC_KnowledgeSearch over Knowledge articles, then Data360Search (THIS PROJECT)
         ├─ go_to_Product_Offers           ← GenAiFunction: DC_Product_Offers (THIS PROJECT)
         ├─ go_to_Financial_Accounts
         ├─ go_to_Client_Insights
@@ -82,7 +85,7 @@ start_agent agent_router (Cumulus_Assistant.agent line ~70)
 
 ## Models, runtime and bundle target
 
-This matches the live `Cumulus_Assistant.v58` in the storm org (`jdo-gj9q5q`), active since 2026-12-11. v53 added `Data360Search`; v54 turned on `reset_to_initial_node` so every turn is routed again; v55 makes `Create_a_Case` use the issue the banker already described, and the router send follow-up answers back to the subagent that asked; v56 stops showing the brochure prompt output as raw text, so `Product_Questions` gives the answer in its own reply, which the panel renders as markdown (prompt template outputs accept only `lightning__textType` or `lightning__richTextType`, not `c__markdownResponse`); v57 makes `Create_a_Case` use the open record as the case contact and, when no record is open, ask the banker to open the client's account instead of creating a case with no contact; v58 stops `Create_a_Case` proposing the same case again after the banker declines it or asks something else (it says no case was created and hands a new question to the right subagent), and has `Product_Questions` hand off to `Data360Search` when the brochure does not answer, such as how to apply, instead of offering to escalate. To roll back, activate v57.
+This matches the live `Cumulus_Assistant.v59` in the storm org (`jdo-gj9q5q`), active since 2026-12-12. v53 added `Data360Search`; v54 turned on `reset_to_initial_node` so every turn is routed again; v55 makes `Create_a_Case` use the issue the banker already described, and the router send follow-up answers back to the subagent that asked; v56 stops showing the brochure prompt output as raw text, so `Product_Questions` gives the answer in its own reply, which the panel renders as markdown (prompt template outputs accept only `lightning__textType` or `lightning__richTextType`, not `c__markdownResponse`); v57 makes `Create_a_Case` use the open record as the case contact and, when no record is open, ask the banker to open the client's account instead of creating a case with no contact; v58 stops `Create_a_Case` proposing the same case again after the banker declines it or asks something else (it says no case was created and hands a new question to the right subagent), and has `Product_Questions` hand off to `Data360Search` when the brochure does not answer, such as how to apply, instead of offering to escalate; v59 adds `SearchKnowledgeArticles` to `GeneralFAQ` and `Product_Questions` (see below) and has the router send policy, procedure and how-to questions to `GeneralFAQ`. To roll back, activate v58.
 
 - The `agent_router` subagent sets `model://sfdc_ai__DefaultSalesforceKoaExpress` in its own `model_config`. It replaced `DefaultEinsteinHyperClassifier`.
 - A top-level `model_config` sets the agent-wide model to `model://sfdc_ai__DefaultGPT56Luna`.
@@ -177,6 +180,23 @@ The allowlist is `DC_Agent_Search_Source__mdt` (`Index_Name__c`, `Search_Type__c
 
 Left out: `EAC_Documents` (empty), `KYC_Data` (unreadable chunks; `KYC_Hybrid` covers the same forms) and `Quarterly_Earnings_10QPDF` (same filings as the HTML index). KYC search for one client also returns other clients' forms, so the instructions tell the agent to use only passages whose file name is that client's form. The 10-Q indexes have no keyword index (`hybrid_search` fails on them), and a statement table can rank below the top 5, so the agent retries once with `maxResults` 10 and a shorter query before trying another source.
 
+## Knowledge article search (GeneralFAQ, Product_Questions)
+
+`GeneralFAQ` calls `SearchKnowledgeArticles` first, answers only from the returned articles and ends with a Sources line (`title (articleNumber)`). With no matching article it says so and hands off to `Data360Search`; on `status: "ERROR"` it says the search failed. `Product_Questions` keeps `DC_Product_Feature_Brochure` first (so the v58 answers, such as HELOC 6.99%, don't change), then `SearchKnowledgeArticles` for how to apply, documents or a process, then `Data360Search`. Neither offers live-agent escalation; this is an employee agent with no handoff.
+
+| Action | Apex | Input → output |
+|---|---|---|
+| `SearchKnowledgeArticles` | `DC_KnowledgeSearch` | `query` (key words), `maxResults` (1–5, default 3) → `result`: `status`, `message`, `articles` with `articleNumber`, `title`, `type` (`FAQ` or `KCSArticle`), `question`, `answer`, `url` (`/lightning/r/Knowledge__kav/<Id>/view`) |
+
+- One SOSL `FIND :terms IN ALL FIELDS RETURNING Knowledge__kav(...) WITH USER_MODE` per try: `PublishStatus = 'Online'`, `Language = 'en_US'`, record type in `SDO_Knowledge_FAQ` / `SDO_Knowledge_KCSArticle`. The record-type filter also drops the internal "Data 360: BT_Managed_Snowflake DMO Catalog" article, which has no record type.
+- The record type **developer names** are `SDO_Knowledge_*`; the labels are "FAQ" and "KCSArticle". Looking them up by label returns nothing, so the class returns `ERROR` "The FAQ and KCS article types are not set up in this org." when neither is found instead of silently returning no articles.
+- `words()` drops non-letters/digits, one-character words and `and`/`or`/`not`, caps at 200 characters, and rejects an empty result ("Say what to search for."). All words are searched together first, then joined with `OR`.
+- FAQ: `question` = `FAQ_Question__c`, `answer` = `FAQ_Answer__c`. KCS: `FAQ_Answer__c` is empty, so `question` = `KCSArticle_Issue__c` and `answer` = labelled `Issue` / `Cause` / `Resolution`, blank parts left out. HTML stripped, 4,000-character cap.
+- Why Apex and not the `knowledge:` block or a standard knowledge action: no data library or Data 360 search index holds `Knowledge__kav` in `jdo-gj9q5q`. The `knowledge:` block is still unused.
+- Bankers need Knowledge read access (Knowledge User license) in addition to `DC_CustomerData360_User`.
+
+Spec: `docs/agent-spec-knowledge-search.md`.
+
 ## DC_Product_Offers GenAiFunction
 
 | Field | Value |
@@ -209,7 +229,7 @@ The output schema's `lightning:type: "c__markdownResponse"` references a custom 
 
 # Testing
 
-`DC_CustomerDataTest` covers the Apex: SQL guards, LIMIT handling, `$CLIENT_IDS` resolution and quoting, error passthrough, response parsing, and that the deployed allowlist loads. Tests never call Data 360. `DC_CustomerDataSource` swaps in `testAllowlist`, `testOutputsBySql` (stub output picked by SQL fragment), `testFailure`, and records `testLastSql`. `DC_CustomerContentSearchTest` covers the search SQL, client scoping, escaping, caps and error passthrough with the same hooks plus `DC_CustomerContentSearch.testSources`. Run them with the deploy (`--test-level RunSpecifiedTests --tests DC_CustomerDataTest --tests DC_CustomerContentSearchTest`); deploys to `jdo-gj9q5q` can run 0 tests, so also run `sf apex run test --class-names ...` (without `--synchronous` for more than one class). `allowlistLoadsDeployedCustomMetadata` fails if the `customMetadata/` records were not deployed.
+`DC_CustomerDataTest` covers the Apex: SQL guards, LIMIT handling, `$CLIENT_IDS` resolution and quoting, error passthrough, response parsing, and that the deployed allowlist loads. Tests never call Data 360. `DC_CustomerDataSource` swaps in `testAllowlist`, `testOutputsBySql` (stub output picked by SQL fragment), `testFailure`, and records `testLastSql`. `DC_CustomerContentSearchTest` covers the search SQL, client scoping, escaping, caps and error passthrough with the same hooks plus `DC_CustomerContentSearch.testSources`. `DC_KnowledgeSearchTest` inserts FAQ and KCS articles, publishes them with `KbManagement.PublishingService.publishArticle`, and stubs SOSL with `Test.setFixedSearchResults` (the fixed results still go through the `WHERE` filters, which is how drafts are excluded); `DC_KnowledgeSearch.testSearchedTerms` records each SOSL search term for the `OR` retry test. Run them with the deploy (`--test-level RunSpecifiedTests --tests DC_CustomerDataTest --tests DC_CustomerContentSearchTest --tests DC_KnowledgeSearchTest`); deploys to `jdo-gj9q5q` can run 0 tests, so also run `sf apex run test --class-names ...` (without `--synchronous` for more than one class). `allowlistLoadsDeployedCustomMetadata` fails if the `customMetadata/` records were not deployed.
 
 There are no automated tests for `.agent` bundles or GenAiFunctions in this project. Verification flow:
 
@@ -220,8 +240,8 @@ There are no automated tests for `.agent` bundles or GenAiFunctions in this proj
 # Deploy gotchas
 
 - **Deploy `DC_AgentForce_Markdown_Renderer/` first.** The `c__markdownResponse` type referenced by this project's `output/schema.json` and `.agent` file lives there.
-- **Deploy the Apex and allowlist with the agent.** The bundle references `apex://DC_CustomerDataDescribe`, `apex://DC_CustomerDataQuery`, `apex://DC_ClientFinancialSummary`, `apex://DC_ContactPoints` and `apex://DC_CustomerContentSearch`; deploying `force-app` together keeps them in step.
-- **Apex class access.** Assign the `DC_CustomerData360_User` permission set (Apex access to `DC_CustomerDataDescribe`, `DC_CustomerDataQuery`, `DC_ClientFinancialSummary`, `DC_ContactPoints` and `DC_CustomerContentSearch`) to each user who uses the agent. Employee agents run as the signed-in user, so there is no separate agent user to assign it to. Data Cloud query access is a separate grant. Without both, CustomerData360 actions fail at runtime.
+- **Deploy the Apex and allowlist with the agent.** The bundle references `apex://DC_CustomerDataDescribe`, `apex://DC_CustomerDataQuery`, `apex://DC_ClientFinancialSummary`, `apex://DC_ContactPoints`, `apex://DC_CustomerContentSearch` and `apex://DC_KnowledgeSearch`; deploying `force-app` together keeps them in step.
+- **Apex class access.** Assign the `DC_CustomerData360_User` permission set (Apex access to `DC_CustomerDataDescribe`, `DC_CustomerDataQuery`, `DC_ClientFinancialSummary`, `DC_ContactPoints`, `DC_CustomerContentSearch` and `DC_KnowledgeSearch`) to each user who uses the agent. Employee agents run as the signed-in user, so there is no separate agent user to assign it to. Data Cloud query access is a separate grant. Without both, CustomerData360 actions fail at runtime.
 - **Large `.agent` files take time.** 3.7K lines is the largest agent bundle in the JDO monorepo. Allow 10+ minutes for the deploy.
 - **Subagent reference integrity.** If you remove a subagent, scrub all `go_to_<name>` and `@subagent.<name>` references first or the bundle fails to compile with a cryptic "subagent not found" error.
 - **GenAiFunction `invocationTarget`.** If `Product_Offers` (the retriever) doesn't exist in the target org, the GenAiFunction deploy succeeds but the action fails at runtime. Check Setup → Data Cloud → Retrievers before deploying.
