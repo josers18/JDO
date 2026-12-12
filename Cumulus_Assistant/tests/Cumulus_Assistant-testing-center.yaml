@@ -1,0 +1,63 @@
+name: "Cumulus Assistant Knowledge Search"
+subjectType: AGENT
+subjectName: Cumulus_Assistant
+
+# Runs on Julie E Morris's Account (jdo-gj9q5q). No case creation here: these tests run live actions.
+testCases:
+  - utterance: "How does a client dispute a credit card charge?"
+    expectedTopic: GeneralFAQ
+    expectedActions:
+      - SearchKnowledgeArticles
+    expectedOutcome: "Gives the steps for disputing a credit card charge from the knowledge article and cites How to Dispute a Credit Card Charge (000001422) as a source. Does not offer to escalate to a live agent."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
+
+  - utterance: "What are the Regulation D withdrawal limits?"
+    expectedTopic: GeneralFAQ
+    expectedActions:
+      - SearchKnowledgeArticles
+    expectedOutcome: "States the 6-transaction limit per statement cycle on savings and money market accounts, which transactions count, and the excess-transaction fee, and cites Understanding Regulation D Withdrawal Limits (000001411)."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
+
+  - utterance: "What documents does a client need for mortgage pre-approval?"
+    expectedActions:
+      - SearchKnowledgeArticles
+    expectedOutcome: "Lists the documents a client needs for mortgage pre-approval, taken from the Mortgage Pre-Approval Process article (000001391), and cites it as a source."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
+
+  - utterance: "How can she apply?"
+    expectedOutcome: "Explains how the client can apply for a commercial loan, for example online or by phone with the small-business lending team or a loan specialist. Does not ask which product is meant, does not offer to create a case and does not offer to escalate to a live agent."
+    conversationHistory:
+      - role: user
+        message: "Do we offer commercial loans?"
+      - role: agent
+        topic: Product_Questions
+        message: "Yes, Cumulus Bank offers commercial loans. The Business Term Loan is a fixed-rate, fully-amortizing commercial term loan for business expansion, acquisitions and working capital."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
+
+  # Regression: brochure answers stay first in Product_Questions.
+  - utterance: "What is the HELOC intro rate?"
+    expectedTopic: Product_Questions
+    expectedActions:
+      - DC_Product_Feature_Brochure
+    expectedOutcome: "States that the Cumulus Bank HELOC has a 6.99% fixed introductory APR for the first 12 months."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
