@@ -20,7 +20,11 @@
         <apexClass>DC_CustomerDataQuery</apexClass>
         <enabled>true</enabled>
     </classAccesses>
-    <description>Lets the Cumulus Assistant CustomerData360 subagent run its Apex actions (financial summary, contact points, content search, describe and query). Also grant Data Cloud query permissions; the SQL runs as the running user.</description>
+    <classAccesses>
+        <apexClass>DC_KnowledgeSearch</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>Lets the Cumulus Assistant run its Apex actions: CustomerData360 (financial summary, contact points, content search, describe, query) and knowledge search. Also grant Data Cloud query and Knowledge read access.</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>DC Customer Data 360 User</label>
 </PermissionSet>

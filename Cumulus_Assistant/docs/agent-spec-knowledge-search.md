@@ -1,0 +1,105 @@
+# Agent Spec update: knowledge article search
+
+Status: approved 2026-12-11; shipped as v59, active in `jdo-gj9q5q` since 2026-12-12 (v58 is the rollback). Agent: `Cumulus_Assistant`.
+
+## Goal
+
+Let the Cumulus Assistant answer from the bank's Salesforce Knowledge articles. Today no action reads them:
+
+- `GeneralFAQ` says it searches knowledge articles, but it has no actions.
+- The `knowledge:` block (`rag_feature_config_id`) is not used by any subagent.
+- No Data 360 search index holds `Knowledge__kav`.
+
+So "how does a client dispute a charge?" or "how do I apply for an SBA loan?" can only be answered from the brochures or the bank documents.
+
+## What the org has (checked 2026-12-11)
+
+| | |
+|---|---|
+| Online articles, `en_US` | 42 `FAQ` and 16 `KCSArticle` |
+| FAQ fields | Question in `FAQ_Question__c`, answer in `FAQ_Answer__c` ("Details"). Plain text; `Summary` and `Chat_Answer__c` are empty. |
+| KCS fields | `FAQ_Answer__c` is empty. The content is in `KCSArticle_Issue__c`, `KCSArticle_Cause__c` and `KCSArticle_Resolution__c`. |
+| Topics | FAQ covers products and how-tos: SBA loans, commercial real estate, business line of credit, checking, cards, IRAs, Zelle and wires. KCS covers procedures and policy: disputes, lost cards, fraud, KYC, CTR/SAR, Regulation D, power of attorney and mortgage pre-approval. |
+| Excluded | One online article with no record type ("Data 360: BT_Managed_Snowflake DMO Catalog"). It is internal, and the record-type filter drops it. Draft and archived versions are also excluded. |
+| SOSL | `FIND {commercial loan apply}` returns Commercial Real Estate Financing, Personal Loan, Auto Loan, SBA Loan Programs and Mortgage Pre-Approval. |
+| Access | `sarah.smith@finsdc3.demo` has the Knowledge User license and `DC_CustomerData360_User`. |
+
+**Why Apex:** the standard knowledge action would need a data library that indexes `Knowledge__kav`, and the org has none. SOSL on `Knowledge__kav` already finds the articles and runs as the banker, so it respects their article access.
+
+Including `FAQ_Answer__c` alone would miss all 16 KCS articles, so the action reads both article types.
+
+## New action: `SearchKnowledgeArticles`
+
+| | |
+|---|---|
+| Target | `apex://DC_KnowledgeSearch` (NEEDS STUB, new class; label "Search Knowledge Articles") |
+| Inputs | `query` (required): a few key words from the banker's question, such as "dispute credit card charge". `maxResults` (optional): default 3, maximum 5. |
+| Output | `result`: one JSON string `{status, message, articles: [{articleNumber, title, type, question, answer, url}]}`. Errors come back as `status: "ERROR"` with a message, like `SearchCustomerContent`. |
+
+How the Apex works:
+
+- **Search:** SOSL `FIND :terms IN ALL FIELDS RETURNING Knowledge__kav(...) WITH USER_MODE`. It returns only articles with `PublishStatus = 'Online'`, `Language = 'en_US'` and record type `FAQ` or `KCSArticle`.
+  - The query is reduced to words. SOSL reserved characters are dropped, and the query is capped at 200 characters.
+  - The words are searched together first. If that finds nothing, the search is retried with `OR` between the words.
+- **`answer`:**
+  - FAQ articles use `FAQ_Answer__c`.
+  - KCS articles use Issue, Cause and Resolution, each labelled and joined.
+  - HTML is stripped, and each answer is capped at 4,000 characters.
+- **Citations:**
+  - `question` is `FAQ_Question__c`, or `KCSArticle_Issue__c` for KCS articles.
+  - `url` is `/lightning/r/Knowledge__kav/<Id>/view`.
+  - The agent cites `title (articleNumber)`.
+- **Class:** `with sharing`, one SOSL call per request, and no DML.
+
+## Agent changes (`Cumulus_Assistant.agent`)
+
+1. **`GeneralFAQ`**
+   - Gets the `SearchKnowledgeArticles` action and `go_to_Data360Search`.
+   - **Instructions:** call `SearchKnowledgeArticles` first with the key words of the banker's question.
+     - Answer only from the returned articles, keeping their steps, figures and fees.
+     - End with a Sources line listing each article as title and article number.
+     - If no article answers the question, say so and `go_to_Data360Search`, which searches the brochures and bank documents.
+     - Ask for detail only when the question is too vague to search.
+   - **Removed:** the two "escalate to a live agent" lines. This is an employee agent with no live-agent handoff; v58 removed the same offer from `Product_Questions`.
+2. **`Product_Questions`**
+   - Gets `SearchKnowledgeArticles`.
+   - **Order:**
+     1. `DC_Product_Feature_Brochure`, as in v58.
+     2. If the brochure doesn't cover the question, such as how a client applies, required documents or a process, call `SearchKnowledgeArticles`.
+     3. Only if the articles don't cover it either, `go_to_Data360Search`.
+   - When an article is used, cite it like `GeneralFAQ` does.
+   - The brochure stays first so the answers verified in v58 (Business Term Loan, HELOC 6.99%) don't change.
+3. **Router: one added sentence.** Send questions about bank policies, procedures and how-to steps to `GeneralFAQ`. Examples: disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit, power of attorney. Questions about products, rates, fees and eligibility still go to `Product_Questions`.
+4. **No changes** to the `knowledge:` block, `Data360Search`, `Create_a_Case` or the other subagents.
+
+## Other metadata
+
+- **Permission set:**
+  - Add `DC_KnowledgeSearch` to `DC_CustomerData360_User`.
+  - Update its description, which today names only the CustomerData360 actions.
+  - Bankers also need Knowledge read access; Sarah already has it.
+- **Tests:** `DC_KnowledgeSearchTest` inserts FAQ and KCS articles, publishes them with `KbManagement.PublishingService`, and stubs results with `Test.setFixedSearchResults`. It covers:
+  - FAQ and KCS answer building;
+  - draft articles and articles with no record type are excluded;
+  - the OR retry when the combined search finds nothing;
+  - query cleanup, the result cap and a blank query.
+- **Docs:** add a knowledge section to `AGENTS.md` and `README.md`, and move both to v59.
+
+## Verification
+
+1. Run `sf agent validate authoring-bundle --target-org jdo-gj9q5q`, then run `DC_KnowledgeSearchTest`.
+2. Preview with `--use-live-actions` using these utterances, and read the traces for routing and action input:
+
+| Utterance | Expected |
+|---|---|
+| "How does a client dispute a credit card charge?" | `GeneralFAQ` → `SearchKnowledgeArticles` → KCS 000001422 |
+| "What are the Regulation D withdrawal limits?" | `GeneralFAQ` → KCS 000001411 |
+| "What documents does a client need for mortgage pre-approval?" | `Product_Questions` or `GeneralFAQ` → KCS 000001391 |
+| "Do we offer commercial loans?" then "How can she apply?" | Brochure answer, then knowledge (000001396 / 000001394) or `Data360Search` |
+| Regression: "What is the HELOC intro rate?" | Brochure, 6.99% fixed APR for 12 months |
+| Regression: "Create a case for this" then "no" | Confirmation prompt, then "No case was created." |
+| Regression: "Show trades for Omega, Inc." | `CustomerData360` |
+
+3. Publish and activate v59 only after you approve; v58 stays as the rollback.
+
+Work starts after PR #239 merges, on a new branch off main, and goes through a PR. PR #239 holds the v58 `.agent` changes this builds on.

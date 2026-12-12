@@ -75,7 +75,7 @@ start_agent agent_router:
         model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
     reasoning:
         instructions: ->
-            | Route a request to show or summarize one household, company, account, lead, or deal to GeneralCRM for its record snapshot. Treat a household or company as an Account and a deal as an Opportunity. Use CustomerData360 for a client's risk and fraud questions: why a client is flagged, risk drivers, flagged transactions or amounts, and high-risk merchant-category (MCC) exposure. Use SemanticDataAnalysis only for portfolio-wide risk metrics, dashboards, and breakdowns or rankings across clients. Use CustomerData360 for everything else held in a client's Data 360 tables that is not a CRM record, such as trades, web and digital engagement, marketing engagement, propensity or attrition scores, CSAT, service cases, balances and contact points, including lists of recent records and totals or counts over them, or when the banker asks what Data 360 knows about a client. The word transactions alone does not mean risk: the question needs a risk word such as flagged, fraud, risk or MCC. A request for a client's recent trades or trade totals always goes to CustomerData360. Use Data360Search to look up what the bank's documents say, such as KYC forms, uploaded bank and partner documents, or a client company's 10-Q filing, and to find what was said in a client's conversation summaries, meeting notes or CSAT comments. Send questions about Cumulus products, their rates, fees, features and eligibility to Product_Questions, even when a client record is open.
+            | Route a request to show or summarize one household, company, account, lead, or deal to GeneralCRM for its record snapshot. Treat a household or company as an Account and a deal as an Opportunity. Use CustomerData360 for a client's risk and fraud questions: why a client is flagged, risk drivers, flagged transactions or amounts, and high-risk merchant-category (MCC) exposure. Use SemanticDataAnalysis only for portfolio-wide risk metrics, dashboards, and breakdowns or rankings across clients. Use CustomerData360 for everything else held in a client's Data 360 tables that is not a CRM record, such as trades, web and digital engagement, marketing engagement, propensity or attrition scores, CSAT, service cases, balances and contact points, including lists of recent records and totals or counts over them, or when the banker asks what Data 360 knows about a client. The word transactions alone does not mean risk: the question needs a risk word such as flagged, fraud, risk or MCC. A request for a client's recent trades or trade totals always goes to CustomerData360. Use Data360Search to look up what the bank's documents say, such as KYC forms, uploaded bank and partner documents, or a client company's 10-Q filing, and to find what was said in a client's conversation summaries, meeting notes or CSAT comments. Send questions about Cumulus products, their rates, fees, features and eligibility to Product_Questions, even when a client record is open. Send questions about bank policies, procedures and how-to steps, such as disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit or power of attorney, to GeneralFAQ.
               When the banker's message answers a question the assistant just asked, such as the issue for a case it is creating, send it back to the subagent that asked, such as Create_a_Case. When the banker declines or cancels a case, or asks a new question, do not send it to Create_a_Case: route the new question by its topic. Always hand off to a subagent; do not answer the banker or ask for details yourself.
               For "this household", "this deal", or "this record", use the current record ID and matching object type when available. An explicit record ID or named record in the request takes precedence, including a follow-up from an earlier card. Without an identifiable record, ask which record the banker means. Do not infer a record from the banker's book.
         actions:
@@ -3147,10 +3147,13 @@ subagent Product_Questions:
         instructions: ->
             |Call the DC_Product_Feature_Brochure action first.
              Give the banker the action's answer in full in your own reply, keeping its headings, lists, tables and figures. Do not add facts that are not in it.
-             If the action's answer does not cover what the banker asked, for example how a client applies, call go_to_Data360Search so the product catalog, brochures and bank documents are searched too. Do not offer to escalate or to create a case; create a case only when the banker asks for one.
+             If the action's answer does not cover what the banker asked, for example how a client applies, which documents are needed or how a process works, call SearchKnowledgeArticles with the key words of the question and answer from the returned articles, citing each one you use as title and article number. Only if the articles do not cover it either, call go_to_Data360Search so the product catalog, brochures and bank documents are searched too. Do not offer to escalate or to create a case; create a case only when the banker asks for one.
         actions:
             DC_Product_Feature_Brochure: @actions.DC_Product_Feature_Brochure
                 with "Input:ProductQuestion" = ...
+            SearchKnowledgeArticles: @actions.SearchKnowledgeArticles
+                with query=...
+                with maxResults=...
             go_to_Data360Search: @utils.transition to @subagent.Data360Search
 
 
@@ -3183,18 +3186,66 @@ subagent Product_Questions:
                     is_displayable: False
                     filter_from_agent: False
             progress_indicator_message: "Retrieving Product Details..."
+        SearchKnowledgeArticles:
+            description: "Search the bank's published Knowledge articles, FAQs and procedures, and return the best matches, each with article number, title, type, question, answer and link."
+            label: "Search Knowledge Articles"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Searching knowledge articles..."
+            target: "apex://DC_KnowledgeSearch"
+            inputs:
+                query: string
+                    description: "A few key words from the banker's question, such as dispute credit card charge or SBA loan apply"
+                    is_required: True
+                    is_user_input: False
+                maxResults: integer
+                    description: "How many articles to return, 1 to 5. Leave empty for 3."
+                    is_required: False
+                    is_user_input: False
+            outputs:
+                result: string
+                    description: "JSON with status, message and articles, each with articleNumber, title, type, question, answer and url"
+                    is_displayable: False
+                    filter_from_agent: False
 
 subagent GeneralFAQ:
     label: "General FAQ"
     description: "This topic is for helping answer customer's questions by searching through the knowledge articles and providing information from those articles. The questions can be about the company and its products, policies or business procedures"
     reasoning:
         instructions: ->
-            | If the customer's question is too vague or general, ask for more details and clarification to give a better answer.
-              If you are unable to help the customer even after asking clarifying questions, ask if they want to escalate this issue to a live agent.
-              If you are unable to answer customer's questions, ask if they want to escalate this issue to a live agent.
-              Never provide generic information, advice or troubleshooting steps, unless retrieved from searching knowledge articles.
-              Include sources in your response when available from the knowledge articles, otherwise proceed without them.
+            | Call SearchKnowledgeArticles first, with the key words of the banker's question as query.
+              Answer only from the returned articles, keeping their steps, figures and fees. Never provide generic information, advice or troubleshooting steps that are not in the articles.
+              End with one Sources line listing each article you used as title and article number, such as Sources: How to Dispute a Credit Card Charge (000001422).
+              If no article answers the question, say so and call go_to_Data360Search so the brochures and bank documents are searched. If status is ERROR, tell the banker in plain words that the knowledge articles could not be searched.
+              Ask for more detail only when the question is too vague to search. Do not offer to escalate or to create a case; create a case only when the banker asks for one.
         actions:
+            SearchKnowledgeArticles: @actions.SearchKnowledgeArticles
+                with query=...
+                with maxResults=...
+            go_to_Data360Search: @utils.transition to @subagent.Data360Search
+
+    actions:
+        SearchKnowledgeArticles:
+            description: "Search the bank's published Knowledge articles, FAQs and procedures, and return the best matches, each with article number, title, type, question, answer and link."
+            label: "Search Knowledge Articles"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Searching knowledge articles..."
+            target: "apex://DC_KnowledgeSearch"
+            inputs:
+                query: string
+                    description: "A few key words from the banker's question, such as dispute credit card charge or SBA loan apply"
+                    is_required: True
+                    is_user_input: False
+                maxResults: integer
+                    description: "How many articles to return, 1 to 5. Leave empty for 3."
+                    is_required: False
+                    is_user_input: False
+            outputs:
+                result: string
+                    description: "JSON with status, message and articles, each with articleNumber, title, type, question, answer and url"
+                    is_displayable: False
+                    filter_from_agent: False
 
 subagent Financial_Accounts:
     label: "Financial Accounts"
