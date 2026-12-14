@@ -141,13 +141,13 @@ The agent bundle is large (~3.7K lines) — deploys take longer than typical met
 
 The Apex tests (`DC_CustomerDataTest`, `DC_CustomerContentSearchTest`, `DC_KnowledgeSearchTest`) run with the deploy above.
 
-The Testing Center suite `Cumulus_Assistant_Knowledge_Search` tests the published agent with eight questions on Julie E Morris's Account: a credit card dispute, Regulation D limits, mortgage pre-approval documents, "How can she apply?" after a commercial loans answer, overdraft protection options, the HELOC intro rate, the OPERS 2026 investment program costs, which only `Bank_Documents` holds, and the 6-month CD promotional APY, which only the offer PDFs in `Bank_Documents` hold. Its spec is `tests/Cumulus_Assistant-testing-center.yaml`, and the deployed definition is `aiEvaluationDefinitions/Cumulus_Assistant_Knowledge_Search.aiEvaluationDefinition-meta.xml`. Rerun it from this directory after each publish:
+The Testing Center suite `Cumulus_Assistant_Knowledge_Search` tests the published agent with nine questions on Julie E Morris's Account: a credit card dispute, Regulation D limits, mortgage pre-approval documents, "How can she apply?" after a commercial loans answer, overdraft protection options, the HELOC intro rate, the OPERS 2026 investment program costs, which only `Bank_Documents` holds, the 6-month CD promotional APY and the auto loan closing credit, which only the offer PDFs in `Bank_Documents` hold. Its spec is `tests/Cumulus_Assistant-testing-center.yaml`, and the deployed definition is `aiEvaluationDefinitions/Cumulus_Assistant_Knowledge_Search.aiEvaluationDefinition-meta.xml`. Rerun it from this directory after each publish:
 
 ```bash
 sf agent test run --json --api-name Cumulus_Assistant_Knowledge_Search --wait 20 --result-format json --target-org jdo-gj9q5q
 ```
 
-The apply and 6-month CD cases leave the topic open (and the apply case the actions), because either route is valid, so those three assertions always fail; judge those cases by `output_validation`. The suite has no case-creation test, because it runs live actions and could create a real Case. See `AGENTS.md` for the case list.
+The apply, 6-month CD and auto loan cases leave the topic open (and the apply case the actions), because either route is valid, so those four assertions always fail; judge those cases by `output_validation`. The suite has no case-creation test, because it runs live actions and could create a real Case. See `AGENTS.md` for the case list.
 
 ## Related
 

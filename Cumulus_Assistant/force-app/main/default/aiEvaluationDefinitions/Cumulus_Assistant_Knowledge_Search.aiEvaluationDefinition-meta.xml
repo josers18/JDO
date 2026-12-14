@@ -220,4 +220,29 @@
         </inputs>
         <number>8</number>
     </testCase>
+    <testCase>
+        <expectation>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;DC_Product_Feature_Brochure&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>Says a campaign from May 27 to August 31, 2026 (Auto Refi and Purchase Drive) offered a $150 closing credit on qualified purchase or refinance auto loans, plus a 0.25% APR autopay discount, describing that campaign in the past tense rather than as currently available.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>Search the product catalog for the auto loan closing credit amount.</utterance>
+            <contextVariable>
+                <variableName>currentRecordId</variableName>
+                <variableValue>001am00000qvjsAAAQ</variableValue>
+            </contextVariable>
+            <contextVariable>
+                <variableName>currentObjectApiName</variableName>
+                <variableValue>Account</variableValue>
+            </contextVariable>
+        </inputs>
+        <number>9</number>
+    </testCase>
 </AiEvaluationDefinition>
