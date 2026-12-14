@@ -165,7 +165,7 @@ On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without
   - The only other failures in both runs are the four blank-expectation false negatives (apply topic and actions, CD and auto loan topics).
   - **Open:** `Data360Search` sometimes stops after one `Product_Catalog` search and asks instead of retrying and trying `Bank_Documents`, and the handoff drops a brochure answer that already held the figure.
 
-## Update: answer from the brochure first, and no question before Bank_Documents (PROPOSED 2026-12-14, awaiting approval; would ship as v63)
+## Update: answer from the brochure first, and no question before Bank_Documents (approved 2026-12-14, shipped as v63 on 2026-12-14)
 
 **Problem (from the 2026-12-14 offer runs):**
 - **Unneeded handoffs:** in 5 of 5 CD previews the brochure output already held 4.45% and had none of the gap wording the v61 rule looks for ("not captured", "not specified", "not in the available information"), yet `Product_Questions` called `go_to_Data360Search`.
@@ -209,5 +209,20 @@ On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without
 
 - The suite (9 cases) has to pass `output_validation` 9 of 9, with only the four blank-expectation failures.
 - Publish and activate v63 only after you approve. v62 stays as the rollback.
+- **Preview (authoring bundle, live actions, validate passed):**
+  - CD question: 5 of 5 answered from the brochure with no handoff (v62: 0 of 5). Each gave the standard 4.25% (4.35% jumbo) and the 4.45% (4.55%) campaign as ended.
+  - Auto loan question: 5 of 5 answered from the brochure with no handoff and gave $150 with the 0.25% autopay discount, describing the campaign as ended (v62: 1 of 2).
+  - "What is the HELOC annual fee?" no longer hands off. The brochure now says the standard HELOC has no annual fee, which `Cumulus_HELOC.pdf` and `Cumulus_HELOC_Offer.pdf` both state, so the expected handoff was out of date.
+  - Regressions:
+    - HELOC intro rate gives 6.99% from the brochure.
+    - OPERS gives $585.1 million and 45.2 bps from `Bank_Documents`.
+    - Overdraft leads with 000001376.
+    - The Business Term Loan prepayment answer is unchanged.
+- **Published v63 (active 2026-12-14; v62 is the rollback):**
+  - Published-agent preview: the brochure answered in every run (CD 3 of 3, auto loan 4 of 4), with no handoff.
+  - Testing Center runs `4KBam00000027WrGAI`, `4KBam00000027YTGAY`, `4KBam00000027a5GAA`: `output_validation` 9/9, 8/9 and 9/9. The only other failures are the four blank-expectation false negatives.
+  - In the suite the CD case still handed off in 3 of 3 runs, and every answer was right.
+  - The auto loan case handed off in 2 of 3 runs and failed once (v62: 2 of 5 failed). That failure searched `Product_Catalog` twice, then asked "Would you like me to check current promotional offers in Bank Documents?"
+  - **Open:** Testing Center sessions still hand off and sometimes ask, though authoring and published previews of the same version do not. The cause is not yet known: it could be how Testing Center runs a session (context or channel), or the instructions may need to be firmer.
 
 Work starts after PR #239 merges, on a new branch off main, and goes through a PR. PR #239 holds the v58 `.agent` changes this builds on.
