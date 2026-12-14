@@ -126,4 +126,22 @@ On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without
   - Published HELOC spot checks: 6.99% in 1 of 5. The 4 misses went through the fallback: `Data360Search` searched `Product_Catalog` with the banker's words, then with "HELOC intro rate" and `maxResults` 10, found nothing and answered with the gap.
   - **Open:** `Data360Search` does not try a second source, though its instructions say to, so the fallback does not yet recover the HELOC intro rate. A follow-up could have it try `Bank_Documents` after `Product_Catalog` for product rates and fees, and use the full word "introductory" in the retry query.
 
+## Update: brochure retrieval and Data360Search source order (approved 2026-12-14, shipped as v62 and prompt version 19 on 2026-12-14)
+
+- **Root cause:** `Product_Feature_Brochure` version 16 grounded only on `Cumulus_Products_Retriever` with 10 results. The 6.99% passage ranks 11th to 13th in `Cumulus_Products` for "introductory" and is not in the top 30 for "intro". In `FileUDMO_SI` (`Bank_Documents`) it ranks first for every wording.
+- **Prompt template version 19:**
+  - adds `Product_Offers_Retriever` over `FileUDMO_SI` (10 results) as "Product Documents";
+  - raises `Cumulus_Products` to 20 results;
+  - tells the model to use either source for a figure, to treat "intro" and "introductory" alike, and to give the standard terms first and a campaign offer only with its window, never as current.
+  - Version 18 had the retriever but not the campaign rule: one answer led with the ended May 27 to August 31, 2026 campaign rate (6.49%). Version 16 is the rollback.
+- **Direct template runs on version 19:** 7 of 7 HELOC runs give 6.99%, with standard terms first. The Business Term Loan prepayment and HELOC annual fee answers are unchanged.
+- **v62 `Data360Search`:** retries with the terms written out in full; for a product's rate, APR, fee or term, searches `Bank_Documents` after `Product_Catalog`; gives standard terms before a campaign offer.
+- **Preview (live actions):**
+  - HELOC 3 of 3 with 6.99%. One run also handed off to `Data360Search`, whose `Product_Catalog` retry with "introductory APR" recovered it.
+  - Overdraft still leads with 000001376; the Business Term Loan answer is unchanged.
+  - "What do the bank documents say about the HELOC intro rate?" went to `Bank_Documents` and gave the standard rate, then the campaign with its window.
+- **Testing Center run `4KBam00000027JxGAI` against v62:** `output_validation` passes on all 6 cases; the only failures are the three blank-topic false negatives.
+- **Published v62:** HELOC 5 of 5 with 6.99% (v61: 1 of 5). One reply described the ended campaign in the present tense, though with its dates.
+- **Not exercised:** the `Bank_Documents` step after a failed `Product_Catalog` retry, because the retry found the rate.
+
 Work starts after PR #239 merges, on a new branch off main, and goes through a PR. PR #239 holds the v58 `.agent` changes this builds on.
