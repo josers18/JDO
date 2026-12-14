@@ -114,4 +114,16 @@ How the Apex works:
   - "How can she apply?": routed to `GeneralFAQ`, which is not changed here; online or by phone.
 - **Testing Center run `4KBam00000027GjGAI` against v60** (suite now has an overdraft case): every set topic and action assertion passed, and output validation passed on 5 of 6. The HELOC case failed because the brochure output that run had no intro rate; in 4 authoring previews the brochure omitted 6.99% once, and the agent repeated whatever the brochure returned. That variance is in the `Product_Feature_Brochure` prompt, not this change, which leaves the HELOC path unchanged.
 
+## Update: brochure gap fallback (approved 2026-12-14, shipped as v61 on 2026-12-14)
+
+On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without 6.99% in 5 of 5 runs, so the brochure prompt's variance predates v60.
+
+- **Change:** in `Product_Questions`, when the question names a product and the brochure answer says the figure or detail asked for is not captured, not specified or not in the available information, the agent calls `go_to_Data360Search` instead of answering with the gap. `Data360Search` already retries with 10 results and a shorter key-term query, then tries one other source.
+- **Index check:** the HELOC intro rate is in `Bank_Documents` (both wordings) and in `Product_Catalog` only for the key-term query "HELOC fixed introductory APR first 12 months"; `Product_Brochures` did not return it.
+- **Preview (live actions):** HELOC 5 of 5 with 6.99% from the brochure, so the fallback did not run; "What is the HELOC annual fee?" handed off to `Data360Search`, which searched `Product_Catalog` and said no annual fee is stated (no application or origination fee). Business Term Loan, overdraft, HELOC minimum draw and Business Term Loan prepayment answers are unchanged.
+- **v61 results:**
+  - Testing Center run `4KBam00000027ILGAY`: all 6 cases pass `output_validation` 5/5. The only failures are the known blank-expectation false negatives.
+  - Published HELOC spot checks: 6.99% in 1 of 5. The 4 misses went through the fallback: `Data360Search` searched `Product_Catalog` with the banker's words, then with "HELOC intro rate" and `maxResults` 10, found nothing and answered with the gap.
+  - **Open:** `Data360Search` does not try a second source, though its instructions say to, so the fallback does not yet recover the HELOC intro rate. A follow-up could have it try `Bank_Documents` after `Product_Catalog` for product rates and fees, and use the full word "introductory" in the retry query.
+
 Work starts after PR #239 merges, on a new branch off main, and goes through a PR. PR #239 holds the v58 `.agent` changes this builds on.

@@ -31,7 +31,7 @@ The Cumulus Assistant is an **AgentforceEmployeeAgent** template targeted at Cum
 
 Agent Script details live in `Cumulus_Assistant.agent` — too large to summarize here. Open the file and search for `start_agent agent_router:` for the routing logic.
 
-The bundle matches the live `Cumulus_Assistant.v60` in the storm org (`jdo-gj9q5q`), active since 2026-12-14; v59 is the rollback. The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and `reset_to_initial_node`, so every turn is routed again, and leaves `user_skills` off.
+The bundle matches the live `Cumulus_Assistant.v61` in the storm org (`jdo-gj9q5q`), active since 2026-12-14; v60 is the rollback. The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and `reset_to_initial_node`, so every turn is routed again, and leaves `user_skills` off.
 
 ## Customer Data 360 subagent
 
@@ -94,7 +94,7 @@ Left out: `EAC_Documents` (empty), `KYC_Data` (unreadable chunks; `KYC_Hybrid` c
 
 ## Knowledge article search
 
-`GeneralFAQ` answers bank policy, procedure and how-to questions (disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit, power of attorney) from the org's Salesforce Knowledge articles, and ends with a Sources line of article titles and numbers. When no article answers, it hands off to `Data360Search`. `Product_Questions` tries the product brochure first, then the articles (for example how a client applies or which documents are needed), then `Data360Search`. For a question about the bank's options, services, fees or rules in general rather than one named product, such as overdraft protection options, it searches the articles as well and leads with the article answer. Neither offers to escalate to a live agent.
+`GeneralFAQ` answers bank policy, procedure and how-to questions (disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit, power of attorney) from the org's Salesforce Knowledge articles, and ends with a Sources line of article titles and numbers. When no article answers, it hands off to `Data360Search`. `Product_Questions` tries the product brochure first, then the articles (for example how a client applies or which documents are needed), then `Data360Search`. For a question about the bank's options, services, fees or rules in general rather than one named product, such as overdraft protection options, it searches the articles as well and leads with the article answer. When the brochure answer for a named product says the figure asked for is not captured, it hands off to `Data360Search` instead of answering with the gap. Neither offers to escalate to a live agent.
 
 **`SearchKnowledgeArticles`** (`apex://DC_KnowledgeSearch`) takes `query` (key words) and `maxResults` (1 to 5, default 3). It returns one JSON string `{status, message, articles:[{articleNumber, title, type, question, answer, url}]}`.
 
