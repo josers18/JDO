@@ -118,6 +118,31 @@
     </testCase>
     <testCase>
         <expectation>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;SearchKnowledgeArticles&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>Lists the bank&apos;s overdraft protection options from the Overdraft Protection Options article (000001376): Overdraft Transfer Service with a $12 transfer fee, Overdraft Line of Credit, Standard Overdraft Coverage at $34 per item, and No Overdraft, and cites the article as a source.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>What are the overdraft protection options?</utterance>
+            <contextVariable>
+                <variableName>currentRecordId</variableName>
+                <variableValue>001am00000qvjsAAAQ</variableValue>
+            </contextVariable>
+            <contextVariable>
+                <variableName>currentObjectApiName</variableName>
+                <variableValue>Account</variableValue>
+            </contextVariable>
+        </inputs>
+        <number>5</number>
+    </testCase>
+    <testCase>
+        <expectation>
             <expectedValue>Product_Questions</expectedValue>
             <name>topic_sequence_match</name>
         </expectation>
@@ -140,6 +165,6 @@
                 <variableValue>Account</variableValue>
             </contextVariable>
         </inputs>
-        <number>5</number>
+        <number>6</number>
     </testCase>
 </AiEvaluationDefinition>
