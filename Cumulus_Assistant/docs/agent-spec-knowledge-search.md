@@ -149,5 +149,13 @@ On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without
 - **Prompt template version 20:** a campaign or promotional offer is written in the past tense with its window ("a campaign from May 27 to August 31, 2026 offered ..."), never with "provides", "offers" or "is available", and the answer suggests checking with an advisor for a current offer. The model does not know today's date, so the rule applies to every campaign. Version 19 is the rollback; no agent republish was needed.
 - **Direct template runs on version 20:** HELOC intro rate 5 of 5 with 6.99%, each giving the 6.49% campaign as "a campaign running from May 27 to August 31, 2026 offered ...". "Are there any HELOC promotions or closing cost offers?" 3 of 3 call it a past campaign with its window and suggest an advisor check. The Business Term Loan prepayment answer is unchanged.
 - **Suite case 7:** "What does the OPERS 2026 investment plan project for total investment program costs?" expects `Data360Search` and `SearchCustomerContent`, and the answer $585.1 million, or 45.2 basis points. The OPERS plan is only in `FileUDMO_SI`. Run `4KBam00000027LZGAY` against v62 and prompt version 19: the new case passes topic, action and output; `output_validation` passes 7 of 7, and the only failures are the three blank-topic false negatives.
+- **On prompt version 20:**
+  - Suite run `4KBam00000027NBGAY` gives the same result: `output_validation` 7 of 7, with only the three blank-topic false negatives.
+  - Published v62 HELOC checks: 5 of 5 give 6.99%. The one reply that mentions the 6.49% campaign uses the past tense with its window.
+- **`Bank_Documents` fallback, now exercised (authoring preview, live actions):**
+  - The figures are the 6-month CD promotional APY (4.45%) and the auto loan $150 closing credit. A text search finds neither in `Cumulus_Products` or `Financial_Products_Brochures`; both are in the offer PDFs in `FileUDMO_SI`.
+  - The utterances were "Search the product catalog for the promotional APY on the 6-month CD." and "Search the product catalog for the auto loan closing credit amount."
+  - In 2 of 4 runs, `Product_Questions` handed off to `Data360Search`. It searched `Product_Catalog` with the banker's words (5 results), then retried with key terms (10 results), found nothing, and searched `Bank_Documents`, which returned the figure. The answer gave the standard terms first, then the campaign with its window, and cited both files.
+  - In the other 2 runs the brochure answered directly from its `Product_Offers` passages, with the campaign in the past tense.
 
 Work starts after PR #239 merges, on a new branch off main, and goes through a PR. PR #239 holds the v58 `.agent` changes this builds on.
