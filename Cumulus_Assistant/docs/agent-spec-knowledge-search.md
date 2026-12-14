@@ -218,5 +218,11 @@ On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without
     - OPERS gives $585.1 million and 45.2 bps from `Bank_Documents`.
     - Overdraft leads with 000001376.
     - The Business Term Loan prepayment answer is unchanged.
+- **Published v63 (active 2026-12-14; v62 is the rollback):**
+  - Published-agent preview: the brochure answered in every run (CD 3 of 3, auto loan 4 of 4), with no handoff.
+  - Testing Center runs `4KBam00000027WrGAI`, `4KBam00000027YTGAY`, `4KBam00000027a5GAA`: `output_validation` 9/9, 8/9 and 9/9. The only other failures are the four blank-expectation false negatives.
+  - In the suite the CD case still handed off in 3 of 3 runs, and every answer was right.
+  - The auto loan case handed off in 2 of 3 runs and failed once (v62: 2 of 5 failed). That failure searched `Product_Catalog` twice, then asked "Would you like me to check current promotional offers in Bank Documents?"
+  - **Open:** Testing Center sessions still hand off and sometimes ask, though authoring and published previews of the same version do not. The cause is not yet known: it could be how Testing Center runs a session (context or channel), or the instructions may need to be firmer.
 
 Work starts after PR #239 merges, on a new branch off main, and goes through a PR. PR #239 holds the v58 `.agent` changes this builds on.
