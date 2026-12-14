@@ -31,7 +31,7 @@ The Cumulus Assistant is an **AgentforceEmployeeAgent** template targeted at Cum
 
 Agent Script details live in `Cumulus_Assistant.agent` — too large to summarize here. Open the file and search for `start_agent agent_router:` for the routing logic.
 
-The bundle matches the live `Cumulus_Assistant.v59` in the storm org (`jdo-gj9q5q`), active since 2026-12-12; v58 is the rollback. The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and `reset_to_initial_node`, so every turn is routed again, and leaves `user_skills` off.
+The bundle matches the live `Cumulus_Assistant.v60` in the storm org (`jdo-gj9q5q`), active since 2026-12-14; v59 is the rollback. The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and `reset_to_initial_node`, so every turn is routed again, and leaves `user_skills` off.
 
 ## Customer Data 360 subagent
 
@@ -94,7 +94,7 @@ Left out: `EAC_Documents` (empty), `KYC_Data` (unreadable chunks; `KYC_Hybrid` c
 
 ## Knowledge article search
 
-`GeneralFAQ` answers bank policy, procedure and how-to questions (disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit, power of attorney) from the org's Salesforce Knowledge articles, and ends with a Sources line of article titles and numbers. When no article answers, it hands off to `Data360Search`. `Product_Questions` tries the product brochure first, then the articles (for example how a client applies or which documents are needed), then `Data360Search`. Neither offers to escalate to a live agent.
+`GeneralFAQ` answers bank policy, procedure and how-to questions (disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit, power of attorney) from the org's Salesforce Knowledge articles, and ends with a Sources line of article titles and numbers. When no article answers, it hands off to `Data360Search`. `Product_Questions` tries the product brochure first, then the articles (for example how a client applies or which documents are needed), then `Data360Search`. For a question about the bank's options, services, fees or rules in general rather than one named product, such as overdraft protection options, it searches the articles as well and leads with the article answer. Neither offers to escalate to a live agent.
 
 **`SearchKnowledgeArticles`** (`apex://DC_KnowledgeSearch`) takes `query` (key words) and `maxResults` (1 to 5, default 3). It returns one JSON string `{status, message, articles:[{articleNumber, title, type, question, answer, url}]}`.
 
@@ -135,6 +135,18 @@ sf project deploy start --source-dir force-app --target-org my-org --wait 30 \
 ```
 
 The agent bundle is large (~3.7K lines) — deploys take longer than typical metadata. Allow a 10+ minute wait window. Assign the `DC_CustomerData360_User` permission set (Apex class access to the `DC_CustomerData*`, `DC_ClientFinancialSummary`, `DC_ContactPoints`, `DC_CustomerContentSearch` and `DC_KnowledgeSearch` actions) to each user who uses the agent. Data Cloud query access is a separate grant. Without both, the subagent's actions fail at runtime.
+
+## Testing
+
+The Apex tests (`DC_CustomerDataTest`, `DC_CustomerContentSearchTest`, `DC_KnowledgeSearchTest`) run with the deploy above.
+
+The Testing Center suite `Cumulus_Assistant_Knowledge_Search` tests the published agent with six questions on Julie E Morris's Account: a credit card dispute, Regulation D limits, mortgage pre-approval documents, "How can she apply?" after a commercial loans answer, overdraft protection options, and the HELOC intro rate. Its spec is `tests/Cumulus_Assistant-testing-center.yaml`, and the deployed definition is `aiEvaluationDefinitions/Cumulus_Assistant_Knowledge_Search.aiEvaluationDefinition-meta.xml`. Rerun it from this directory after each publish:
+
+```bash
+sf agent test run --json --api-name Cumulus_Assistant_Knowledge_Search --wait 20 --result-format json --target-org jdo-gj9q5q
+```
+
+The mortgage and apply cases leave the topic open (and the apply case the actions), because either route is valid, so those three assertions always fail; judge those cases by `output_validation`. The suite has no case-creation test, because it runs live actions and could create a real Case. See `AGENTS.md` for the case list.
 
 ## Related
 

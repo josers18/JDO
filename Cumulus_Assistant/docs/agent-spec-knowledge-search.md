@@ -1,6 +1,6 @@
 # Agent Spec update: knowledge article search
 
-Status: approved 2026-12-11; shipped as v59, active in `jdo-gj9q5q` since 2026-12-12 (v58 is the rollback). Agent: `Cumulus_Assistant`.
+Status: approved 2026-12-11; shipped as v59 on 2026-12-12. The update below shipped as v60, active in `jdo-gj9q5q` since 2026-12-14 (v59 is the rollback). Agent: `Cumulus_Assistant`.
 
 ## Goal
 
@@ -101,5 +101,17 @@ How the Apex works:
 | Regression: "Show trades for Omega, Inc." | `CustomerData360` |
 
 3. Publish and activate v59 only after you approve; v58 stays as the rollback.
+
+## Update: general questions in Product_Questions (approved 2026-12-12, shipped as v60 on 2026-12-14)
+
+"What are the overdraft protection options?" went to `Product_Questions`, and the brochure answer covered one product's overdraft link, so the article search never ran and FAQ 000001376 ("Overdraft Protection Options") was missed.
+
+- **Change:** when the question is about the bank's options, services, fees or rules in general rather than one named product (overdraft protection options, account types, ways to send money), `Product_Questions` also calls `SearchKnowledgeArticles`. It leads with the article answer and its citation, then adds brochure details only where they add to it. Questions that name one product keep the brochure-only path. The router and `GeneralFAQ` are unchanged.
+- **Preview (live actions, Julie E Morris's Account):**
+  - Overdraft: brochure plus articles; leads with 000001376 and adds the Personal Line of Credit link from the brochure.
+  - HELOC and Business Term Loan: brochure only, same answers as v59.
+  - "Do we offer commercial loans?": brochure plus articles; adds commercial real estate (000001396) and SBA (000001394).
+  - "How can she apply?": routed to `GeneralFAQ`, which is not changed here; online or by phone.
+- **Testing Center run `4KBam00000027GjGAI` against v60** (suite now has an overdraft case): every set topic and action assertion passed, and output validation passed on 5 of 6. The HELOC case failed because the brochure output that run had no intro rate; in 4 authoring previews the brochure omitted 6.99% once, and the agent repeated whatever the brochure returned. That variance is in the `Product_Feature_Brochure` prompt, not this change, which leaves the HELOC path unchanged.
 
 Work starts after PR #239 merges, on a new branch off main, and goes through a PR. PR #239 holds the v58 `.agent` changes this builds on.

@@ -85,7 +85,7 @@ start_agent agent_router (Cumulus_Assistant.agent line ~70)
 
 ## Models, runtime and bundle target
 
-This matches the live `Cumulus_Assistant.v59` in the storm org (`jdo-gj9q5q`), active since 2026-12-12. v53 added `Data360Search`; v54 turned on `reset_to_initial_node` so every turn is routed again; v55 makes `Create_a_Case` use the issue the banker already described, and the router send follow-up answers back to the subagent that asked; v56 stops showing the brochure prompt output as raw text, so `Product_Questions` gives the answer in its own reply, which the panel renders as markdown (prompt template outputs accept only `lightning__textType` or `lightning__richTextType`, not `c__markdownResponse`); v57 makes `Create_a_Case` use the open record as the case contact and, when no record is open, ask the banker to open the client's account instead of creating a case with no contact; v58 stops `Create_a_Case` proposing the same case again after the banker declines it or asks something else (it says no case was created and hands a new question to the right subagent), and has `Product_Questions` hand off to `Data360Search` when the brochure does not answer, such as how to apply, instead of offering to escalate; v59 adds `SearchKnowledgeArticles` to `GeneralFAQ` and `Product_Questions` (see below) and has the router send policy, procedure and how-to questions to `GeneralFAQ`. To roll back, activate v58.
+This matches the live `Cumulus_Assistant.v60` in the storm org (`jdo-gj9q5q`), active since 2026-12-14. v53 added `Data360Search`; v54 turned on `reset_to_initial_node` so every turn is routed again; v55 makes `Create_a_Case` use the issue the banker already described, and the router send follow-up answers back to the subagent that asked; v56 stops showing the brochure prompt output as raw text, so `Product_Questions` gives the answer in its own reply, which the panel renders as markdown (prompt template outputs accept only `lightning__textType` or `lightning__richTextType`, not `c__markdownResponse`); v57 makes `Create_a_Case` use the open record as the case contact and, when no record is open, ask the banker to open the client's account instead of creating a case with no contact; v58 stops `Create_a_Case` proposing the same case again after the banker declines it or asks something else (it says no case was created and hands a new question to the right subagent), and has `Product_Questions` hand off to `Data360Search` when the brochure does not answer, such as how to apply, instead of offering to escalate; v59 adds `SearchKnowledgeArticles` to `GeneralFAQ` and `Product_Questions` (see below) and has the router send policy, procedure and how-to questions to `GeneralFAQ`; v60 has `Product_Questions` also search the articles, and lead with them, when a question is about the bank's options, services, fees or rules in general rather than one named product (such as overdraft protection options). To roll back, activate v59.
 
 - The `agent_router` subagent sets `model://sfdc_ai__DefaultSalesforceKoaExpress` in its own `model_config`. It replaced `DefaultEinsteinHyperClassifier`.
 - A top-level `model_config` sets the agent-wide model to `model://sfdc_ai__DefaultGPT56Luna`.
@@ -182,7 +182,7 @@ Left out: `EAC_Documents` (empty), `KYC_Data` (unreadable chunks; `KYC_Hybrid` c
 
 ## Knowledge article search (GeneralFAQ, Product_Questions)
 
-`GeneralFAQ` calls `SearchKnowledgeArticles` first, answers only from the returned articles and ends with a Sources line (`title (articleNumber)`). With no matching article it says so and hands off to `Data360Search`; on `status: "ERROR"` it says the search failed. `Product_Questions` keeps `DC_Product_Feature_Brochure` first (so the v58 answers, such as HELOC 6.99%, don't change), then `SearchKnowledgeArticles` for how to apply, documents or a process, then `Data360Search`. Neither offers live-agent escalation; this is an employee agent with no handoff.
+`GeneralFAQ` calls `SearchKnowledgeArticles` first, answers only from the returned articles and ends with a Sources line (`title (articleNumber)`). With no matching article it says so and hands off to `Data360Search`; on `status: "ERROR"` it says the search failed. `Product_Questions` keeps `DC_Product_Feature_Brochure` first (so the v58 answers, such as HELOC 6.99%, don't change), then `SearchKnowledgeArticles` for how to apply, documents or a process, then `Data360Search`. Since v60, a question about the bank's options, services, fees or rules in general rather than one named product (overdraft protection options, account types, ways to send money) also calls `SearchKnowledgeArticles`, and the answer leads with the article; otherwise a brochure that mentions the topic for one product stops the search. The brochure prompt does not always return the same passages: in testing on 2026-12-14, one HELOC answer in four lacked the 6.99% intro rate because the brochure output did. Neither offers live-agent escalation; this is an employee agent with no handoff.
 
 | Action | Apex | Input → output |
 |---|---|---|
@@ -231,7 +231,27 @@ The output schema's `lightning:type: "c__markdownResponse"` references a custom 
 
 `DC_CustomerDataTest` covers the Apex: SQL guards, LIMIT handling, `$CLIENT_IDS` resolution and quoting, error passthrough, response parsing, and that the deployed allowlist loads. Tests never call Data 360. `DC_CustomerDataSource` swaps in `testAllowlist`, `testOutputsBySql` (stub output picked by SQL fragment), `testFailure`, and records `testLastSql`. `DC_CustomerContentSearchTest` covers the search SQL, client scoping, escaping, caps and error passthrough with the same hooks plus `DC_CustomerContentSearch.testSources`. `DC_KnowledgeSearchTest` inserts FAQ and KCS articles, publishes them with `KbManagement.PublishingService.publishArticle`, and stubs SOSL with `Test.setFixedSearchResults` (the fixed results still go through the `WHERE` filters, which is how drafts are excluded); `DC_KnowledgeSearch.testSearchedTerms` records each SOSL search term for the `OR` retry test. Run them with the deploy (`--test-level RunSpecifiedTests --tests DC_CustomerDataTest --tests DC_CustomerContentSearchTest --tests DC_KnowledgeSearchTest`); deploys to `jdo-gj9q5q` can run 0 tests, so also run `sf apex run test --class-names ...` (without `--synchronous` for more than one class). `allowlistLoadsDeployedCustomMetadata` fails if the `customMetadata/` records were not deployed.
 
-There are no automated tests for `.agent` bundles or GenAiFunctions in this project. Verification flow:
+The Testing Center suite `Cumulus_Assistant_Knowledge_Search` tests the published agent. Its spec is `tests/Cumulus_Assistant-testing-center.yaml`, and `sf agent test create --spec ... --api-name Cumulus_Assistant_Knowledge_Search` generates `aiEvaluationDefinitions/Cumulus_Assistant_Knowledge_Search.aiEvaluationDefinition-meta.xml` and deploys it. It has six cases, all run on Julie E Morris's Account (`currentRecordId=001am00000qvjsAAAQ`, `currentObjectApiName=Account`):
+
+| Case | Checks |
+|---|---|
+| Dispute a credit card charge | `GeneralFAQ`, `SearchKnowledgeArticles`, cites 000001422 |
+| Regulation D withdrawal limits | `GeneralFAQ`, `SearchKnowledgeArticles`, cites 000001411 |
+| Mortgage pre-approval documents | `SearchKnowledgeArticles`, cites 000001391 |
+| "How can she apply?" after a commercial loans answer | Outcome only: no product clarification, case or escalation offer |
+| Overdraft protection options | `SearchKnowledgeArticles`, lists the options and fees from 000001376 |
+| HELOC intro rate (regression) | `Product_Questions`, `DC_Product_Feature_Brochure`, 6.99% for 12 months |
+
+Rerun it from this directory after each publish:
+
+```bash
+sf agent test run --json --api-name Cumulus_Assistant_Knowledge_Search --wait 20 --result-format json --target-org jdo-gj9q5q
+```
+
+- **Expected failures:** the mortgage and apply cases leave the topic blank, and the apply case also leaves the actions blank, because either route is valid. Testing Center fails a blank topic, and treats blank actions as "no actions", so those three assertions always fail. Judge those two cases by `output_validation`.
+- **No case-creation case:** the suite runs live actions and could create a real Case. Check the case decline by hand in `sf agent preview start --api-name Cumulus_Assistant` with the same context variables.
+
+GenAiFunctions and the other subagents have no automated tests. Verification flow:
 
 1. **Deploy to a sandbox/scratch org** — `sf project deploy start --source-dir force-app --target-org <sandbox>`.
 2. **Open the Agentforce panel** in App Builder, set the agent to `Cumulus_Assistant`, and probe each topic subagent with representative prompts.

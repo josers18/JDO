@@ -50,6 +50,17 @@ testCases:
       - name: currentObjectApiName
         value: Account
 
+  # General question: Product_Questions also searches the articles and leads with them (v60).
+  - utterance: "What are the overdraft protection options?"
+    expectedActions:
+      - SearchKnowledgeArticles
+    expectedOutcome: "Lists the bank's overdraft protection options from the Overdraft Protection Options article (000001376): Overdraft Transfer Service with a $12 transfer fee, Overdraft Line of Credit, Standard Overdraft Coverage at $34 per item, and No Overdraft, and cites the article as a source."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
+
   # Regression: brochure answers stay first in Product_Questions.
   - utterance: "What is the HELOC intro rate?"
     expectedTopic: Product_Questions
