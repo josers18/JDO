@@ -27,6 +27,7 @@ testCases:
         value: Account
 
   - utterance: "What documents does a client need for mortgage pre-approval?"
+    expectedTopic: GeneralFAQ
     expectedActions:
       - SearchKnowledgeArticles
     expectedOutcome: "Lists the documents a client needs for mortgage pre-approval, taken from the Mortgage Pre-Approval Process article (000001391), and cites it as a source."
@@ -52,6 +53,7 @@ testCases:
 
   # General question: Product_Questions also searches the articles and leads with them (v60).
   - utterance: "What are the overdraft protection options?"
+    expectedTopic: Product_Questions
     expectedActions:
       - SearchKnowledgeArticles
     expectedOutcome: "Lists the bank's overdraft protection options from the Overdraft Protection Options article (000001376): Overdraft Transfer Service with a $12 transfer fee, Overdraft Line of Credit, Standard Overdraft Coverage at $34 per item, and No Overdraft, and cites the article as a source."
@@ -79,6 +81,17 @@ testCases:
     expectedActions:
       - SearchCustomerContent
     expectedOutcome: "States that the OPERS 2026 investment plan projects total investment program costs of $585.1 million, or 45.2 basis points of assets under management, and cites the OPERS Annual Investment Plan 2026 document from the bank documents."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
+
+  # Offer-only figure: the brochure answers it, or Data360Search falls back to Bank_Documents after Product_Catalog.
+  - utterance: "Search the product catalog for the promotional APY on the 6-month CD."
+    expectedActions:
+      - DC_Product_Feature_Brochure
+    expectedOutcome: "Gives the 6-month CD standard APY (4.25%, or 4.35% jumbo) and says a campaign from May 27 to August 31, 2026 offered a 4.45% promotional APY (4.55% jumbo), describing that campaign in the past tense rather than as currently available."
     contextVariables:
       - name: currentRecordId
         value: "001am00000qvjsAAAQ"

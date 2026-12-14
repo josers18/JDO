@@ -231,17 +231,18 @@ The output schema's `lightning:type: "c__markdownResponse"` references a custom 
 
 `DC_CustomerDataTest` covers the Apex: SQL guards, LIMIT handling, `$CLIENT_IDS` resolution and quoting, error passthrough, response parsing, and that the deployed allowlist loads. Tests never call Data 360. `DC_CustomerDataSource` swaps in `testAllowlist`, `testOutputsBySql` (stub output picked by SQL fragment), `testFailure`, and records `testLastSql`. `DC_CustomerContentSearchTest` covers the search SQL, client scoping, escaping, caps and error passthrough with the same hooks plus `DC_CustomerContentSearch.testSources`. `DC_KnowledgeSearchTest` inserts FAQ and KCS articles, publishes them with `KbManagement.PublishingService.publishArticle`, and stubs SOSL with `Test.setFixedSearchResults` (the fixed results still go through the `WHERE` filters, which is how drafts are excluded); `DC_KnowledgeSearch.testSearchedTerms` records each SOSL search term for the `OR` retry test. Run them with the deploy (`--test-level RunSpecifiedTests --tests DC_CustomerDataTest --tests DC_CustomerContentSearchTest --tests DC_KnowledgeSearchTest`); deploys to `jdo-gj9q5q` can run 0 tests, so also run `sf apex run test --class-names ...` (without `--synchronous` for more than one class). `allowlistLoadsDeployedCustomMetadata` fails if the `customMetadata/` records were not deployed.
 
-The Testing Center suite `Cumulus_Assistant_Knowledge_Search` tests the published agent. Its spec is `tests/Cumulus_Assistant-testing-center.yaml`, and `sf agent test create --spec ... --api-name Cumulus_Assistant_Knowledge_Search` generates `aiEvaluationDefinitions/Cumulus_Assistant_Knowledge_Search.aiEvaluationDefinition-meta.xml` and deploys it. It has seven cases, all run on Julie E Morris's Account (`currentRecordId=001am00000qvjsAAAQ`, `currentObjectApiName=Account`):
+The Testing Center suite `Cumulus_Assistant_Knowledge_Search` tests the published agent. Its spec is `tests/Cumulus_Assistant-testing-center.yaml`, and `sf agent test create --spec ... --api-name Cumulus_Assistant_Knowledge_Search` generates `aiEvaluationDefinitions/Cumulus_Assistant_Knowledge_Search.aiEvaluationDefinition-meta.xml` and deploys it. It has eight cases, all run on Julie E Morris's Account (`currentRecordId=001am00000qvjsAAAQ`, `currentObjectApiName=Account`):
 
 | Case | Checks |
 |---|---|
 | Dispute a credit card charge | `GeneralFAQ`, `SearchKnowledgeArticles`, cites 000001422 |
 | Regulation D withdrawal limits | `GeneralFAQ`, `SearchKnowledgeArticles`, cites 000001411 |
-| Mortgage pre-approval documents | `SearchKnowledgeArticles`, cites 000001391 |
+| Mortgage pre-approval documents | `GeneralFAQ`, `SearchKnowledgeArticles`, cites 000001391 |
 | "How can she apply?" after a commercial loans answer | Outcome only: no product clarification, case or escalation offer |
-| Overdraft protection options | `SearchKnowledgeArticles`, lists the options and fees from 000001376 |
+| Overdraft protection options | `Product_Questions`, `SearchKnowledgeArticles`, lists the options and fees from 000001376 |
 | HELOC intro rate (regression) | `Product_Questions`, `DC_Product_Feature_Brochure`, 6.99% for 12 months |
 | OPERS 2026 investment program costs | `Data360Search`, `SearchCustomerContent`, $585.1 million or 45.2 basis points from the OPERS plan, a `Bank_Documents` file no product index holds |
+| "Search the product catalog for the promotional APY on the 6-month CD." | `DC_Product_Feature_Brochure`, standard 4.25% APY, then the ended May 27 to August 31, 2026 campaign (4.45%) in the past tense. The brochure answers it, or `Data360Search` finds it in `Bank_Documents` after an empty `Product_Catalog` retry |
 
 Rerun it from this directory after each publish:
 
@@ -249,7 +250,7 @@ Rerun it from this directory after each publish:
 sf agent test run --json --api-name Cumulus_Assistant_Knowledge_Search --wait 20 --result-format json --target-org jdo-gj9q5q
 ```
 
-- **Expected failures:** the mortgage and apply cases leave the topic blank, and the apply case also leaves the actions blank, because either route is valid. Testing Center fails a blank topic, and treats blank actions as "no actions", so those three assertions always fail. Judge those two cases by `output_validation`.
+- **Expected failures:** the apply and 6-month CD cases leave the topic blank, and the apply case also leaves the actions blank, because either route is valid (the CD case can end in `Product_Questions` or `Data360Search`). Testing Center fails a blank topic, and treats blank actions as "no actions", so those three assertions always fail. Judge those two cases by `output_validation`.
 - **No case-creation case:** the suite runs live actions and could create a real Case. Check the case decline by hand in `sf agent preview start --api-name Cumulus_Assistant` with the same context variables.
 
 GenAiFunctions and the other subagents have no automated tests. Verification flow:
