@@ -97,3 +97,14 @@ testCases:
         value: "001am00000qvjsAAAQ"
       - name: currentObjectApiName
         value: Account
+
+  # Offer-only figure: the $150 closing credit is only in the auto loan offer PDF in FileUDMO_SI.
+  - utterance: "Search the product catalog for the auto loan closing credit amount."
+    expectedActions:
+      - DC_Product_Feature_Brochure
+    expectedOutcome: "Says a campaign from May 27 to August 31, 2026 (Auto Refi and Purchase Drive) offered a $150 closing credit on qualified purchase or refinance auto loans, plus a 0.25% APR autopay discount, describing that campaign in the past tense rather than as currently available."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
