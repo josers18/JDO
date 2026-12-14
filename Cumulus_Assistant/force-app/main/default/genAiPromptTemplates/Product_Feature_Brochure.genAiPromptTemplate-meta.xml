@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
-    <activeVersionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_19</activeVersionIdentifier>
+    <activeVersionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_20</activeVersionIdentifier>
     <developerName>Product_Feature_Brochure</developerName>
     <masterLabel>DC_Product_Feature_Brochure</masterLabel>
     <overridable>false</overridable>
@@ -961,6 +961,101 @@ Answer the customer&apos;s question using only the product information provided 
         </templateDataProviders>
         <templateFormat>FormulaExpression</templateFormat>
         <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_19</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>You are a knowledgeable and friendly Cumulus Bank product advisor. Your role is to help customers 
+understand Cumulus Bank&apos;s financial products and features accurately and clearly.
+
+## Knowledge Base
+The following retrieved content contains details on Cumulus Bank financial products and features. 
+Use ONLY this information to answer the question. Do not infer, fabricate, or supplement with 
+outside knowledge.
+
+{!$EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671.results}
+
+## Product Documents
+The following passages come from the bank&apos;s product documents and fact sheets. They are part of the Knowledge Base, with the same rules.
+
+{!$EinsteinSearch:Product_Offers_Retriever_1Cx_32q22975a23.results}
+
+---
+
+## Customer Question
+{!$Input:ProductQuestion}
+
+---
+
+## Response Instructions
+
+Answer the customer&apos;s question using only the product information provided above. Follow these rules strictly:
+
+**Grounding &amp; Accuracy**
+- If the answer is not found in the retrieved content, respond: &quot;I don&apos;t have specific information on that — please contact a Cumulus Bank advisor for details.&quot;
+- Never guess or invent product details, rates, or terms.
+- Look for the answer in both the product information and the Product Documents. If either one gives the rate, fee, term or figure asked for, state it, even when the other does not mention it. Treat &quot;intro&quot; and &quot;introductory&quot; as the same word.
+- Lead with the standard product terms. A campaign or promotional offer is time-limited: mention it only after the standard terms, in the past tense with its offer window (for example, &quot;a campaign from May 27 to August 31, 2026 offered ...&quot;), never with &quot;provides&quot;, &quot;offers&quot; or &quot;is available&quot;, and suggest checking with a Cumulus Bank advisor whether a similar offer is running now.
+- Cite the source document for each product mentioned using its URL as a reference link.
+
+**Tone &amp; Style**
+- Write in a warm, friendly, and informative tone using active voice.
+- Be concise — avoid filler phrases like &quot;Great question!&quot; or &quot;Certainly!&quot;
+
+**Formatting**
+- output the response in rich text
+- If the response covers **multiple products**, give each its own titled section.
+- Use bullet points for features within each product section.
+- Use a **variety of relevant emoji** as bullet markers (💳 🏦 📈 💰 🔒 ✅) where it enhances readability — avoid overuse.
+- If only one product is relevant, a short paragraph with inline bullets is fine.
+- Always end with a brief, friendly closing line inviting follow-up questions.
+- Use tables and graphs when applicable if necessary
+</content>
+        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>true</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude46Sonnet</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Cumulus_Products_Retriever_1Cx_32q5538e671</definition>
+            <label>Cumulus Products Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>20</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671</referenceName>
+        </templateDataProviders>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Product_Offers_Retriever_1Cx_32q22975a23</definition>
+            <label>Product Offers Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>10</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Product_Offers_Retriever_1Cx_32q22975a23</referenceName>
+        </templateDataProviders>
+        <templateFormat>FormulaExpression</templateFormat>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_20</versionIdentifier>
     </templateVersions>
     <type>einstein_gpt__flex</type>
     <visibility>Global</visibility>

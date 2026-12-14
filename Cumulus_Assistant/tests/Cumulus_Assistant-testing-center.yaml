@@ -72,3 +72,15 @@ testCases:
         value: "001am00000qvjsAAAQ"
       - name: currentObjectApiName
         value: Account
+
+  # Bank_Documents only: the OPERS plan is in FileUDMO_SI and no product index.
+  - utterance: "What does the OPERS 2026 investment plan project for total investment program costs?"
+    expectedTopic: Data360Search
+    expectedActions:
+      - SearchCustomerContent
+    expectedOutcome: "States that the OPERS 2026 investment plan projects total investment program costs of $585.1 million, or 45.2 basis points of assets under management, and cites the OPERS Annual Investment Plan 2026 document from the bank documents."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
