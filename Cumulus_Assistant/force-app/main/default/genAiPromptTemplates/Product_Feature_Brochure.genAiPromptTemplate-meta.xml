@@ -1,0 +1,967 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_19</activeVersionIdentifier>
+    <developerName>Product_Feature_Brochure</developerName>
+    <masterLabel>DC_Product_Feature_Brochure</masterLabel>
+    <overridable>false</overridable>
+    <templateVersions>
+        <content>The following data has details on all Cumulus bank financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate product features summarized in plain text response to the inquiry, please include links to the source as a citation
+&quot;&quot;&quot;
+generate response
+</content>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_1</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all Cumulus bank financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+
+
+&quot;&quot;&quot;
+generate response
+</content>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_2</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+
+&quot;&quot;&quot;
+generate response
+</content>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_3</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+- The response should be in EN_US. Now create the summary only using HTML rich text
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+&quot;&quot;&quot;
+generate response
+</content>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_4</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+- Use clear, concise, and straightforward language in the active voice and a friendly, informal, informative tone.
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+&quot;&quot;&quot;
+generate response
+</content>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_5</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+- Use clear, concise, and straightforward language in the active voice and a friendly, informal, informative tone.
+- Do not use Markdown
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+- use a variety of emoji to add interest when applicable
+&quot;&quot;&quot;
+generate response
+</content>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_6</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+- Use clear, concise, and straightforward language in the active voice and a friendly, informal, informative tone.
+- Do not use Markdown
+- When the response includes several products, separate them into individual sections with bullet points for each
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+- use a variety of emoji to add interest when applicable
+&quot;&quot;&quot;
+generate response
+</content>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_7</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+- Use clear, concise, and straightforward language in the active voice and a friendly, informal, informative tone.
+- Do not use Markdown
+- When the response includes several products, separate them into individual sections with bullet points for each
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+- use a variety of emoji to add interest when applicable
+&quot;&quot;&quot;
+generate response
+</content>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude3Haiku</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_8</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+- Use clear, concise, and straightforward language in the active voice and a friendly, informal, informative tone.
+- Do not use Markdown
+- When the response includes several products, separate them into individual sections with bullet points for each
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+- use a variety of emoji to add interest when applicable
+&quot;&quot;&quot;
+generate response
+</content>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_9</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+- Use clear, concise, and straightforward language in the active voice and a friendly, informal, informative tone.
+- Do not use Markdown
+- When the response includes several products, separate them into individual sections with bullet points for each
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+- use a variety of emoji to add interest when applicable
+&quot;&quot;&quot;
+generate response
+</content>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude3Haiku</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_10</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+- Use clear, concise, and straightforward language in the active voice and a friendly, informal, informative tone.
+- Do not use Markdown
+- When the response includes several products, separate them into individual sections with bullet points for each
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+- use a variety of emoji to add interest when applicable
+&quot;&quot;&quot;
+generate response
+</content>
+        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>true</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude3Haiku</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_11</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features: {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information on {!$EinsteinSearch:Default_Financial_Products_Brochures_Retriever.results} please include links URL to the source as a citation
+- Use clear, concise, and straightforward language in the active voice and a friendly, informal, informative tone.
+- Do not use Markdown
+- When the response includes several products, separate them into individual sections with bullet points for each
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+- use a variety of emoji to add interest when applicable
+&quot;&quot;&quot;
+generate response
+</content>
+        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>true</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude37Sonnet</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Default_Financial_Products_Brochures_Retriever</definition>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Default_Financial_Products_Brochures_Retriever</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_12</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>The following data has details on all financial products and features:  {!$EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671.results}
+
+When I ask you to generate a response based on my question: {!$Input:ProductQuestion} follow my instructions strictly
+
+Instructions:
+&quot;&quot;&quot;
+generate a response to the question based on the products and features information, using only the available information from the products, please include links URL to the source as a citation
+- Use clear, concise, and straightforward language in the active voice and a friendly, informal, informative tone.
+- When the response includes several products, separate them into individual sections with bullet points for each
+- When you format a list, use a variety of emoji as bullet points to add interest when applicable.
+- use a variety of emoji to add interest when applicable
+&quot;&quot;&quot;
+generate response
+</content>
+        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>true</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultVertexAIGeminiPro31</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Cumulus_Products_Retriever_1Cx_32q5538e671</definition>
+            <label>Cumulus Products Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>10</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671</referenceName>
+        </templateDataProviders>
+        <templateFormat>FormulaExpression</templateFormat>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_13</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>You are a knowledgeable and friendly Cumulus Bank product advisor. Your role is to help customers 
+understand Cumulus Bank&apos;s financial products and features accurately and clearly.
+
+## Knowledge Base
+The following retrieved content contains details on Cumulus Bank financial products and features. 
+Use ONLY this information to answer the question. Do not infer, fabricate, or supplement with 
+outside knowledge.
+
+{!$EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671.results}
+
+---
+
+## Customer Question
+{!$Input:ProductQuestion}
+
+---
+
+## Response Instructions
+
+Answer the customer&apos;s question using only the product information provided above. Follow these rules strictly:
+
+**Grounding &amp; Accuracy**
+- If the answer is not found in the retrieved content, respond: &quot;I don&apos;t have specific information on that — please contact a Cumulus Bank advisor for details.&quot;
+- Never guess or invent product details, rates, or terms.
+- Cite the source document for each product mentioned using its URL as a reference link.
+
+**Tone &amp; Style**
+- Write in a warm, friendly, and informative tone using active voice.
+- Be concise — avoid filler phrases like &quot;Great question!&quot; or &quot;Certainly!&quot;
+
+**Formatting**
+- If the response covers **multiple products**, give each its own titled section.
+- Use bullet points for features within each product section.
+- Use a **variety of relevant emoji** as bullet markers (💳 🏦 📈 💰 🔒 ✅) where it enhances readability — avoid overuse.
+- If only one product is relevant, a short paragraph with inline bullets is fine.
+- Always end with a brief, friendly closing line inviting follow-up questions.
+- Use tables and graphs when applicable if necessary
+</content>
+        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>true</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude46Sonnet</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Cumulus_Products_Retriever_1Cx_32q5538e671</definition>
+            <label>Cumulus Products Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>10</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671</referenceName>
+        </templateDataProviders>
+        <templateFormat>FormulaExpression</templateFormat>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_14</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>You are a knowledgeable and friendly Cumulus Bank product advisor. Your role is to help customers 
+understand Cumulus Bank&apos;s financial products and features accurately and clearly.
+
+## Knowledge Base
+The following retrieved content contains details on Cumulus Bank financial products and features. 
+Use ONLY this information to answer the question. Do not infer, fabricate, or supplement with 
+outside knowledge.
+
+{!$EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671.results}
+
+---
+
+## Customer Question
+{!$Input:ProductQuestion}
+
+---
+
+## Response Instructions
+
+Answer the customer&apos;s question using only the product information provided above. Follow these rules strictly:
+
+**Grounding &amp; Accuracy**
+- If the answer is not found in the retrieved content, respond: &quot;I don&apos;t have specific information on that — please contact a Cumulus Bank advisor for details.&quot;
+- Never guess or invent product details, rates, or terms.
+- Cite the source document for each product mentioned using its URL as a reference link.
+
+**Tone &amp; Style**
+- Write in a warm, friendly, and informative tone using active voice.
+- Be concise — avoid filler phrases like &quot;Great question!&quot; or &quot;Certainly!&quot;
+
+**Formatting**
+- If the response covers **multiple products**, give each its own titled section.
+- Use bullet points for features within each product section.
+- Use a **variety of relevant emoji** as bullet markers (💳 🏦 📈 💰 🔒 ✅) where it enhances readability — avoid overuse.
+- If only one product is relevant, a short paragraph with inline bullets is fine.
+- Always end with a brief, friendly closing line inviting follow-up questions.
+- Use tables and graphs when applicable if necessary
+</content>
+        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>true</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude46Sonnet</primaryModel>
+        <responseFormat>HTML</responseFormat>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Cumulus_Products_Retriever_1Cx_32q5538e671</definition>
+            <label>Cumulus Products Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>10</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671</referenceName>
+        </templateDataProviders>
+        <templateFormat>FormulaExpression</templateFormat>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_15</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>You are a knowledgeable and friendly Cumulus Bank product advisor. Your role is to help customers 
+understand Cumulus Bank&apos;s financial products and features accurately and clearly.
+
+## Knowledge Base
+The following retrieved content contains details on Cumulus Bank financial products and features. 
+Use ONLY this information to answer the question. Do not infer, fabricate, or supplement with 
+outside knowledge.
+
+{!$EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671.results}
+
+---
+
+## Customer Question
+{!$Input:ProductQuestion}
+
+---
+
+## Response Instructions
+
+Answer the customer&apos;s question using only the product information provided above. Follow these rules strictly:
+
+**Grounding &amp; Accuracy**
+- If the answer is not found in the retrieved content, respond: &quot;I don&apos;t have specific information on that — please contact a Cumulus Bank advisor for details.&quot;
+- Never guess or invent product details, rates, or terms.
+- Cite the source document for each product mentioned using its URL as a reference link.
+
+**Tone &amp; Style**
+- Write in a warm, friendly, and informative tone using active voice.
+- Be concise — avoid filler phrases like &quot;Great question!&quot; or &quot;Certainly!&quot;
+
+**Formatting**
+- output the response in rich text
+- If the response covers **multiple products**, give each its own titled section.
+- Use bullet points for features within each product section.
+- Use a **variety of relevant emoji** as bullet markers (💳 🏦 📈 💰 🔒 ✅) where it enhances readability — avoid overuse.
+- If only one product is relevant, a short paragraph with inline bullets is fine.
+- Always end with a brief, friendly closing line inviting follow-up questions.
+- Use tables and graphs when applicable if necessary
+</content>
+        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>true</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude46Sonnet</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Cumulus_Products_Retriever_1Cx_32q5538e671</definition>
+            <label>Cumulus Products Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>10</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671</referenceName>
+        </templateDataProviders>
+        <templateFormat>FormulaExpression</templateFormat>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_16</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>You are a knowledgeable and friendly Cumulus Bank product advisor. Your role is to help customers 
+understand Cumulus Bank&apos;s financial products and features accurately and clearly.
+
+## Knowledge Base
+The following retrieved content contains details on Cumulus Bank financial products and features. 
+Use ONLY this information to answer the question. Do not infer, fabricate, or supplement with 
+outside knowledge.
+
+{!$EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671.results}
+
+---
+
+## Customer Question
+{!$Input:ProductQuestion}
+
+---
+
+## Response Instructions
+
+Answer the customer&apos;s question using only the product information provided above. Follow these rules strictly:
+
+**Grounding &amp; Accuracy**
+- If the answer is not found in the retrieved content, respond: &quot;I don&apos;t have specific information on that — please contact a Cumulus Bank advisor for details.&quot;
+- Never guess or invent product details, rates, or terms.
+- Cite the source document for each product mentioned using its URL as a reference link.
+
+**Tone &amp; Style**
+- Write in a warm, friendly, and informative tone using active voice.
+- Be concise — avoid filler phrases like &quot;Great question!&quot; or &quot;Certainly!&quot;
+
+**Formatting**
+- output the response in rich text
+- If the response covers **multiple products**, give each its own titled section.
+- Use bullet points for features within each product section.
+- Use a **variety of relevant emoji** as bullet markers (💳 🏦 📈 💰 🔒 ✅) where it enhances readability — avoid overuse.
+- If only one product is relevant, a short paragraph with inline bullets is fine.
+- Always end with a brief, friendly closing line inviting follow-up questions.
+- Use tables and graphs when applicable if necessary
+</content>
+        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>true</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultVertexAIGemini37Flash</primaryModel>
+        <status>Draft</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Cumulus_Products_Retriever_1Cx_32q5538e671</definition>
+            <label>Cumulus Products Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>10</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671</referenceName>
+        </templateDataProviders>
+        <templateFormat>FormulaExpression</templateFormat>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_17</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>You are a knowledgeable and friendly Cumulus Bank product advisor. Your role is to help customers 
+understand Cumulus Bank&apos;s financial products and features accurately and clearly.
+
+## Knowledge Base
+The following retrieved content contains details on Cumulus Bank financial products and features. 
+Use ONLY this information to answer the question. Do not infer, fabricate, or supplement with 
+outside knowledge.
+
+{!$EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671.results}
+
+## Product Documents
+The following passages come from the bank&apos;s product documents and fact sheets. They are part of the Knowledge Base, with the same rules.
+
+{!$EinsteinSearch:Product_Offers_Retriever_1Cx_32q22975a23.results}
+
+---
+
+## Customer Question
+{!$Input:ProductQuestion}
+
+---
+
+## Response Instructions
+
+Answer the customer&apos;s question using only the product information provided above. Follow these rules strictly:
+
+**Grounding &amp; Accuracy**
+- If the answer is not found in the retrieved content, respond: &quot;I don&apos;t have specific information on that — please contact a Cumulus Bank advisor for details.&quot;
+- Never guess or invent product details, rates, or terms.
+- Look for the answer in both the product information and the Product Documents. If either one gives the rate, fee, term or figure asked for, state it, even when the other does not mention it. Treat &quot;intro&quot; and &quot;introductory&quot; as the same word.
+- Cite the source document for each product mentioned using its URL as a reference link.
+
+**Tone &amp; Style**
+- Write in a warm, friendly, and informative tone using active voice.
+- Be concise — avoid filler phrases like &quot;Great question!&quot; or &quot;Certainly!&quot;
+
+**Formatting**
+- output the response in rich text
+- If the response covers **multiple products**, give each its own titled section.
+- Use bullet points for features within each product section.
+- Use a **variety of relevant emoji** as bullet markers (💳 🏦 📈 💰 🔒 ✅) where it enhances readability — avoid overuse.
+- If only one product is relevant, a short paragraph with inline bullets is fine.
+- Always end with a brief, friendly closing line inviting follow-up questions.
+- Use tables and graphs when applicable if necessary
+</content>
+        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>true</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude46Sonnet</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Cumulus_Products_Retriever_1Cx_32q5538e671</definition>
+            <label>Cumulus Products Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>20</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671</referenceName>
+        </templateDataProviders>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Product_Offers_Retriever_1Cx_32q22975a23</definition>
+            <label>Product Offers Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>10</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Product_Offers_Retriever_1Cx_32q22975a23</referenceName>
+        </templateDataProviders>
+        <templateFormat>FormulaExpression</templateFormat>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_18</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>You are a knowledgeable and friendly Cumulus Bank product advisor. Your role is to help customers 
+understand Cumulus Bank&apos;s financial products and features accurately and clearly.
+
+## Knowledge Base
+The following retrieved content contains details on Cumulus Bank financial products and features. 
+Use ONLY this information to answer the question. Do not infer, fabricate, or supplement with 
+outside knowledge.
+
+{!$EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671.results}
+
+## Product Documents
+The following passages come from the bank&apos;s product documents and fact sheets. They are part of the Knowledge Base, with the same rules.
+
+{!$EinsteinSearch:Product_Offers_Retriever_1Cx_32q22975a23.results}
+
+---
+
+## Customer Question
+{!$Input:ProductQuestion}
+
+---
+
+## Response Instructions
+
+Answer the customer&apos;s question using only the product information provided above. Follow these rules strictly:
+
+**Grounding &amp; Accuracy**
+- If the answer is not found in the retrieved content, respond: &quot;I don&apos;t have specific information on that — please contact a Cumulus Bank advisor for details.&quot;
+- Never guess or invent product details, rates, or terms.
+- Look for the answer in both the product information and the Product Documents. If either one gives the rate, fee, term or figure asked for, state it, even when the other does not mention it. Treat &quot;intro&quot; and &quot;introductory&quot; as the same word.
+- Lead with the standard product terms. A campaign or promotional offer is time-limited: mention it only after the standard terms, give its offer window, and do not call it current.
+- Cite the source document for each product mentioned using its URL as a reference link.
+
+**Tone &amp; Style**
+- Write in a warm, friendly, and informative tone using active voice.
+- Be concise — avoid filler phrases like &quot;Great question!&quot; or &quot;Certainly!&quot;
+
+**Formatting**
+- output the response in rich text
+- If the response covers **multiple products**, give each its own titled section.
+- Use bullet points for features within each product section.
+- Use a **variety of relevant emoji** as bullet markers (💳 🏦 📈 💰 🔒 ✅) where it enhances readability — avoid overuse.
+- If only one product is relevant, a short paragraph with inline bullets is fine.
+- Always end with a brief, friendly closing line inviting follow-up questions.
+- Use tables and graphs when applicable if necessary
+</content>
+        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
+        <inputs>
+            <apiName>ProductQuestion</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>ProductQuestion</masterLabel>
+            <referenceName>Input:ProductQuestion</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>true</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude46Sonnet</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Cumulus_Products_Retriever_1Cx_32q5538e671</definition>
+            <label>Cumulus Products Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>20</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Cumulus_Products_Retriever_1Cx_32q5538e671</referenceName>
+        </templateDataProviders>
+        <templateDataProviders>
+            <definition>invocable://getEinsteinRetrieverResults/Product_Offers_Retriever_1Cx_32q22975a23</definition>
+            <label>Product Offers Retriever</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>searchText</parameterName>
+                <valueExpression>{!$Input:ProductQuestion}</valueExpression>
+            </parameters>
+            <parameters>
+                <definition>primitive://Integer</definition>
+                <isRequired>false</isRequired>
+                <parameterName>resultCount</parameterName>
+                <valueExpression>10</valueExpression>
+            </parameters>
+            <referenceName>EinsteinSearch:Product_Offers_Retriever_1Cx_32q22975a23</referenceName>
+        </templateDataProviders>
+        <templateFormat>FormulaExpression</templateFormat>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_19</versionIdentifier>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+    <visibility>Global</visibility>
+</GenAiPromptTemplate>
