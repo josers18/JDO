@@ -144,4 +144,10 @@ On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without
 - **Published v62:** HELOC 5 of 5 with 6.99% (v61: 1 of 5). One reply described the ended campaign in the present tense, though with its dates.
 - **Not exercised:** the `Bank_Documents` step after a failed `Product_Catalog` retry, because the retry found the rate.
 
+## Update: past-tense campaign offers and a Bank_Documents case (2026-12-14, prompt version 20)
+
+- **Prompt template version 20:** a campaign or promotional offer is written in the past tense with its window ("a campaign from May 27 to August 31, 2026 offered ..."), never with "provides", "offers" or "is available", and the answer suggests checking with an advisor for a current offer. The model does not know today's date, so the rule applies to every campaign. Version 19 is the rollback; no agent republish was needed.
+- **Direct template runs on version 20:** HELOC intro rate 5 of 5 with 6.99%, each giving the 6.49% campaign as "a campaign running from May 27 to August 31, 2026 offered ...". "Are there any HELOC promotions or closing cost offers?" 3 of 3 call it a past campaign with its window and suggest an advisor check. The Business Term Loan prepayment answer is unchanged.
+- **Suite case 7:** "What does the OPERS 2026 investment plan project for total investment program costs?" expects `Data360Search` and `SearchCustomerContent`, and the answer $585.1 million, or 45.2 basis points. The OPERS plan is only in `FileUDMO_SI`. Run `4KBam00000027LZGAY` against v62 and prompt version 19: the new case passes topic, action and output; `output_validation` passes 7 of 7, and the only failures are the three blank-topic false negatives.
+
 Work starts after PR #239 merges, on a new branch off main, and goes through a PR. PR #239 holds the v58 `.agent` changes this builds on.

@@ -167,4 +167,30 @@
         </inputs>
         <number>6</number>
     </testCase>
+    <testCase>
+        <expectation>
+            <expectedValue>Data360Search</expectedValue>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;SearchCustomerContent&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>States that the OPERS 2026 investment plan projects total investment program costs of $585.1 million, or 45.2 basis points of assets under management, and cites the OPERS Annual Investment Plan 2026 document from the bank documents.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>What does the OPERS 2026 investment plan project for total investment program costs?</utterance>
+            <contextVariable>
+                <variableName>currentRecordId</variableName>
+                <variableValue>001am00000qvjsAAAQ</variableValue>
+            </contextVariable>
+            <contextVariable>
+                <variableName>currentObjectApiName</variableName>
+                <variableValue>Account</variableValue>
+            </contextVariable>
+        </inputs>
+        <number>7</number>
+    </testCase>
 </AiEvaluationDefinition>
