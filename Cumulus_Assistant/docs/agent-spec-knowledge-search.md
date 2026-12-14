@@ -165,4 +165,49 @@ On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without
   - The only other failures in both runs are the four blank-expectation false negatives (apply topic and actions, CD and auto loan topics).
   - **Open:** `Data360Search` sometimes stops after one `Product_Catalog` search and asks instead of retrying and trying `Bank_Documents`, and the handoff drops a brochure answer that already held the figure.
 
+## Update: answer from the brochure first, and no question before Bank_Documents (PROPOSED 2026-12-14, awaiting approval; would ship as v63)
+
+**Problem (from the 2026-12-14 offer runs):**
+- **Unneeded handoffs:** in 5 of 5 CD previews the brochure output already held 4.45% and had none of the gap wording the v61 rule looks for ("not captured", "not specified", "not in the available information"), yet `Product_Questions` called `go_to_Data360Search`.
+  - Likely cause: the banker's words "Search the product catalog …" match the instruction that hands off "so the product catalog and brochures are searched".
+  - The handoff costs three extra searches. When `Data360Search` then answers only from its own passages, the brochure's figure is lost.
+- **Asking instead of searching:** in suite run `4KBam00000027QPGAY`, `Data360Search` searched `Product_Catalog` once and asked "Would you like me to search current promotional offers in Bank Documents?" instead of retrying and searching `Bank_Documents`.
+  - Its fallback sentence names only a "rate, APR, fee or term", so a closing credit, bonus or discount is not clearly covered.
+- **Measured auto loan failure rate (agent v62, prompt version 20):** 2 of 5 suite runs fail `output_validation`.
+  - Failed: `4KBam00000027QPGAY`, `4KBam00000027TdGAI`.
+  - Passed: `4KBam00000027S1GAI`, `4KBam00000027JyGAI`, `4KBam00000027VFGAY`.
+  - Both failures have the same pattern: one `Product_Catalog` search, then a question to the banker.
+  - Of the 3 passes:
+    - one stayed in `Product_Questions` with the brochure answer;
+    - two reached `Bank_Documents` after the retry.
+  - The CD case passed all 5 runs and ended in `Data360Search` in all 5.
+  - Every other case passed all 5 runs, apart from the four blank-expectation false negatives.
+
+**Changes (`Cumulus_Assistant.agent`, instructions only; no new actions, router unchanged):**
+
+1. **`Product_Questions`:** add before the v61 fallback sentence:
+   > Before calling go_to_Data360Search, check whether the action's answer already gives the figure or detail the banker asked for, including a campaign or promotional offer with its window. If it does, answer from it and do not call go_to_Data360Search, even when the banker asks you to search the product catalog: the brochure action already searches the product catalog and the product documents.
+
+   The v61 sentence (hand off when the answer says the figure is not captured) and the knowledge-article path stay as they are.
+2. **`Data360Search`:**
+   - Widen "For a product's rate, APR, fee or term" to "For a product's rate, APR, APY, fee, term, credit, bonus or discount".
+   - Add:
+     > Do not ask the banker whether to search another source: do the retry and the Bank_Documents search yourself, and ask only after both find nothing.
+   - Add:
+     > If the conversation already holds an answer from DC_Product_Feature_Brochure with the figure asked for, keep that figure in your answer and cite it.
+
+**Not changed:** the brochure prompt (version 20), `SearchCustomerContent`, the router, `GeneralFAQ`, and the other subagents.
+
+**Verification (authoring preview with live actions on Julie E Morris's Account, then the suite):**
+
+| Utterance | Expected |
+|---|---|
+| "Search the product catalog for the promotional APY on the 6-month CD." ×5 | Brochure answer with 4.25% and the ended 4.45% campaign; no `Data360Search` handoff in most runs |
+| "Search the product catalog for the auto loan closing credit amount." ×5 | $150 with the ended campaign window in every run; if `Data360Search` runs, it searches `Bank_Documents` without asking |
+| "What is the HELOC annual fee?" | Still hands off (the brochure gives no annual fee), and `Data360Search` answers from `Product_Catalog` |
+| Regression: HELOC intro rate, OPERS program costs, overdraft, Business Term Loan prepayment | Same answers as v62 |
+
+- The suite (9 cases) has to pass `output_validation` 9 of 9, with only the four blank-expectation failures.
+- Publish and activate v63 only after you approve. v62 stays as the rollback.
+
 Work starts after PR #239 merges, on a new branch off main, and goes through a PR. PR #239 holds the v58 `.agent` changes this builds on.
