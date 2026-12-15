@@ -76,9 +76,13 @@ def build_model(name: str) -> dict:
             cmeas.append(L.distinct_count_meas(
                 f"{s.name}_Count_clc", s.count_label, s.name, patterns.field_api(s, s.count_field),
                 f"Number of distinct {s.count_label.lower()} (raw row count; event source, no latest snapshot)."))
+    bp = patterns.coverage_lines(srcs)
+    if all(s.event for s in srcs):  # no Latest measures or flags exist, so the Latest guidance would mislead
+        bp = [l for l in bp if not l.startswith(("# Current vs trend", "# Text fields"))]
+    bp += S.MODEL_EXTRA_BP.get(name, [])
     return {"apiName": name, "label": name.replace("_", " "), "description": S.MODEL_DESCRIPTIONS[name],
             "dataspace": "default", "agentEnabled": True, "queryUnrelatedDataObjects": "Union",
-            "businessPreferences": L.merge_business_preferences(None, patterns.coverage_lines(srcs)),
+            "businessPreferences": L.merge_business_preferences(None, bp),
             "semanticDataObjects": objects, "semanticRelationships": rels,
             "semanticCalculatedDimensions": cdims, "semanticCalculatedMeasurements": cmeas}
 

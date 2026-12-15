@@ -5,35 +5,35 @@
   },
   "cc_probability__c": {
     "agg": "Average",
-    "description": "Estimated conversion probability (percent) through the credit card channel; average per account. Average only.",
+    "description": "Estimated conversion probability (percent) through the credit card channel; per offer. Average only.",
     "direction": "Up",
     "label": "Credit Card Channel Probability",
     "sentiment": "SentimentTypeUpIsGood"
   },
   "conversion_probability__c": {
     "agg": "Average",
-    "description": "Estimated probability (percent) the account converts on the offer; average per account. Average only; never sum.",
+    "description": "Estimated probability (percent) the account converts on one offer; per offer. For an account's best offer use the rank 1 offer (Recommended Action Rank = 1), not the average across its offers.",
     "direction": "Up",
     "label": "Conversion Probability",
     "sentiment": "SentimentTypeUpIsGood"
   },
   "em_probability__c": {
     "agg": "Average",
-    "description": "Estimated conversion probability (percent) through the email channel; average per account. Average only.",
+    "description": "Estimated conversion probability (percent) through the email channel; per offer. Average only.",
     "direction": "Up",
     "label": "Email Channel Probability",
     "sentiment": "SentimentTypeUpIsGood"
   },
   "expected_value_uplift__c": {
     "agg": "Average",
-    "description": "Expected value uplift in dollars of making the offer; average per account. Average only; never sum.",
+    "description": "Expected value uplift in dollars of making the offer; per offer. Average only; never sum.",
     "direction": "Up",
     "label": "Expected Value Uplift",
     "sentiment": "SentimentTypeUpIsGood"
   },
   "noaction_conversion__c": {
     "agg": "Average",
-    "description": "Baseline conversion probability (percent) if no action is taken; average per account. Average only.",
+    "description": "Baseline conversion probability (percent) if no action is taken; per offer. Average only.",
     "direction": "Up",
     "label": "No-Action Conversion"
   },
@@ -43,7 +43,7 @@
   },
   "recommended_action_rank__c": {
     "agg": "Average",
-    "description": "Rank of the offer for the account; 1 is the best offer. Average only; never sum.",
+    "description": "Rank of the offer for the account; 1 is the best offer. Filter Rank = 1 for an account's best offer. Average only; never sum.",
     "direction": "Down",
     "label": "Recommended Action Rank"
   },

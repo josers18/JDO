@@ -153,7 +153,7 @@ SOURCES: dict[str, Source] = {s.name: s for s in (
            "account_id__c", None, (), event=True, label="Offers",
            count_field="record_id__c", count_label="Offer Records",
            description="Current offer eligibility: about 12 ranked offers per account with conversion probability and "
-                       "expected uplift. One snapshot only, so no latest flag. Use rank 1 for an account's best offer."),
+                       "expected uplift. One snapshot only, so no latest flag. Measures are per offer; an account's best offer is rank 1."),
     Source("OfferHistory", "Engagement_Offers_Enrichment", "BT_Offer_Eligibility_History__dlm",
            "account_id__c", None, (), event=True, label="Offer History",
            count_field="record_id__c", count_label="Offer History Records",
@@ -180,4 +180,13 @@ MODEL_DESCRIPTIONS: dict[str, str] = {
         "profiles, funding, board relationships, job changes, intent and the relationship graph.",
     "Engagement_Offers_Enrichment": "Engagement and offer enrichment per account: call sentiment, offer "
         "eligibility and eligibility history.",
+}
+
+# model apiName -> extra businessPreferences lines (model-specific guidance)
+MODEL_EXTRA_BP: dict[str, list[str]] = {
+    "Engagement_Offers_Enrichment": [
+        "# Offers: a best offer is rank 1 (Recommended Action Rank = 1); to rank accounts by offer use the highest "
+        "single Conversion Probability per account, not the average across its offers. "
+        "Account Name is not unique; group by Account Id.",
+    ],
 }
