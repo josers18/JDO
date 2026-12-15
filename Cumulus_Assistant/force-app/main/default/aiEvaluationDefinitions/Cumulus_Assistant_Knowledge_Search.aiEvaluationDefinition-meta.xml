@@ -205,7 +205,7 @@
             <name>action_sequence_match</name>
         </expectation>
         <expectation>
-            <expectedValue>Gives the 6-month CD standard APY (4.25%, or 4.35% jumbo) and says a campaign from May 27 to August 31, 2026 offered a 4.45% promotional APY (4.55% jumbo), describing that campaign in the past tense rather than as currently available.</expectedValue>
+            <expectedValue>Gives the 6-month CD standard APY (4.25%, or 4.35% jumbo) first, before any promotional rate, and then says a campaign from May 27 to August 31, 2026 offered a 4.45% promotional APY (4.55% jumbo), describing that campaign in the past tense rather than as currently available.</expectedValue>
             <name>bot_response_rating</name>
         </expectation>
         <inputs>
