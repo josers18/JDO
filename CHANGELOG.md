@@ -29,6 +29,10 @@ Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [
 
 ## [December 2026] — 2026-12-01 → present
 
+### Added
+
+- **Semantic_Models** adds four Data 360 semantic models on one account hub (`Wealth_Household_Enrichment`, `Risk_Credit_Enrichment`, `Business_Firmographics_Signals`, `Engagement_Offers_Enrichment`) and five `<Base>_Enriched` extensions that add descriptions, visibility and business preferences to the existing models without editing them. Known limit: `Financial_Accounts_Enriched` still answers "total deposit balance" with an average. See [Semantic_Models/README.md](Semantic_Models/README.md).
+
 ### Changed
 
 - **Cumulus_Assistant v66–v68** (PRs [#254](https://github.com/josers18/JDO/pull/254), [#255](https://github.com/josers18/JDO/pull/255), [#256](https://github.com/josers18/JDO/pull/256)). v68 is live in `jdo-gj9q5q` as of 2026-12-15, and v67 is the rollback.

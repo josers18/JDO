@@ -10,6 +10,8 @@ Context for AI coding agents working on the **Data Cloud semantic data models** 
 # Commands
 
 - Offline tests: `cd Semantic_Models && python -m pytest tests -q` (no network).
+- Live tests (read-only): `SDM_LIVE=1 python -m pytest tests -q`.
+- `python sdm.py build | apply <Model> | verify <Model> | delete <Model> | backup | baseline`. `apply <Base>_Enriched` builds the extension.
 
 # Conventions
 
@@ -17,4 +19,7 @@ Context for AI coding agents working on the **Data Cloud semantic data models** 
 - Omit `sentiment` for neutral measures; `joinType` is `AUTO`; object `filters` need `filterLogic: "1"`.
 - Synonyms and rules go in `businessPreferences` as `#` lines, merged into existing text, never replacing it.
 - Probe models are named `ZZ_*` and must be deleted in a `finally`; `list_models()` must show none afterwards.
+- Existing models are never written; extend them with `existing/<Base>.json` and `<Base>_Enriched`. Extensions replace `businessPreferences`, so copy the base text and append.
+- Descriptions are capped at 255 characters (apostrophes count +4). Wrap raw measures in `AVG`/`SUM` in `SEMANTIC_VIEW`; use `COUNTD` calcs for distinct counts.
+- `payloads/` is generated and git-ignored; `backups/` is committed.
 - Never print access tokens.
