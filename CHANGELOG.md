@@ -7,7 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 <div align="center">
 
 [![Salesforce DX](https://img.shields.io/badge/Salesforce-DX-00A1E0?style=for-the-badge&logo=salesforce&logoColor=white)](https://developer.salesforce.com/developer-centers/salesforce-dx)
-[![Updated](https://img.shields.io/badge/Updated-Nov_11_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
+[![Updated](https://img.shields.io/badge/Updated-Dec_15_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
 [![Theme System](https://img.shields.io/badge/Theme_System-Cookbook-7F56D9?style=for-the-badge)](docs/THEME_CATALOG.md)
 [![Packages](https://img.shields.io/badge/DX_Packages-9-0176D3?style=for-the-badge)](README.md#projects)
 [![Commits](https://img.shields.io/badge/Commits-700%2B-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/josers18/JDO/commits/main)
@@ -28,6 +28,16 @@ Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [
 ---
 
 ## [December 2026] — 2026-12-01 → present
+
+### Changed
+
+- **Cumulus_Assistant v66–v68** (PRs [#254](https://github.com/josers18/JDO/pull/254), [#255](https://github.com/josers18/JDO/pull/255), [#256](https://github.com/josers18/JDO/pull/256)). v68 is live in `jdo-gj9q5q` as of 2026-12-15, and v67 is the rollback.
+  - **v66:** `Product_Questions` always searches the knowledge articles for document and process questions.
+  - **v67:** when the question or the conversation already names a product, `Product_Questions` and `Data360Search` answer for it instead of asking which product or type. v67 failed the done bar: `Product_Questions` still ended 2 of 6 commercial-loan apply answers with "which loan type?".
+  - **Where the question came from:** 12 direct calls to `Product_Feature_Brochure` v21 returned no question, so it came from `Product_Questions` and not from the prompt. The prompt was left unchanged.
+  - **v68:** `Product_Questions` ends with the brochure's closing line and never with a question.
+  - **Done-bar result:** v68 passed the done bar in 3 pinned Testing Center runs (`4KBam00000028W9GAI`, `28XlGAI`, `28ZNGAY`). It scored 29 fives and one 4, and the HELOC, CD, mortgage and overdraft cases did not regress.
+  - **Known behavior:** rare follow-up offers from the router or `Data360Search`. These are recorded in `Cumulus_Assistant/docs/agent-spec-knowledge-search.md`.
 
 ### Removed
 
