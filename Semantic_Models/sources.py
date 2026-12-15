@@ -144,6 +144,21 @@ SOURCES: dict[str, Source] = {s.name: s for s in (
            count_field="record_id__c", count_label="Inbound Relationship Edges",
            description="Relationship graph edges arriving at an account (it is the destination). One row per edge; "
                        "count edges for an account's inbound links. Use Graph Outbound for edges leaving it."),
+    Source("Gong", "Engagement_Offers_Enrichment", "BT_Gong_Call_Sentiment__dlm",
+           "account_id__c", None, (), event=True, label="Gong",
+           count_field="record_id__c", count_label="Gong Weekly Records",
+           description="Gong call sentiment per account, one record per account per week: sentiment, talk ratio, "
+                       "deal risk, topics. Average per account; no latest flag. Group by Profile Week for trends."),
+    Source("Offers", "Engagement_Offers_Enrichment", "BT_Offer_Eligibility__dlm",
+           "account_id__c", None, (), event=True, label="Offers",
+           count_field="record_id__c", count_label="Offer Records",
+           description="Current offer eligibility: about 12 ranked offers per account with conversion probability and "
+                       "expected uplift. One snapshot only, so no latest flag. Use rank 1 for an account's best offer."),
+    Source("OfferHistory", "Engagement_Offers_Enrichment", "BT_Offer_Eligibility_History__dlm",
+           "account_id__c", None, (), event=True, label="Offer History",
+           count_field="record_id__c", count_label="Offer History Records",
+           description="Monthly history of offer eligibility, about 12 ranked offers per account per month. For trends "
+                       "by Start Date; for current offers use Offers. No latest flag."),
 )}
 
 # model apiName -> source names, in build order
@@ -153,7 +168,7 @@ MODELS: dict[str, list[str]] = {
     "Risk_Credit_Enrichment": ["WorldCheck", "DNB", "Moodys"],
     "Business_Firmographics_Signals": ["Zoominfo", "Harmonic", "BoardEx", "UserGems", "Demandbase",
                                       "GraphOut", "GraphIn"],
-    "Engagement_Offers_Enrichment": [],
+    "Engagement_Offers_Enrichment": ["Gong", "Offers", "OfferHistory"],
 }
 
 MODEL_DESCRIPTIONS: dict[str, str] = {

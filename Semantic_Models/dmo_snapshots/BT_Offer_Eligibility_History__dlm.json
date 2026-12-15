@@ -1,0 +1,20 @@
+{
+  "DataSourceObject__c": "Text",
+  "DataSource__c": "Text",
+  "InternalOrganization__c": "Text",
+  "KQ_record_id__c": "Text",
+  "account_id__c": "Text",
+  "action_code__c": "Text",
+  "cc_probability__c": "Number",
+  "conversion_probability__c": "Number",
+  "em_probability__c": "Number",
+  "expected_value_uplift__c": "Number",
+  "generated_at__c": "DateTime",
+  "noaction_conversion__c": "Number",
+  "org_id__c": "Text",
+  "product_family__c": "Text",
+  "recommended_action_rank__c": "Number",
+  "recommended_channels__c": "Text",
+  "record_id__c": "Text",
+  "start_date__c": "Date"
+}

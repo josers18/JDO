@@ -397,5 +397,51 @@
     "where": "d0 IN ({ids})",
     "truth_sql": "SELECT dst_account_id__c, COUNT(DISTINCT record_id__c) FROM BT_Synth_Relationship_Graph__dlm WHERE dst_account_id__c IN ({ids}) GROUP BY 1",
     "tolerance": 0.005
+  },
+  {
+    "id": "gong_raw_deal_risk_avg",
+    "model": "Engagement_Offers_Enrichment",
+    "dims": [],
+    "measures": [
+      "AVG(Gong_Deal_Risk_Score)"
+    ],
+    "truth_sql": "SELECT AVG(deal_risk_score__c) FROM BT_Gong_Call_Sentiment__dlm",
+    "tolerance": 0.005
+  },
+  {
+    "id": "gong_call_count_by_segment",
+    "model": "Engagement_Offers_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Gong_Count_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, COUNT(DISTINCT m.record_id__c) FROM BT_Gong_Call_Sentiment__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "offer_eligibility_probability_by_segment",
+    "model": "Engagement_Offers_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "AVG(Offers_Conversion_Probability)"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, AVG(m.conversion_probability__c) FROM BT_Offer_Eligibility__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "offer_history_rows_per_month",
+    "model": "Engagement_Offers_Enrichment",
+    "dims": [
+      "OfferHistory_Start_Date"
+    ],
+    "measures": [
+      "OfferHistory_Count_clc"
+    ],
+    "truth_sql": "SELECT start_date__c, COUNT(DISTINCT record_id__c) FROM BT_Offer_Eligibility_History__dlm GROUP BY 1",
+    "tolerance": 0.005
   }
 ]

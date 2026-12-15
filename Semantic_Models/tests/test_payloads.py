@@ -180,3 +180,10 @@ def test_event_sources_have_raw_measures_only():
     rels = {r["apiName"]: r for r in m["semanticRelationships"]}
     assert rels["Account_to_GraphOut"]["criteria"][0]["rightSemanticFieldApiName"] == "GraphOut_Src_Account_Id"
     assert rels["Account_to_GraphIn"]["criteria"][0]["rightSemanticFieldApiName"] == "GraphIn_Dst_Account_Id"
+
+
+def test_engagement_offers_has_no_latest_calcs():
+    m = build.build_model("Engagement_Offers_Enrichment")
+    names = [c["apiName"] for k in ("semanticCalculatedDimensions", "semanticCalculatedMeasurements") for c in m[k]]
+    assert not [n for n in names if n.startswith("Latest_") or n.endswith("_Is_Latest_clc")], names
+    assert {"Gong_Count_clc", "Offers_Count_clc", "OfferHistory_Count_clc"} <= set(names)
