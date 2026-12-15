@@ -145,15 +145,20 @@ def _err(status: int, res: Any) -> str:
 def apply_model(payload: dict) -> dict:
     path = f"/services/data/{SDM_VERSION}/ssot/semantic/models"
     name = payload["apiName"]
-    status, _ = api("GET", f"{path}/{name}")
-    exists = status == 200
-    status, res = api("PUT" if exists else "POST", f"{path}/{name}" if exists else path, payload)
-    if status >= 300:
-        if not exists:  # a failed create must not leave a partial model behind
-            api("DELETE", f"{path}/{name}")
+    status, res = api("GET", f"{path}/{name}")
+    if status not in (200, 404):
+        raise RuntimeError(f"apply_model {name} existence check failed {_err(status, res)}")
+    created = status == 404
+    status, res = api("POST", path, payload) if created else api("PUT", f"{path}/{name}", payload)
+    if status >= 300:  # never delete here: a failed write cannot be shown to have created anything
         raise RuntimeError(f"apply_model {name} failed {_err(status, res)}")
     status, res = api("GET", f"{path}/{name}")
     if status >= 300:
+        if created:  # this call created the model, so removing it is safe
+            try:
+                api("DELETE", f"{path}/{name}")
+            except Exception:
+                pass
         raise RuntimeError(f"read-back {name} failed {_err(status, res)}")
     return res
 

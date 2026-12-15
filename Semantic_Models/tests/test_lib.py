@@ -1,3 +1,4 @@
+import pytest
 import sdm_lib as L
 
 
@@ -49,3 +50,46 @@ def test_distinct_count_meas_shape():
     assert m["expression"] == "COUNTD([Obj].[F])"
     assert m["aggregationType"] == m["totalAggregationType"] == "UserAgg"
     assert m["level"] == "AggregateFunction"
+
+
+def _fake_api(monkeypatch, responses):
+    calls = []
+
+    def fake(method, path, body=None):
+        calls.append(method)
+        r = responses[method]
+        if isinstance(r, Exception):
+            raise r
+        return r.pop(0) if isinstance(r, list) else r
+
+    monkeypatch.setattr(L, "api", fake)
+    return calls
+
+
+def test_apply_model_unexpected_get_status_writes_nothing(monkeypatch):
+    calls = _fake_api(monkeypatch, {"GET": (401, "expired")})
+    with pytest.raises(RuntimeError, match="expired"):
+        L.apply_model({"apiName": "M"})
+    assert calls == ["GET"]
+
+
+def test_apply_model_failed_post_raises_without_delete(monkeypatch):
+    calls = _fake_api(monkeypatch, {"GET": (404, None), "POST": (400, "bad payload")})
+    with pytest.raises(RuntimeError, match="bad payload"):
+        L.apply_model({"apiName": "M"})
+    assert calls == ["GET", "POST"]
+
+
+def test_apply_model_existing_uses_put(monkeypatch):
+    calls = _fake_api(monkeypatch, {"GET": (200, {"apiName": "M"}), "PUT": (200, {})})
+    assert L.apply_model({"apiName": "M"}) == {"apiName": "M"}
+    assert calls == ["GET", "PUT", "GET"]
+
+
+def test_apply_model_cleanup_error_does_not_mask_message(monkeypatch):
+    calls = _fake_api(monkeypatch, {
+        "GET": [(404, None), (500, "readback boom")],
+        "POST": (201, {}), "DELETE": OSError("network down")})
+    with pytest.raises(RuntimeError, match="readback boom"):
+        L.apply_model({"apiName": "M"})
+    assert calls == ["GET", "POST", "GET", "DELETE"]
