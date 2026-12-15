@@ -584,7 +584,7 @@
           "description": "Outstanding loan balance in USD. Higher means more debt owed and more exposure. Sum for a total only within one snapshot date."
         },
         "Loan_Term": {
-          "description": "Loan term in months (per sampled data, for example 360 on mortgages). Higher means a longer loan. Average it; adding rates or returns is meaningless."
+          "description": "Loan term in months (per sampled data, for example 360 on mortgages). Higher means a longer loan. Average or group by term; do not sum terms."
         },
         "Payment_Amount": {
           "description": "Scheduled payment amount in USD."
@@ -668,7 +668,7 @@
           "description": "Outstanding loan balance in USD. Higher means more debt owed and more exposure. Sum for a total only within one snapshot date."
         },
         "Loan_Term_Months": {
-          "description": "Loan term in months (field name; sampled values such as 360 on mortgages). Higher means a longer loan. Average it; adding rates or returns is meaningless."
+          "description": "Loan term in months (field name; sampled values such as 360 on mortgages). Higher means a longer loan. Average or group by term; do not sum terms."
         },
         "Payment_Amount": {
           "description": "Scheduled payment amount in USD."
