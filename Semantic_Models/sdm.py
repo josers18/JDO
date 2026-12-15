@@ -1,8 +1,14 @@
 """CLI: build | apply <model> | verify <model> | delete <model>."""
+import html
 import sys
 
 import build
 import sdm_lib as L
+
+
+def _txt(s):
+    """The API returns apostrophes HTML-escaped (&#39;); compare unescaped."""
+    return html.unescape(s).strip() if s else None
 
 
 def _by_api(items):
@@ -18,7 +24,7 @@ def verify(name: str, payload: dict | None = None) -> list[str]:
     bad = []
     if got.get("agentEnabled") != want["agentEnabled"]:
         bad.append("agentEnabled")
-    if (got.get("businessPreferences") or "").strip() != want["businessPreferences"].strip():
+    if _txt(got.get("businessPreferences")) != _txt(want["businessPreferences"]):
         bad.append("businessPreferences")
     if not got.get("description"):
         bad.append("model description")
@@ -30,7 +36,7 @@ def verify(name: str, payload: dict | None = None) -> list[str]:
             continue
         if o.get("filters") and (g.get("filters") != o["filters"] or not g.get("filterLogic")):
             bad.append(f"object {o['apiName']} filters")
-        if o["description"] and g.get("description") != o["description"]:
+        if o["description"] and _txt(g.get("description")) != _txt(o["description"]):
             bad.append(f"object {o['apiName']} description")
         for kind in ("semanticDimensions", "semanticMeasurements"):
             gf = _by_api(g.get(kind))
@@ -38,7 +44,7 @@ def verify(name: str, payload: dict | None = None) -> list[str]:
                 gv = gf.get(f["apiName"])
                 if gv is None:
                     bad.append(f"{o['apiName']}.{f['apiName']} missing")
-                elif (gv.get("description") or None) != (f.get("description") or None):
+                elif _txt(gv.get("description")) != _txt(f.get("description")):
                     bad.append(f"{o['apiName']}.{f['apiName']} description")
                 elif gv.get("isVisible") != f["isVisible"]:
                     bad.append(f"{o['apiName']}.{f['apiName']} isVisible")
@@ -48,7 +54,7 @@ def verify(name: str, payload: dict | None = None) -> list[str]:
             gv = gk.get(i["apiName"])
             if gv is None:
                 bad.append(f"{kind} {i['apiName']} missing")
-            elif kind != "semanticRelationships" and gv.get("description") != i["description"]:
+            elif kind != "semanticRelationships" and _txt(gv.get("description")) != _txt(i["description"]):
                 bad.append(f"{kind} {i['apiName']} description")
     return bad
 
