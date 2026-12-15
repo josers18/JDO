@@ -252,3 +252,18 @@ The suite was first deployed while v60 was active (when the overdraft case was a
   - `281VGAQ` gave only the 4.45% and 4.55% campaign rates. The judge scored it 3 of 5, which still counts as a pass, so the pass count overstates this case: read the CD score, not only the result.
   - `284jGAA` also scored 3, but its answer gave 4.25% first and the campaign in the past tense; the judge's tense complaint was wrong.
 - **Where the standard rate is lost:** in 5 authoring previews the brochure output always listed 4.25% before 4.45%, but one reply dropped the standard rate. The loss is in the `Product_Questions` reply, which narrows to the promotional rate asked for, not in the prompt. A fix needs an agent instruction ("keep the standard rate the brochure gives before any campaign rate") and a new agent version.
+
+## Update: keep the standard rate in the Product_Questions reply (2026-12-15, shipped as v64)
+
+- **Problem:** in v63 run `281VGAQ` and in 1 of 5 authoring previews, the brochure output gave the standard APY first, but the `Product_Questions` reply kept only the campaign rates the banker asked for.
+- **Change (`Product_Questions` instructions only):** after "Give the banker the action's answer in full", add:
+  > When the action's answer gives a standard rate or APY and a campaign or promotional rate, keep the standard rate, and the jumbo rate when there is one, before the campaign rate in your reply, even when the banker asks only for the promotional rate.
+- **Authoring preview (live actions, validate passed):** in 6 of 6 CD previews the reply kept 4.25% before 4.45% (v63: 4 of 5). The HELOC answer still gives 6.99%, and the auto loan answer still gives the $150 campaign.
+- **Published v64 (active 2026-12-15; v63 is the rollback).** The suite is pinned to `subjectVersion: v64`.
+- **Five pinned runs** (`4KBam000000287xGAA`, `289ZGAQ`, `28BBGAY`, `28CnGAI`, `28EPGAY`): `output_validation` passed 45 of 45.
+  - **CD case:** it gave the standard APY first in 5 of 5 runs, using only `DC_Product_Feature_Brochure` in `Product_Questions`.
+  - **Scores below 5:**
+    - `28BBGAY`'s CD answer scored 3, although it gave 4.25% and 4.35% first and described the campaign in the past tense, so the judge's complaints were wrong.
+    - Four answers scored 4 because the judge marked down extra detail: HELOC in `287xGAA`, Regulation D in `289ZGAQ`, and the apply case in `28BBGAY` and `28CnGAI`.
+  - **Topic assertions:** apart from the four blank-expectation false negatives, the only failure was in `287xGAA`, where the mortgage case went to `Product_Questions` instead of `GeneralFAQ`. Its answer still scored 5, and the router is unchanged in v64.
+- `scripts/summarize_suite_results.py` prints these runs and flags each score below 5 with the judge's explanation.
