@@ -150,7 +150,7 @@
           "visible": false
         },
         "deposit_term": {
-          "description": "Term in months for term deposits such as certificates of deposit (for example 12). Empty for non-term accounts."
+          "description": "Term for term deposits; sampled values are 12 on certificates of deposit (likely months). Empty for non-term accounts."
         },
         "Internal_Organization3": {
           "description": "Internal organization identifier (Data Cloud system field). Internal.",
@@ -167,16 +167,16 @@
           "description": "Maturity date of a term deposit. Empty for non-term products."
         },
         "snapshot_date": {
-          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: filter to one snapshot date (the latest for current) and never add balances across snapshot dates."
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
         },
         "average_balance": {
-          "description": "Average balance over the snapshot period in USD. Higher means more funds held. Do not add across snapshot dates."
+          "description": "Average balance over the snapshot period in USD. Higher means more funds held. Sum for a total only within one snapshot date."
         },
         "current_balance": {
-          "description": "Balance on the snapshot date in USD. Higher means more funds on deposit. Do not add across snapshot dates."
+          "description": "Balance on the snapshot date in USD. Higher means more funds. Total current deposits = SUM at the latest snapshot date only; per-account average = AVG; never add across snapshots."
         },
         "interest_rate": {
-          "description": "Annual interest rate paid, in percent (4.75 means 4.75 percent). Use the average, never the sum."
+          "description": "Annual interest rate paid, in percent (sampled values, for example 4.75, read as percent). Average it; adding rates or returns is meaningless."
         },
         "last_deposit_amount": {
           "description": "Amount of the most recent deposit in USD."
@@ -227,7 +227,7 @@
           "description": "Product type of the financial account: Deposits, Checking, Loans, Credit Cards, Savings, Investments or Treasury Management."
         },
         "Held_Away_Bool": {
-          "description": "True when the account is held away (at another institution) rather than with the bank."
+          "description": "Flag, likely meaning the account is held away at another institution (inferred from the name); true on very few rows."
         },
         "Insurance_Policy": {
           "description": "Identifier of the related record used for joins; not meaningful on its own.",
@@ -274,7 +274,7 @@
           "visible": false
         },
         "Managed_bool": {
-          "description": "True when the account is a managed account."
+          "description": "Flag, likely meaning a managed account (inferred from the name); true on very few rows."
         },
         "Maturity_Date": {
           "description": "Maturity date of the account, where applicable."
@@ -289,16 +289,16 @@
           "description": "Bank routing number of the account."
         },
         "Snapshot_Date": {
-          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: filter to one snapshot date (the latest for current) and never add balances across snapshot dates."
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
         },
         "Average_Balance": {
-          "description": "Average balance over the snapshot period in USD. Higher means more funds or exposure. Do not add across snapshot dates."
+          "description": "Average balance over the snapshot period in USD. Higher means more funds or exposure. Sum for a total only within one snapshot date."
         },
         "Current_Balance": {
-          "description": "Balance on the snapshot date in USD. Higher means a larger balance. Do not add across snapshot dates."
+          "description": "Balance on the snapshot date in USD. Higher means a larger balance. Sum for a total only within one snapshot date."
         },
         "Interest_Rate": {
-          "description": "Annual interest rate in percent (4.75 means 4.75 percent). Use the average, never the sum."
+          "description": "Annual interest rate in percent (sampled values, for example 4.75, read as percent). Average it; adding rates or returns is meaningless."
         }
       }
     },
@@ -348,23 +348,23 @@
           "description": "Risk profile of the investment: Conservative, Moderate, Aggressive or High."
         },
         "Snapshot_Date": {
-          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: filter to one snapshot date (the latest for current) and never add balances across snapshot dates."
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
         },
         "Annualized_Return": {
-          "description": "Annualized return in percent (7.5 means 7.5 percent); negative values are losses. Higher is better. Use the average, never the sum."
+          "description": "Annualized return in percent (sampled values, for example 7.5); negative values are losses. Higher is better. Average it; adding rates or returns is meaningless."
         },
         "Investment_Amount": {
-          "description": "Amount invested (principal) in USD. Do not add across snapshot dates."
+          "description": "Amount invested (principal) in USD. Sum for a total only within one snapshot date."
         },
         "Investment_Balance": {
-          "description": "Current market value of the investment in USD. Higher means more assets. Do not add across snapshot dates."
+          "description": "Current market value of the investment in USD. Higher means more assets. Sum for a total only within one snapshot date."
         },
         "uniqueid": {
           "description": "Numeric row identifier of the source record. Internal; not a measure.",
           "visible": false
         },
         "YTD_Return": {
-          "description": "Year-to-date return in percent; negative values are losses. Higher is better. Use the average, never the sum."
+          "description": "Year-to-date return in percent; negative values are losses. Higher is better. Average it; adding rates or returns is meaningless."
         }
       }
     },
@@ -432,10 +432,10 @@
           "description": "Status of the investment account."
         },
         "Annualized_Return": {
-          "description": "Annualized return in percent; negative values are losses. Higher is better. Use the average, never the sum."
+          "description": "Annualized return in percent; negative values are losses. Higher is better. Average it; adding rates or returns is meaningless."
         },
         "Annual_Yield_Percentage": {
-          "description": "Annual yield in percent; negative values are losses. Higher is better. Use the average, never the sum."
+          "description": "Annual yield in percent; negative values are losses. Higher is better. Average it; adding rates or returns is meaningless."
         },
         "Investment_Amount": {
           "description": "Amount invested (principal) in USD."
@@ -491,13 +491,13 @@
           "description": "Status of the line of credit, for example Active."
         },
         "Snapshot_Date": {
-          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: filter to one snapshot date (the latest for current) and never add balances across snapshot dates."
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
         },
         "Credit_Limit": {
-          "description": "Maximum credit available on the line in USD. Higher means more credit capacity. Do not add across snapshot dates."
+          "description": "Maximum credit available on the line in USD. Higher means more credit capacity. Sum for a total only within one snapshot date."
         },
         "Current_Balance": {
-          "description": "Current outstanding balance on the line in USD. Higher means more debt owed and more exposure. Do not add across snapshot dates."
+          "description": "Current outstanding balance on the line in USD. Higher means more debt owed and more exposure. Sum for a total only within one snapshot date."
         },
         "Draw_Amount": {
           "description": "Amount drawn from the line in USD. Higher means more borrowing."
@@ -509,10 +509,10 @@
           "description": "Interest charged for the period in USD. Higher means higher borrowing cost."
         },
         "Interest_Rate": {
-          "description": "Annual interest rate in percent (9.5 means 9.5 percent). Higher means higher borrowing cost. Use the average, never the sum."
+          "description": "Annual interest rate in percent (sampled values read as percent). Higher means higher borrowing cost. Average it; adding rates or returns is meaningless."
         },
         "Loan_Balance": {
-          "description": "Outstanding loan balance on the line in USD. Higher means more debt owed. Do not add across snapshot dates."
+          "description": "Outstanding loan balance on the line in USD. Higher means more debt owed. Sum for a total only within one snapshot date."
         },
         "Payment_Amount": {
           "description": "Payment amount in USD for the period."
@@ -569,22 +569,22 @@
           "description": "Date the next installment is due, stored as text."
         },
         "Snapshot_Date": {
-          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: filter to one snapshot date (the latest for current) and never add balances across snapshot dates."
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
         },
         "Interest_Accrued": {
           "description": "Interest accrued but not yet paid in USD. Higher means more interest owed."
         },
         "Interest_Rate": {
-          "description": "Annual interest rate in percent (8.2 means 8.2 percent). Higher means higher borrowing cost. Use the average, never the sum."
+          "description": "Annual interest rate in percent (sampled values read as percent). Higher means higher borrowing cost. Average it; adding rates or returns is meaningless."
         },
         "Loan_Amount": {
-          "description": "Original loan amount in USD. Higher means a larger loan. Do not add across snapshot dates."
+          "description": "Original loan amount in USD. Higher means a larger loan. Sum for a total only within one snapshot date."
         },
         "Loan_Balance": {
-          "description": "Outstanding loan balance in USD. Higher means more debt owed and more exposure. Do not add across snapshot dates."
+          "description": "Outstanding loan balance in USD. Higher means more debt owed and more exposure. Sum for a total only within one snapshot date."
         },
         "Loan_Term": {
-          "description": "Loan term in months. Higher means a longer loan. Use the average, never the sum."
+          "description": "Loan term in months (per sampled data, for example 360 on mortgages). Higher means a longer loan. Average it; adding rates or returns is meaningless."
         },
         "Payment_Amount": {
           "description": "Scheduled payment amount in USD."
@@ -653,22 +653,22 @@
           "description": "Credit product type: Loan, Mortgage, HELOC, Commercial LOC, Credit Card or Line of Credit. Empty on older snapshot rows."
         },
         "Snapshot_Date": {
-          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: filter to one snapshot date (the latest for current) and never add balances across snapshot dates."
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
         },
         "Interest_Accrued": {
           "description": "Interest accrued but not yet paid in USD. Higher means more interest owed."
         },
         "Interest_Rate": {
-          "description": "Annual interest rate in percent (8.2 means 8.2 percent). Higher means higher borrowing cost. Use the average, never the sum."
+          "description": "Annual interest rate in percent (sampled values read as percent). Higher means higher borrowing cost. Average it; adding rates or returns is meaningless."
         },
         "Loan_Amount": {
-          "description": "Original loan amount in USD. Higher means a larger loan. Do not add across snapshot dates."
+          "description": "Original loan amount in USD. Higher means a larger loan. Sum for a total only within one snapshot date."
         },
         "Loan_Balance": {
-          "description": "Outstanding loan balance in USD. Higher means more debt owed and more exposure. Do not add across snapshot dates."
+          "description": "Outstanding loan balance in USD. Higher means more debt owed and more exposure. Sum for a total only within one snapshot date."
         },
         "Loan_Term_Months": {
-          "description": "Loan term in months. Higher means a longer loan. Use the average, never the sum."
+          "description": "Loan term in months (field name; sampled values such as 360 on mortgages). Higher means a longer loan. Average it; adding rates or returns is meaningless."
         },
         "Payment_Amount": {
           "description": "Scheduled payment amount in USD."
@@ -680,9 +680,9 @@
     }
   },
   "bp_lines": [
-    "# Snapshot tables (Deposits, Lines, Loans, Investments, Financial Account, Loan Account) hold one row per account per snapshot date. For current values filter to the latest Snapshot Date; for trends group by it; never sum balances across snapshot dates.",
+    "# Snapshot tables (Deposits, Lines, Loans, Investments, Financial Account, Loan Account) hold one row per account per snapshot date. For current values filter to the latest Snapshot Date; for trends group by it. A total of current balances is the sum of balance at the latest snapshot date only; an average balance per account is the average at that date; adding balances across snapshot dates double counts.",
     "# The Account object holds CRM accounts (people, businesses and households as separate rows). This model has no household roll-up: report per account and do not sum members into a household.",
-    "# Balances, limits and amounts are USD. Interest rates and returns are percentages (4.75 means 4.75 percent): average them, never sum them.",
+    "# Balances, limits and amounts are USD. Interest rates and returns look like percentages in the sampled data (4.75 reads as 4.75 percent): average them, since adding rates is meaningless.",
     "# Direction: higher balance, return and yield is better; higher loan balance, interest rate and interest accrued means more debt or cost."
   ],
   "calc_descriptions": {

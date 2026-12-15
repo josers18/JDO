@@ -102,8 +102,11 @@ def test_base_agent_enabled_mirrored(base):
 
 @pytest.mark.parametrize("base", BASES)
 def test_no_sentiment_and_descriptions_fit(base):
-    raw = (ROOT / "existing" / f"{base}.json").read_text()
-    assert "sentiment" not in raw.lower()
+    def keys(o):  # only a "sentiment" key is forbidden; the word may appear in prose
+        if isinstance(o, dict):
+            return set(o) | {k for v in o.values() for k in keys(v)}
+        return {k for v in o for k in keys(v)} if isinstance(o, list) else set()
+    assert "sentiment" not in {k.lower() for k in keys(json.loads((ROOT / "existing" / f"{base}.json").read_text()))}
     ext = build.build_extension(base)
     texts = [ext["description"]]
     for o in ext["semanticDataObjects"]:

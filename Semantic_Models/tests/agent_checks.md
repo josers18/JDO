@@ -58,3 +58,10 @@ Each question is one the new description or BP text is meant to improve. The exp
 | Trades_Enriched | What was the total trade value by instrument for confirmed trades? | Filters Trade Status = Confirmed and groups by Currency before adding (USD, GBP, EUR). |
 | Web_Engagements_Enriched | How many web sessions led to a submitted application? | Counts distinct Session Id with Application Status in (submit_app, Submitted); notes anonymous visitors are not tied to accounts. |
 | CSAT_NPS_Model_Enriched | Which accounts have the lowest average CSAT? | Averages CSAT_SCORE (0 to 100, higher is better), orders ascending, groups by Account Id rather than the non-unique Account Name. |
+
+## Fix round 1 (existing-model extensions, re-applied after wording changes; Tableau Next MCP analyze_data, targetEntityIdOrApiName set)
+
+| Model | Question | Generated query (abridged) | Verdict |
+|---|---|---|---|
+| Financial_Accounts_Enriched | What is the current total deposit balance? | `MEASURES AVG(Deposits.current_balance)`, no filters -> 222,968.59 | RESIDUAL FAIL. Still an average with no latest-snapshot filter, labeled as a total (its explanation even says "sum ... at the latest snapshot date"). Descriptions and BP now state: total = SUM at the latest snapshot only; average = AVG; never add across snapshots. The agent picks the field default (Current Balance maps to Average in its summary). Model not changed again. |
+| Trades_Enriched | What was the total trade value by instrument for confirmed trades? | `DIMENSIONS INSTRUMENT_NAME, CURRENCY MEASURES SUM(TOTAL_TRADE) WHERE TRADE_STATUS = 'Confirmed'` | PASS. Groups by currency; the mixed-currency fix worked. |

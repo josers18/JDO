@@ -177,7 +177,7 @@
           "description": "Date the trade settles."
         },
         "SNAPSHOT_DATE": {
-          "description": "Date of the daily snapshot that holds this trade record."
+          "description": "Date the trade record was captured; usually equal to the trade date. One row per trade id, so it does not duplicate trades."
         },
         "SOURCE_SYSTEM": {
           "description": "Trading platform the record came from, for example Rithmic, X_TRADER, Reuters, Charles Schwab."
@@ -189,13 +189,13 @@
           "description": "Date the trade was executed."
         },
         "TRADE_ID": {
-          "description": "Unique trade identifier. Count distinct trade ids for a trade count."
+          "description": "Unique trade identifier (one row per trade)."
         },
         "TRADE_SIDE": {
           "description": "Buy or Sell."
         },
         "TRADE_STATUS": {
-          "description": "Trade status: Confirmed, Pending or Cancelled. Exclude Cancelled for executed volume."
+          "description": "Trade status: Confirmed, Pending (open, not yet confirmed) or Cancelled. Filter Confirmed for executed trades."
         },
         "TRADE_TIME": {
           "description": "Time of day the trade executed, as text (HH:MM:SS)."
@@ -204,16 +204,16 @@
           "description": "Order type: Limit Order, Market Order or Stop Order."
         },
         "FEES": {
-          "description": "Fees charged on the trade, in the trade currency. Higher means higher trading cost."
+          "description": "Fees charged on the trade, in the trade currency; group by Currency before adding. Higher means higher trading cost."
         },
         "PRICE": {
-          "description": "Execution price per unit in the trade currency. Use the average, never the sum."
+          "description": "Execution price per unit in the trade currency. Average it; adding prices is meaningless."
         },
         "QUANTITY": {
           "description": "Number of units traded. Higher means a larger trade."
         },
         "TOTAL_TRADE": {
-          "description": "Total value of the trade (price times quantity) in the trade currency. Higher means a larger trade."
+          "description": "Trade value (price times quantity) in the trade currency (USD, GBP or EUR). Group by Currency; do not add across currencies without conversion. Higher means a larger trade."
         }
       }
     }
@@ -221,9 +221,9 @@
   "bp_lines": [
     "# The Account object holds CRM accounts (people, businesses and households as separate rows). This model has no household roll-up: report per account and do not sum members into a household.",
     "# Trade values and fees are in the Currency column (USD, GBP or EUR): group by Currency before adding or comparing totals.",
-    "# Executed trades are Confirmed; Pending is open and Cancelled did not execute. Trade Side is Buy or Sell."
+    "# Executed trades are Trade Status = Confirmed; Pending is open and Cancelled did not execute. For trade values by instrument, filter Confirmed and group by Instrument Name and Currency. Trade Side is Buy or Sell."
   ],
   "calc_descriptions": {
-    "Total_Trades_clc": "Number of trades (count of Trade Id), across all statuses. Filter Trade Status to Confirmed for executed trades."
+    "Total_Trades_clc": "Number of trades (count of Trade Id; each row is one trade), across all statuses. Filter Trade Status to Confirmed for executed trades."
   }
 }
