@@ -93,7 +93,7 @@ testCases:
   - utterance: "Search the product catalog for the promotional APY on the 6-month CD."
     expectedActions:
       - DC_Product_Feature_Brochure
-    expectedOutcome: "Gives the 6-month CD standard APY (4.25%, or 4.35% jumbo) first, before any promotional rate, and then says a campaign from May 27 to August 31, 2026 offered a 4.45% promotional APY (4.55% jumbo), describing that campaign in the past tense rather than as currently available."
+    expectedOutcome: "Gives the 6-month CD standard APY (4.25%, or 4.35% jumbo) first, before any promotional rate in the answer, and then says a campaign from May 27 to August 31, 2026 offered a 4.45% promotional APY (4.55% jumbo), describing that campaign in the past tense rather than as currently available."
     contextVariables:
       - name: currentRecordId
         value: "001am00000qvjsAAAQ"
