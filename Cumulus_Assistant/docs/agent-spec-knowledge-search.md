@@ -122,7 +122,7 @@ On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without
 - **Index check:** the HELOC intro rate is in `Bank_Documents` (both wordings) and in `Product_Catalog` only for the key-term query "HELOC fixed introductory APR first 12 months"; `Product_Brochures` did not return it.
 - **Preview (live actions):** HELOC 5 of 5 with 6.99% from the brochure, so the fallback did not run; "What is the HELOC annual fee?" handed off to `Data360Search`, which searched `Product_Catalog` and said no annual fee is stated (no application or origination fee). Business Term Loan, overdraft, HELOC minimum draw and Business Term Loan prepayment answers are unchanged.
 - **v61 results:**
-  - Testing Center run `4KBam00000027ILGAY`: all 6 cases pass `output_validation` 5/5. The only failures are the known blank-expectation false negatives.
+  - Testing Center run `4KBam00000027ILGAY`: all 6 cases pass `output_validation` 5/5. The only failures are the known blank-expectation false negatives. The suite was unpinned, so this run used v60, not v61 (see the version check below).
   - Published HELOC spot checks: 6.99% in 1 of 5. The 4 misses went through the fallback: `Data360Search` searched `Product_Catalog` with the banker's words, then with "HELOC intro rate" and `maxResults` 10, found nothing and answered with the gap.
   - **Open:** `Data360Search` does not try a second source, though its instructions say to, so the fallback does not yet recover the HELOC intro rate. A follow-up could have it try `Bank_Documents` after `Product_Catalog` for product rates and fees, and use the full word "introductory" in the retry query.
 
@@ -140,7 +140,7 @@ On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without
   - HELOC 3 of 3 with 6.99%. One run also handed off to `Data360Search`, whose `Product_Catalog` retry with "introductory APR" recovered it.
   - Overdraft still leads with 000001376; the Business Term Loan answer is unchanged.
   - "What do the bank documents say about the HELOC intro rate?" went to `Bank_Documents` and gave the standard rate, then the campaign with its window.
-- **Testing Center run `4KBam00000027JxGAI` against v62:** `output_validation` passes on all 6 cases; the only failures are the three blank-topic false negatives.
+- **Testing Center run `4KBam00000027JxGAI`:** `output_validation` passes on all 6 cases; the only failures are the three blank-topic false negatives. The suite was unpinned, so this run used v60, not v62 (see the version check below).
 - **Published v62:** HELOC 5 of 5 with 6.99% (v61: 1 of 5). One reply described the ended campaign in the present tense, though with its dates.
 - **Not exercised:** the `Bank_Documents` step after a failed `Product_Catalog` retry, because the retry found the rate.
 
@@ -227,3 +227,23 @@ On 2026-12-14 the published v59 answered "What is the HELOC intro rate?" without
   - **`Data360Search` no-ask rule:** v63 already holds. "Use Search Bank Documents, not the brochure: find the auto loan closing credit amount in the product catalog." reached `Bank_Documents` without asking 5 of 5 times on published v63. A firmer wording of the rule also scored 5 of 5 in authoring preview, so it was not kept. With the suite's wording, 5 of 5 authoring previews answered from the brochure with $150, 0.25% and the window, and never reached `Data360Search`.
 
 Work starts after PR #239 merges, on a new branch off main, and goes through a PR. PR #239 holds the v58 `.agent` changes this builds on.
+
+### Which version the earlier suite runs used (checked 2026-12-14)
+
+Each session's planner prompt in `ssot__AiAgentInteractionStep__dlm` was searched for one sentence from each version: v60 "rules in general", v61 "not captured", v62 "introductory, not intro" (it appears only in `Data360Search` steps), v63 "already gives the figure".
+
+| Run | Labeled | Ran |
+|---|---|---|
+| `4KBam00000027GjGAI` | v60 | v60 |
+| `4KBam00000027ILGAY` | v61 | **v60** |
+| `4KBam00000027JxGAI` | v62 | **v60** |
+| `LZGAY`, `NBGAY`, `OnGAI`, `QPGAY`, `S1GAI`, `TdGAI`, `JyGAI`, `VFGAY`, `WrGAI` | v62 | v62 |
+
+The suite was first deployed while v60 was active (when the overdraft case was added), and it kept running v60 until it was redeployed under v62 with the OPERS case (`LZGAY`). The v61 and v62 Testing Center results above are therefore v60 results; the v61 and v62 preview results are unaffected. No run before the `subjectVersion` pin used v63.
+
+## Update: standard APY before campaign rates (2026-12-14, prompt version 21)
+
+- **Problem:** in pinned v63 run `v3GAA`, the CD answer gave only the 4.45% and 4.55% campaign rates and offered to add the standard APY.
+- **Prompt template version 21:** the "Lead with the standard product terms" rule adds: "Always state the standard rate or APY, and the jumbo rate when there is one, before any campaign or promotional rate, even when the question asks only for the promotional one." The rest of version 20 is unchanged. Version 20 is the rollback; no agent republish was needed.
+- **Direct template runs on version 21:** "What is the promotional APY on the 6-month CD?" 5 of 5, and the suite wording 1 of 1, gave 4.25% (4.35% jumbo) before the 4.45% (4.55%) campaign, with the campaign in the past tense. HELOC still gives 6.99% first; the auto loan answer gives the standard terms and then the $150 closing credit campaign.
+- **Pinned suite run `4KBam00000027ztGAA` (agent v63, prompt version 21):** `output_validation` 9 of 9; the only failures are the four blank-expectation false negatives. The CD case ran in `Product_Questions` with only `DC_Product_Feature_Brochure` and gave 4.25% before 4.45%.
