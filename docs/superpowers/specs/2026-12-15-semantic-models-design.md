@@ -1,6 +1,6 @@
 # Semantic models for the enrichment datasets: design
 
-Date: 2026-12-15. Org: `jdo-gj9q5q` (API v67.0). Status: **open items closed (rev 3), awaiting approval.** Rev 2 and rev 3 changes are marked "(rev 2)" and "(rev 3)".
+Date: 2026-12-15. Org: `jdo-gj9q5q` (API v67.0). Status: **open items closed (rev 3), approved.** Rev 2 and rev 3 changes are marked "(rev 2)" and "(rev 3)".
 
 ## Intent
 
