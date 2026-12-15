@@ -8,12 +8,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 [![Salesforce DX](https://img.shields.io/badge/Salesforce-DX-00A1E0?style=for-the-badge&logo=salesforce&logoColor=white)](https://developer.salesforce.com/developer-centers/salesforce-dx)
 [![API v67.0](https://img.shields.io/badge/API-v67.0-1589F0?style=for-the-badge)](sfdx-project.json)
-[![Updated](https://img.shields.io/badge/Updated-Nov_11_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
+[![Updated](https://img.shields.io/badge/Updated-Dec_15_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
 [![Monorepo CHANGELOG](https://img.shields.io/badge/Monorepo-CHANGELOG-181717?style=for-the-badge&logo=github&logoColor=white)](../CHANGELOG.md)
 
 </div>
 
 ---
+
+## [December 2026]
+
+### 2026-12-15 — Account relationship networks
+
+- Added **Network** to Retail and Commercial V2 and expanded **Advisor desk → WealthGraph**. Large books group accounts by initial and support search. All three record-level Network tabs open on the selected account.
+- Added draggable nodes, outward expansion, automatic layout, path details, relationship icons, customer colors and expand/collapse controls. Users can follow deeper paths without losing the original account.
+- Added the native [Account Relationship Network](docs/ACCOUNT_RELATIONSHIP_NETWORK.md) Lightning component, its Apex controller and the **Account Network Access** permission set. Admins choose page placement and assignments.
+- Documented [Snowflake relationship coverage](scripts/wealth_graph/README.md), source verification and the distinction between a simulated role and a confirmed bank customer.
+- Published the three V2 bundles and Lightning metadata to `jdo-oe0sdd` in deployment `0Afam00002WCJHxCAP`. The original app bundles are unchanged.
+- Verified the book and record views in each live V2 application. All 412 React tests and 8 Lightning Jest tests passed. Salesforce test run `707am000044D9pZ` passed all 7 Apex tests with 84% coverage of `AccountNetworkController`.
+- Fixed Lightning graph loading when Data 360 returns positional rows. Deployment `0Afam00002WCJZhCAP` maps response columns by `placeInOrder`. The component also measures the Lightning region and scopes focal-node styling to avoid conflicts with the surrounding record page.
 
 ## [November 2026]
 

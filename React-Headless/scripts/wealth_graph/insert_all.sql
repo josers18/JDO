@@ -1,0 +1,23 @@
+-- Append only. Run immediately after all_accounts.sql IN THE SAME SESSION.
+-- The role links are simulation fixtures. Do not use them as actual payroll,
+-- purchase, service, family, or commercial exposure evidence.
+INSERT INTO DATA_JEDAIS.FINS__PUBLIC.SYNTH_RELATIONSHIP_GRAPH
+  (SRC_ACCOUNT_ID,DST_ACCOUNT_ID,EDGE_TYPE,EDGE_WEIGHT,CONFIDENCE_PCT,
+   EDGE_DISCOVERED_DATE,EDGE_LAST_SEEN_DATE,METADATA,GENERATED_AT,ORG_ID,RECORD_ID)
+SELECT src,dst,kind,0.600,30.00,CURRENT_DATE(),CURRENT_DATE(),
+       '{"seed":"jdo_network_demo_02","synthetic":true,"verified":false}',
+       CURRENT_TIMESTAMP()::TIMESTAMP_NTZ,'JDO',seed_id
+FROM JDO_REL_CANDIDATES
+WHERE (SELECT COUNT(*)=36251 AND MIN(degree)>=2 AND HASH_AGG(id)=779374343463861245 FROM JDO_REL_CHECK)
+  AND (SELECT COUNT(*)=66823 AND COUNT(DISTINCT seed_id)=66823 AND COUNT_IF(src=dst)=0
+              AND HASH_AGG(seed_id)=-3153076507661694301 FROM JDO_REL_CANDIDATES)
+  AND NOT EXISTS (SELECT 1 FROM JDO_REL_CANDIDATES c
+      LEFT JOIN JDO_REL_ACCOUNTS a ON a.id=c.src LEFT JOIN JDO_REL_ACCOUNTS b ON b.id=c.dst
+      WHERE a.id IS NULL OR b.id IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM DATA_JEDAIS.FINS__PUBLIC.SYNTH_RELATIONSHIP_GRAPH g
+      WHERE g.org_id='JDO' AND TRY_PARSE_JSON(g.metadata):seed::string='jdo_network_demo_02')
+  AND NOT EXISTS (SELECT 1 FROM DATA_JEDAIS.FINS__PUBLIC.SYNTH_RELATIONSHIP_GRAPH g
+      JOIN JDO_REL_CANDIDATES c ON g.org_id='JDO' AND g.src_account_id=c.src
+        AND g.dst_account_id=c.dst AND g.edge_type=c.kind)
+  AND NOT EXISTS (SELECT 1 FROM DATA_JEDAIS.FINS__PUBLIC.SYNTH_RELATIONSHIP_GRAPH g
+      JOIN JDO_REL_CANDIDATES c ON g.record_id=c.seed_id);

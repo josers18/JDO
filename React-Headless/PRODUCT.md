@@ -47,6 +47,12 @@ The cockpits prove four things together, and none of them may be faked:
 - The App Domain CSP blocks external font and CDN hosts, so assets must be self-hosted.
 - There is no binding visual identity. The existing Aurora Glass system is the incumbent but can be replaced. Any visual system must survive arbitrary customer brand themes (accent, logo, light/dark) applied from `/config`.
 
+### Relationship exploration
+
+Bankers start from their selected book or an individual account. Book clusters group names by initial. Only sourced relationships connect nodes. Wealth advisors can review family, trust and professional links, Commercial bankers can trace ownership and trading partners, and Retail bankers can inspect family, employer and merchant links. Visible paths depend on the underlying records and access.
+
+The [network](docs/ACCOUNT_RELATIONSHIP_NETWORK.md) distinguishes a verified banking relationship from a role in a simulated scenario. A commercial buyer, merchant or employer can appear without evidence of a bank product. Simulated connections require verification before any outreach. The native Lightning version supports record-level exploration without a React app.
+
 ## Brand Commitments
 
 - Fictional bank: **Cumulus Financial Services**. Product surface names in use: "Command Center", "Priority Queue", "Recommended Actions", "Portfolio Pulse", "Daily brief".

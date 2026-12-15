@@ -36,13 +36,14 @@ force-app/main/default/
 │   ├── ReactRetail/      # src/{home,client,data}/ — live-data cockpit
 │   ├── ReactWealth/      # live-data cockpit (real default, mock fallback)
 │   └── ReactCommercial/  # live-data cockpit + Company Intel tab + Delinquency Watch
+├── lwc/accountRelationshipNetwork/  # Native Lightning Account page graph
 ├── applications/         # <App>.app-meta.xml — CustomApplication, binds <uiBundle>c__<Name>
 ├── objects/              # CommandCenterConfig__c — the config singleton (per-center JSON + model cache + per-user brand-theme / display-size maps)
 ├── pages/                # <App>Launcher.page — VF "launch card", App Launcher bridge to the App Domain
 ├── tabs/                 # <App>App.tab — CustomTab (waffle-menu tile) targeting the launcher page
 ├── permissionsets/       # <App>_Access + CommandCenterConfigAdmin (config-field FLS)
 └── classes/              # DcBridgeRest, DcPromptRest, AiGenerateRest, CrmWriteRest, CommandCenterConfigRest,
-                          #   ModelCatalogProbe (+ tests) — the only Apex
+                          #   ModelCatalogProbe, AccountNetworkController and tests
 docs/                     # DEPLOYMENT_GUIDE.md, DEPENDENCY_MANAGEMENT.md, customer-360-inventory-and-gaps.md, plans/, specs/
 ```
 
@@ -138,6 +139,10 @@ Always capture `--json` and read `status` / `numberComponentErrors`. See `docs/D
 - **Switching Agentforce agents by mutating the mounted frame's `configuration`** — it only relabels the chrome. ACC's inner LWC reads `configuration` once at mount, so the running conversation stays on the original agent. Switch by **re-embedding** (`embedAgentforceClient` teardown + re-mount keyed on the agent id) with one `requestAnimationFrame` between teardown and re-embed so Lightning Out's global registry settles. The "already registered to another App" console error during re-embed is **non-fatal** — the fresh session loads regardless; don't "fix" it by abandoning re-embed.
 
 # Related docs
+
+- `docs/ACCOUNT_RELATIONSHIP_NETWORK.md` — V2 graph and Lightning record component, source rules and generated engine.
+- `docs/WEALTH_V2_ADVISOR_DESK.md` — advisor workflows and WealthGraph selection.
+- `scripts/wealth_graph/README.md` — Snowflake demo cohorts and verification.
 
 - `README.md` — quick start, deployed-app URLs, layout.
 - `docs/DEPLOYMENT_GUIDE.md` — full deploy runbook + beta migration + App Launcher tile bridge.

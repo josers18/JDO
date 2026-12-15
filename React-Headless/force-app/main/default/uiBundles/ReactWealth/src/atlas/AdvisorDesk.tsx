@@ -1,19 +1,55 @@
+import { NetworkMap } from '@shared/components/atlas/network/NetworkMap';
 import { generateText } from '@shared/data/aiGenerateClient';
 import { loadCenterConfig } from '@shared/data/configCache';
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
-import { Button, Input, Label, Card } from '@/components/ui';
+import {
+  Button as Control,
+  Input,
+  Label,
+  Card,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@/components/ui';
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ClipboardCheck,
+  FolderOpen,
+  Users,
+  Sparkles,
+  Search as SearchIcon,
+  Plus,
+  Check,
+  ChevronRight,
+  ChevronLeft,
+  UserRoundPlus,
+  CalendarCheck,
+  Wallet,
+  ChartPie,
+  FileCheck2,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAsyncData } from '@shared/hooks/useAsyncData';
 import { fetchRecords, stringField as str, relation, type RecordNode } from './wealthAtlasData';
-import { formatMoney as money, formatDate as date, useWorkspaceView } from './wealthAtlasUi';
+import {
+  formatMoney as money,
+  formatDate as date,
+  useWorkspaceView,
+  Tabs,
+  initials,
+  Metric,
+} from './wealthAtlasUi';
 import type { ProposalDraft } from './WealthProposals';
 import {
   accounts,
   activities,
   balances,
   drift,
-  edges,
   exposure,
   feeds,
   insights,
@@ -28,15 +64,81 @@ import {
   type Position,
 } from './practiceData';
 
+import { BookUniverse } from '@shared/components/atlas/network/BookUniverse';
+import { loadBook, type BookAccount } from '@shared/components/atlas/network/wealthBook';
+import { demoRole, networkFilters, reviewQuestion, type Step } from '@shared/data/networkModel';
+import { loadNetwork } from '@shared/data/accountNetwork';
 type Prepare = (draft: ProposalDraft) => void;
 type Desk = { scope: Scope; prepare: Prepare; store: string; select: (id: string) => void };
 const decimal = (value: unknown) =>
   value == null ? '—' : Number(value).toLocaleString('en-US', { maximumFractionDigits: 2 });
 const line = 'flex flex-wrap items-center gap-2';
-const grid = 'grid gap-4 lg:grid-cols-2';
-const panel = 'gap-3 rounded-2xl border border-[var(--m-line)] bg-[var(--m-paper)] p-5 shadow-none';
-const title = 'text-xl font-semibold tracking-tight';
-const muted = 'text-sm opacity-75';
+const grid = 'grid min-w-0 gap-5 @3xl:grid-cols-2';
+const classColors = [
+  'var(--next-move)',
+  'var(--tone-accent)',
+  'var(--series-third)',
+  'var(--tone-plot)',
+  'var(--atlas-indigo)',
+];
+const linkStyle =
+  'inline-flex items-center gap-1 font-medium text-[var(--next-move)] no-underline! hover:text-[var(--tone-deep)] focus-visible:outline-2';
+function Button({ variant = 'default', className, ...props }: ComponentProps<typeof Control>) {
+  return (
+    <Control
+      {...props}
+      variant="ghost"
+      className={cn(
+        'h-auto min-h-10 cursor-pointer whitespace-normal rounded-[9px] px-3 py-2 text-[14px] leading-snug font-normal shadow-none focus-visible:ring-[var(--tone-border)] hover:bg-[var(--tone-pale)] hover:text-[var(--tone-deep)]',
+        variant === 'default' && 'primary hover:brightness-95',
+        variant === 'outline' && 'secondary hover:brightness-[0.97]',
+        variant === 'secondary' && 'bg-[var(--tone-wash)] text-[var(--tone-heading)]',
+        variant === 'ghost' && 'text-[var(--next-move)]',
+        className
+      )}
+    />
+  );
+}
+function ChoiceMenu({
+  label,
+  value,
+  items,
+  choose,
+}: {
+  label: string;
+  value: string;
+  items: readonly string[];
+  choose: (v: string) => void;
+}) {
+  return (
+    <Select value={value} onValueChange={choose}>
+      <SelectTrigger
+        aria-label={label}
+        className="cursor-pointer border-[var(--tone-border)] bg-[var(--m-paper)] text-[14px] text-[var(--tone-heading)] shadow-none data-[size=default]:h-10"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent
+        position="popper"
+        className="z-[1100] rounded-xl border-[var(--tone-border)] bg-[var(--m-paper,white)] text-[var(--tone-heading,#544b38)]"
+      >
+        {items.map(v => (
+          <SelectItem
+            key={v}
+            value={v}
+            className="cursor-pointer text-[14px] focus:bg-[var(--tone-wash,#eeeae3)] focus:text-inherit"
+          >
+            {v}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+const panel =
+  'min-w-0 gap-4 rounded-[18px] border border-[var(--tone-wash)] bg-[var(--m-paper)] p-5 text-[16px] leading-normal text-[var(--tone-heading)] shadow-none ring-0 @2xl:p-6';
+const title = 'text-[23px] leading-tight font-medium tracking-[-.025em] text-[var(--tone-heading)]';
+const muted = 'text-[14px]! leading-relaxed text-[var(--tone-accent)]';
 const pages = [
   'Advisor insights',
   'WealthGraph',
@@ -45,9 +147,17 @@ const pages = [
   'CRM coverage',
   'Onboarding',
 ];
+const descriptions = [
+  'Identify households that need attention and plan your next conversation.',
+  'Explore family, trust, professional and business relationships across your advisory book.',
+  'Compare current holdings with a proposed allocation before a review.',
+  'Review account balances, outside investments and practice economics.',
+  'Follow up on commitments, upcoming meetings and open opportunities.',
+  'Prepare a household for account opening and track outstanding documents.',
+];
 const prompts = [
   'Prioritize outreach and cite the evidence for each household.',
-  'Find verified introduction paths and explain each connection.',
+  'Explain each recorded link in this path. Label synthetic signals and suggest what to verify before outreach.',
   'Review allocation risks and flag missing mandate information.',
   'Summarize recorded balances and explain gaps in coverage.',
   'Identify overdue commitments and prepare follow-up drafts.',
@@ -92,7 +202,12 @@ function Data<T>({
         </Button>
       </p>
     );
-  if (loading || data === null) return <p role="status">Loading {label}…</p>;
+  if (loading || data === null)
+    return (
+      <p role="status" className="ws-empty">
+        Loading {label}…
+      </p>
+    );
   return children(data);
 }
 function Choices({
@@ -105,41 +220,85 @@ function Choices({
   choose: (v: string) => void;
 }) {
   return (
-    <div className={line}>
-      {items.map(v => (
-        <Button
-          key={v}
-          variant={value === v ? 'default' : 'outline'}
-          aria-pressed={value === v}
-          onClick={() => choose(v)}
-        >
-          {v}
-        </Button>
-      ))}
-    </div>
+    <>
+      <div className="flex flex-wrap gap-2 @max-2xl:hidden">
+        {items.map(v => (
+          <Button
+            key={v}
+            variant="ghost"
+            className="border-[var(--tone-wash)] bg-[var(--m-paper)] text-[var(--tone-heading)] aria-pressed:border-[var(--tone-accent)] aria-pressed:bg-[var(--tone-accent)] aria-pressed:text-white"
+            aria-pressed={value === v}
+            onClick={() => choose(v)}
+          >
+            {v}
+          </Button>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-2 @2xl:hidden">
+        <span className={muted}>Show</span>
+        <ChoiceMenu label="Filter results" items={items} value={value} choose={choose} />
+      </div>
+    </>
   );
 }
-function Search({ scope, select }: { scope: Scope; select: Desk['select'] }) {
-  const [q, set] = useState('');
-  const [term, find] = useState('');
+function Search({
+  scope,
+  select,
+  children,
+  q,
+  set,
+  term,
+  find,
+}: {
+  scope: Scope;
+  select: Desk['select'];
+  children: ReactNode;
+  q: string;
+  set: (q: string) => void;
+  term: string;
+  find: (term: string) => void;
+}) {
   return (
     <>
       <form
-        className={line}
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @2xl:flex @2xl:flex-wrap @2xl:gap-3"
         onSubmit={e => {
           e.preventDefault();
           find(q.trim());
         }}
       >
-        <Input
-          className="max-w-xs"
-          type="search"
-          value={q}
-          aria-label="Household name or email"
-          placeholder="Household name or email"
-          onChange={e => set(e.target.value)}
-        />
-        <Button disabled={q.trim().length < 2}>Find households</Button>
+        <span className="flex items-center gap-2 text-[14px] font-medium @2xl:min-w-40 @2xl:text-[16px]">
+          <Users size={19} aria-hidden />
+          {scope.ids.length ? scope.ids.length + ' selected' : 'Entire book'}
+        </span>
+        <div className="order-first col-span-2 flex items-center gap-2 @2xl:contents">
+          <div className="relative min-w-0 flex-1 @2xl:min-w-40">
+            <SearchIcon
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--tone-accent)]"
+              size={17}
+              aria-hidden
+            />
+            <Input
+              className="h-11 pl-10! shadow-none placeholder:not-italic"
+              type="search"
+              value={q}
+              aria-label="Household name or email"
+              placeholder="Name or email"
+              onChange={e => set(e.target.value)}
+            />
+          </div>
+          <Button
+            type="submit"
+            className="shrink-0"
+            aria-label="Find households"
+            variant="outline"
+            disabled={q.trim().length < 2}
+          >
+            <span className="@2xl:hidden">Find</span>
+            <span className="hidden @2xl:inline">Find households</span>
+          </Button>
+        </div>
+        {children}
       </form>
       {term && (
         <Data
@@ -149,7 +308,11 @@ function Search({ scope, select }: { scope: Scope; select: Desk['select'] }) {
         >
           {r => (
             <div className={line}>
-              Showing {Math.min(12, r.rows.length)} of {r.total}{' '}
+              <span className={muted}>
+                {r.total
+                  ? 'Showing ' + Math.min(12, r.rows.length) + ' of ' + r.total + ' households'
+                  : 'No matching households'}
+              </span>{' '}
               {r.rows.slice(0, 12).map(a => (
                 <Button
                   key={a.Id}
@@ -190,99 +353,51 @@ export default function AdvisorDesk({
     []
   );
   const [name, setName] = useState('');
+  const [q, setQuery] = useState('');
+  const [term, find] = useState('');
   const view = useWorkspaceView();
   const index = Math.max(0, pages.indexOf(view.get('desk')));
   const [notice, tell] = useState('');
+  const [groupsOpen, toggleGroups] = useState(false);
   const scope = { owner, ids };
   const select = (id: string) => {
+    if (pages[index] === 'Onboarding') {
+      setQuery('');
+      find('');
+    }
     tell('');
     if (ids.includes(id)) save(ids.filter(i => i !== id));
     else if (ids.length >= 50) tell('Choose up to 50 households per group.');
     else if (isAccount(id)) save([...ids, id]);
   };
   const props = { scope, prepare, store, select };
+  const changePage = (desk: string) => {
+    tell('');
+    find('');
+    setQuery('');
+    view.set({ desk });
+  };
   if (!actor) return <p>Sign in to open your advisor desk.</p>;
   return (
-    <section className="grid min-w-0 gap-5 text-[var(--m-ink)]">
-      <header className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-widest">
-          Wealth advisory / {ids.length ? ids.length + ' selected' : 'Entire book'}
-        </p>
-        <h1 className="text-4xl font-medium tracking-tight">Advisor desk</h1>
-        <Choices
-          items={pages}
-          value={pages[index]}
-          choose={desk => {
-            tell('');
-            view.set({ desk });
-          }}
-        />
-      </header>
-      <Card className={panel}>
-        {!imported &&
-          Array.isArray(requested) &&
-          requested.length > 0 &&
-          requested.length <= 50 &&
-          requested.every(isAccount) && (
-            <Button
-              onClick={() => {
-                save([...new Set<string>(requested)]);
-                mark(true);
-              }}
-            >
-              Use {requested.length} from Relationships
-            </Button>
-          )}
-        <Search scope={scope} select={select} />
-        <div className={line}>
-          {groups.map(g => (
-            <span key={g.name}>
-              <Button variant="secondary" onClick={() => save(g.ids)}>
-                {g.name} · {g.ids.length}
-              </Button>
-              <Button
-                variant="ghost"
-                aria-label={'Delete group ' + g.name}
-                onClick={() => setGroups(groups.filter(x => x !== g))}
-              >
-                ×
-              </Button>
-            </span>
-          ))}
-          {ids.length > 0 && (
-            <>
-              <Input
-                className="max-w-48"
-                aria-label="Group name"
-                placeholder="Name this group"
-                value={name}
-                onChange={e => setName(e.target.value)}
-              />
-              <Button
-                variant="outline"
-                disabled={!name.trim() || groups.some(g => g.name === name.trim())}
-                onClick={() => {
-                  setGroups([...groups, { name: name.trim(), ids }]);
-                  setName('');
-                }}
-              >
-                Save group
-              </Button>
-              <Button variant="ghost" onClick={() => save([])}>
-                Entire book
-              </Button>
-            </>
-          )}
+    <section className="@container [&_button]:no-underline! [&_a]:no-underline! min-w-0 text-[16px] leading-normal text-[var(--tone-heading)] [--view-accent:var(--atlas-teal)] [&_input]:h-11 [&_input]:text-[16px] [&_input]:shadow-none [&_label]:text-[14px] [&_input]:focus-visible:ring-[var(--tone-border)]">
+      <div className="wa wcx">
+        <header className="wcx-heading @max-2xl:mb-3!">
+          <h1>Advisor desk</h1>
+          <p className="hidden @2xl:block">{descriptions[index]}</p>
+        </header>
+        <div className="hidden @2xl:block">
+          <Tabs
+            label="Advisor desk views"
+            items={pages.map(page => [page, page] as const)}
+            className="wcx-tabs"
+            value={pages[index]}
+            onChange={changePage}
+          />
         </div>
-        <p className={muted}>
-          Groups, review stages and scenarios stay in this tab for this advisor. Selection applies across the
-          desk.
-        </p>
-        {(failed || groupFailed) && <p role="alert">Session storage unavailable. Changes may be lost.</p>}
-      </Card>
-      <p role="status" className="empty:hidden">
-        {notice}
-      </p>
+        <div className="mb-3 @2xl:hidden [&_button]:w-full [&_button]:bg-[var(--tone-wash)]">
+          <ChoiceMenu label="Advisor desk view" items={pages} value={pages[index]} choose={changePage} />
+        </div>
+      </div>
       <Data key={JSON.stringify(ids)} label="selection" load={() => accounts(scope)}>
         {people => {
           if (people.length !== ids.length)
@@ -296,42 +411,118 @@ export default function AdvisorDesk({
             prompts[index] + ' Scope: ' + (ids.length ? ids.join(', ') : 'advisor book ' + owner) + '.';
           return (
             <div
-              className="grid min-w-0 gap-4"
+              className="grid min-w-0 gap-5"
               data-agent-section={pages[index]}
               data-agent-record={ids.length === 1 ? ids[0] : undefined}
               data-agent-label={people.length === 1 ? str(people[0], 'Name') : undefined}
             >
-              <div className={line}>
-                {people.map(a => (
-                  <Button key={a.Id} variant="secondary" onClick={() => select(a.Id)}>
-                    {str(a, 'Name')} ×
+              <Card className={cn(panel, 'gap-3 p-4 @2xl:p-4 @2xl:px-5')}>
+                {!imported &&
+                  Array.isArray(requested) &&
+                  requested.length > 0 &&
+                  requested.length <= 50 &&
+                  requested.every(isAccount) && (
+                    <Button
+                      onClick={() => {
+                        save([...new Set<string>(requested)]);
+                        mark(true);
+                      }}
+                    >
+                      Use {requested.length} from Relationships
+                    </Button>
+                  )}
+                <Search scope={scope} select={select} q={q} set={setQuery} term={term} find={find}>
+                  {groups.length > 0 && (
+                    <Button
+                      type="button"
+                      className="order-last @2xl:order-none"
+                      variant="ghost"
+                      aria-expanded={groupsOpen}
+                      onClick={() => toggleGroups(v => !v)}
+                    >
+                      <FolderOpen />
+                      Groups ({groups.length})
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    title={prompts[index]}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(prompt);
+                        tell('Prompt copied. Paste it into Agentforce to review and send.');
+                      } catch {
+                        tell(prompt);
+                      }
+                      document
+                        .querySelector<HTMLButtonElement>('.atlas-agent-trigger[aria-expanded="false"]')
+                        ?.click();
+                    }}
+                  >
+                    <Sparkles />
+                    Ask Agentforce
                   </Button>
-                ))}
-                <span className={muted}>{prompts[index]}</span>
-                <Button
-                  className="ml-auto"
-                  variant="outline"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(prompt);
-                      tell('Prompt copied. Paste into Agentforce to review and send.');
-                    } catch {
-                      tell(prompt);
-                    }
-                    document
-                      .querySelector<HTMLButtonElement>('.atlas-agent-trigger[aria-expanded="false"]')
-                      ?.click();
-                  }}
-                >
-                  Ask Agentforce ↗
-                </Button>
-              </div>
-
+                </Search>
+                {groupsOpen && groups.length > 0 && (
+                  <div className={line}>
+                    {groups.map(g => (
+                      <span key={g.name}>
+                        <Button variant="secondary" onClick={() => save(g.ids)}>
+                          {g.name} · {g.ids.length}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          aria-label={'Delete group ' + g.name}
+                          onClick={() => setGroups(groups.filter(x => x !== g))}
+                        >
+                          ×
+                        </Button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {ids.length > 0 && (
+                  <div className={line}>
+                    {people.map(a => (
+                      <Button key={a.Id} variant="secondary" onClick={() => select(a.Id)}>
+                        {str(a, 'Name')} ×
+                      </Button>
+                    ))}
+                    <Input
+                      className="max-w-48"
+                      aria-label="Group name"
+                      placeholder="Name this group"
+                      value={name}
+                      onChange={e => setName(e.target.value)}
+                    />
+                    <Button
+                      variant="outline"
+                      disabled={!name.trim() || groups.some(g => g.name === name.trim())}
+                      onClick={() => {
+                        setGroups([...groups, { name: name.trim(), ids }]);
+                        toggleGroups(true);
+                        setName('');
+                      }}
+                    >
+                      Save group
+                    </Button>
+                    <Button variant="ghost" onClick={() => save([])}>
+                      Entire book
+                    </Button>
+                  </div>
+                )}
+                {(failed || groupFailed) && (
+                  <p role="alert">Session storage unavailable. Changes may be lost.</p>
+                )}
+                <p role="status" className="empty:hidden break-words">
+                  {notice}
+                </p>
+              </Card>
               <div key={index} className="grid min-w-0 gap-4">
                 {index === 0 ? (
                   <Ideas {...props} />
                 ) : index === 1 ? (
-                  <Graph {...props} />
+                  <Graph {...props} people={people} />
                 ) : index === 2 ? (
                   <Portfolio {...props} />
                 ) : index === 3 ? (
@@ -341,13 +532,34 @@ export default function AdvisorDesk({
                 ) : people.length === 1 ? (
                   <Onboarding {...props} person={people[0]} />
                 ) : (
-                  <Card className={panel}>Select one household above to start or resume onboarding.</Card>
+                  <Card className={cn(panel, 'items-center py-10 text-center @2xl:py-12')}>
+                    <UserRoundPlus className="size-14 rounded-full bg-[var(--tone-pale)] p-3 text-[var(--next-move)]" />
+                    <h2 className={title}>Household onboarding</h2>
+                    <p className={muted}>Select one household above to start or resume onboarding.</p>
+                    <div className="flex flex-wrap justify-center gap-6 text-[15px] text-[var(--tone-heading)]">
+                      {(
+                        [
+                          [Users, 'Client details'],
+                          [Wallet, 'Objectives and funding'],
+                          [FileCheck2, 'Documentation and review'],
+                        ] as const
+                      ).map(([Icon, label]) => (
+                        <span className={line} key={String(label)}>
+                          <Icon size={18} />
+                          {String(label)}
+                        </span>
+                      ))}
+                    </div>
+                  </Card>
                 )}
               </div>
             </div>
           );
         }}
       </Data>
+      <p className={cn(muted, 'mt-5')}>
+        This browser tab keeps your groups, stages, scenarios and checklists separate for each advisor.
+      </p>
     </section>
   );
 }
@@ -376,7 +588,13 @@ function Brief({ page, evidence }: { page: number; evidence: unknown }) {
   }
   return (
     <div className="space-y-2">
-      <Button variant="outline" disabled={pending} onClick={generate}>
+      <Button
+        variant="outline"
+        title={page === 0 ? 'Summarize the first ten visible findings' : prompts[page]}
+        disabled={pending}
+        onClick={generate}
+      >
+        <Sparkles aria-hidden />
         {pending ? 'Preparing…' : 'Generate advisor brief'}
       </Button>
       {result?.source === context && (
@@ -389,6 +607,14 @@ function Brief({ page, evidence }: { page: number; evidence: unknown }) {
     </div>
   );
 }
+function HouseholdLink({ id, name }: { id: string; name: string }) {
+  return (
+    <Link className={linkStyle} to={'/relationships?client=' + id}>
+      {name}
+      <ArrowUpRight className="shrink-0" size={17} aria-hidden />
+    </Link>
+  );
+}
 function Actions({
   id,
   name,
@@ -397,19 +623,19 @@ function Actions({
   select,
   scope,
 }: Desk & { id: string; name: string; reason: string }) {
+  const included = scope.ids.includes(id);
   return (
-    <div className={line} data-agent-label={name}>
-      <Link className="font-semibold underline" to={'/relationships?client=' + id}>
-        {name}
-      </Link>
-      <Button size="sm" variant="ghost" onClick={() => select(id)}>
-        {scope.ids.includes(id) ? 'Remove' : '+ Select'}
-      </Button>
-      {['Task', 'Meeting', 'Review folio'].map(kind => (
+    <div className={line}>
+      {(
+        [
+          ['Task', ClipboardCheck],
+          ['Meeting', CalendarDays],
+          ['Review folio', FolderOpen],
+        ] as const
+      ).map(([kind, Icon]) => (
         <Button
           key={kind}
-          size="sm"
-          variant="outline"
+          variant={kind === 'Task' ? 'default' : 'outline'}
           onClick={() =>
             prepare({
               kind,
@@ -420,9 +646,155 @@ function Actions({
             })
           }
         >
+          <Icon aria-hidden />
           {kind}
         </Button>
       ))}
+      <Button variant="ghost" aria-pressed={included} onClick={() => select(id)}>
+        {included ? <Check /> : <Plus />}
+        {included ? 'Remove from group' : 'Select'}
+      </Button>
+    </div>
+  );
+}
+type Finding = {
+  key: string;
+  id: string;
+  name: string;
+  detail: string;
+  when: string;
+  reason: string;
+  stage?: string;
+  success?: number | null;
+};
+function Queue({
+  desk,
+  items,
+  heading,
+  description,
+  tools,
+  onStage,
+}: {
+  desk: Desk;
+  items: Finding[];
+  heading: string;
+  description: string;
+  tools: ReactNode;
+  onStage?: (item: Finding, value: string) => void;
+}) {
+  const [selected, focus] = useState('');
+  const current = items.find(item => item.key === selected) ?? items[0];
+  const score = current?.success;
+  return (
+    <div className="grid min-w-0 items-start gap-5 @3xl:grid-cols-[minmax(0,1.22fr)_minmax(320px,1fr)]">
+      <Card className={cn(panel, 'gap-3')}>
+        <div>
+          <h2 className={title}>{heading}</h2>
+          <p className={cn(muted, 'mt-1')}>{description}</p>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">{tools}</div>
+        {!items.length ? (
+          <p className="ws-empty">No households match this view.</p>
+        ) : (
+          <div
+            className="max-h-64 overflow-y-auto p-1 @3xl:max-h-[540px]"
+            aria-label="Household list"
+            role="group"
+          >
+            {items.map(item => (
+              <Button
+                key={item.key}
+                variant="ghost"
+                aria-pressed={item === current}
+                onClick={() => focus(item.key)}
+                className="mb-1 grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-3 @max-md:grid-cols-[minmax(0,1fr)_auto] @max-md:gap-1 @max-md:px-2 rounded-xl border-b-[var(--tone-wash)] px-3 py-3 text-left text-[var(--tone-heading)] aria-pressed:bg-[var(--tone-pale)] aria-pressed:shadow-[inset_3px_0_var(--next-move)]"
+              >
+                <span
+                  className="grid size-10 place-items-center @max-md:hidden rounded-full bg-[color-mix(in_srgb,var(--next-move)_10%,white)] font-semibold text-[var(--next-move)]"
+                  aria-hidden
+                >
+                  {initials(item.name)}
+                </span>
+                <span className="grid gap-1">
+                  <strong className="text-[16px] font-semibold [overflow-wrap:anywhere]">{item.name}</strong>
+                  <span className={muted}>{item.detail}</span>
+                </span>
+                <span className="grid max-w-32 @max-md:max-w-24 justify-items-end gap-1 text-right text-[13px] tabular-nums">
+                  {item.when}
+                  <span className="text-[var(--next-move)]">{item.stage}</span>
+                </span>
+              </Button>
+            ))}
+          </div>
+        )}
+      </Card>
+      {current && (
+        <Card
+          className={cn(
+            panel,
+            'gap-5 border-t-[3px] border-t-[var(--series-third)] bg-[color-mix(in_srgb,var(--series-third)_6%,white)] @3xl:sticky @3xl:top-24'
+          )}
+          data-agent-label={current.name}
+          data-agent-record={current.id}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[13px] font-semibold tracking-widest text-[var(--atlas-plum)] uppercase">
+              Household focus
+            </span>
+            {onStage && (
+              <ChoiceMenu
+                label="Review stage"
+                items={stages}
+                value={current.stage ?? stages[0]}
+                choose={stage => onStage(current, stage)}
+              />
+            )}
+          </div>
+          <h3 className={cn(title, 'text-[25px] [&_a]:text-[25px]!')}>
+            <HouseholdLink id={current.id} name={current.name} />
+          </h3>
+          <div className="flex items-center gap-4 rounded-xl bg-[var(--m-paper)] p-4">
+            {score != null && Number.isFinite(score) ? (
+              <div className="relative grid size-24 shrink-0 place-items-center">
+                <svg viewBox="0 0 100 100" className="absolute inset-0 size-full -rotate-90" aria-hidden>
+                  <circle cx="50" cy="50" r="45" fill="none" stroke="var(--tone-wash)" strokeWidth="9" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="45"
+                    fill="none"
+                    stroke={score < 70 ? 'var(--atlas-clay)' : 'var(--atlas-teal)'}
+                    strokeWidth="9"
+                    pathLength="100"
+                    strokeDasharray={Math.max(0, Math.min(score, 100)) + ' 100'}
+                  />
+                </svg>
+                <strong className="text-[19px] font-medium tracking-tight">{decimal(score)}%</strong>
+              </div>
+            ) : (
+              <CalendarCheck size={34} className="shrink-0 text-[var(--series-third)]" aria-hidden />
+            )}
+            <div className="min-w-0 space-y-1">
+              <p className="font-medium [overflow-wrap:anywhere]">
+                {score != null ? 'Modeled success' : current.detail}
+              </p>
+              {current.when && (
+                <p className={muted}>
+                  {score != null ? 'Plan review · ' : ''}
+                  {current.when}
+                </p>
+              )}
+              {!onStage && current.stage && <p className={muted}>{current.stage}</p>}
+            </div>
+          </div>
+          <Actions {...desk} id={current.id} name={current.name} reason={current.reason} />
+          {onStage && (
+            <p className={muted}>
+              Stage changes stay in this tab. Review drafts before submitting to Salesforce.
+            </p>
+          )}
+        </Card>
+      )}
     </div>
   );
 }
@@ -477,6 +849,8 @@ async function signals(scope: Scope, feed: string, offset: number) {
   const data = await insights(scope, feeds.find(f => f === feed) ?? feeds[0], offset);
   return {
     rows: data.map(r => ({
+      success:
+        feed === feeds[0] || feed === feeds[1] ? (r.amount == null ? null : Number(r.amount)) : undefined,
       acct: r.acct,
       period: r.period,
       reason:
@@ -497,14 +871,16 @@ function Pager({ offset, turn, total }: { offset: number; turn: (v: number) => v
   if (total <= 100 && !offset) return null;
   return (
     <div className={line}>
-      <Button variant="outline" disabled={!offset} onClick={() => turn(offset - 100)}>
+      <Button variant="ghost" disabled={!offset} onClick={() => turn(offset - 100)}>
+        <ChevronLeft />
         Previous 100
       </Button>
       <span>
         {offset + 1}–{Math.min(offset + 100, total)} of {total}
       </span>
-      <Button variant="outline" disabled={offset + 100 >= total} onClick={() => turn(offset + 100)}>
+      <Button variant="ghost" disabled={offset + 100 >= total} onClick={() => turn(offset + 100)}>
         Next 100
+        <ChevronRight />
       </Button>
     </div>
   );
@@ -534,230 +910,184 @@ function Ideas(props: Desk) {
         }}
       >
         {({ rows: all, count, map }) => {
-          const rows = all.filter(
-            r =>
-              map.has(r.acct) &&
-              (stageFilter === 'All stages' ||
-                stageFilter === (state[[feed, r.acct, r.period, r.reason].join('|')] ?? stages[0]))
-          );
+          const rows = all
+            .filter(r => map.has(r.acct))
+            .map(r => {
+              const key = [feed, r.acct, r.period, r.reason].join('|');
+              return {
+                ...r,
+                key,
+                stage: state[key] ?? stages[0],
+                success: 'success' in r && typeof r.success === 'number' ? r.success : undefined,
+              };
+            })
+            .filter(r => stageFilter === 'All stages' || stageFilter === r.stage);
           return (
-            <Card className={panel}>
-              <h2 className={title}>
-                {feed} · {count} findings
-              </h2>
-              <p className={muted}>
-                Showing up to 100 source rows with accessible households. Stages are advisor-reported.{' '}
-                {feed === feeds[0] ? 'Includes overdue and next 30 days.' : ''}
-              </p>
-              <Pager offset={offset} total={count} turn={turn} />
-              {rows.length > 0 && (
-                <>
-                  <p className={muted}>Brief uses the first ten visible findings.</p>
-                  <Brief
-                    page={0}
-                    evidence={rows
-                      .filter(r => map.has(r.acct))
-                      .slice(0, 10)
-                      .map(r => ({ ...r, household: map.get(r.acct) }))}
-                  />
-                </>
-              )}
+            <>
               {error && <p role="alert">Stages could not be saved.</p>}
-              <details>
-                <summary className="cursor-pointer">Filter this page by stage · {stageFilter}</summary>
-                <Choices items={['All stages', ...stages]} value={stageFilter} choose={filter} />
-              </details>
-              {!rows.length && <p>No accessible findings match this page and stage.</p>}
-              {rows.map((r, i) => {
-                const name = map.get(r.acct);
-                const key = [feed, r.acct, r.period, r.reason].join('|');
-
-                return (
-                  name && (
-                    <article key={i} className="space-y-2 border-t py-3">
-                      <strong>{r.reason}</strong> {r.period && date(r.period)}
-                      <Actions {...props} id={r.acct} name={name} reason={r.reason} />
-                      <Choices
-                        items={stages}
-                        value={state[key] ?? stages[0]}
-                        choose={stage => save({ ...state, [key]: stage })}
+              <Queue
+                desk={props}
+                heading={feed + ' · ' + count.toLocaleString() + ' findings'}
+                description={
+                  (feed === feeds[0] ? 'Overdue reviews and the next 30 days. ' : '') +
+                  'Filter this page by stage or choose a household.'
+                }
+                tools={
+                  <>
+                    <ChoiceMenu
+                      label="Filter by stage"
+                      items={['All stages', ...stages]}
+                      value={stageFilter}
+                      choose={filter}
+                    />
+                    {rows.length > 0 && (
+                      <Brief
+                        page={0}
+                        evidence={rows.slice(0, 10).map(({ acct, period, reason, stage }) => ({
+                          acct,
+                          period,
+                          reason,
+                          stage,
+                          household: map.get(acct),
+                        }))}
                       />
-                    </article>
-                  )
-                );
-              })}
-            </Card>
+                    )}
+                  </>
+                }
+                items={rows.map(r => ({
+                  key: r.key,
+                  id: r.acct,
+                  name: map.get(r.acct)!,
+                  reason: r.reason,
+                  detail: r.reason.replace(feed + ' · ', ''),
+                  when: r.period ? date(r.period) : '',
+                  stage: r.stage,
+                  success: r.success,
+                }))}
+                onStage={(item, stage) => save({ ...state, [item.key]: stage })}
+              />
+              <Pager offset={offset} total={count} turn={turn} />
+            </>
           );
         }}
       </Data>
     </>
   );
 }
-function Graph(props: Desk) {
-  const [page, setPage] = useState(0);
-  const [kind, chooseKind] = useState('All paths');
-  const [selected, set] = useState(0);
+function Graph({ people, ...desk }: Desk & { people: RecordNode[] }) {
+  return (
+    <Card className={panel}>
+      <h2 className={title}>WealthGraph</h2>
+      <Data label="account universe" load={() => loadBook(desk.scope)}>
+        {book => (
+          <BookUniverse book={book} selected={!!people.length}>
+            {a => <FocusedAccount key={a.id} account={a} desk={desk} />}
+          </BookUniverse>
+        )}
+      </Data>
+    </Card>
+  );
+}
+
+function FocusedAccount({ account, desk }: { account: BookAccount; desk: Desk }) {
+  const [filter, change] = useState(networkFilters[0]);
   return (
     <Data
-      label="relationships"
-      load={async () => {
-        const rows = await edges(props.scope);
-        const map = await names(rows.flatMap(r => [r.src, r.dst]));
-        return {
-          map,
-          rows: rows.filter(r => map.has(r.src) && map.has(r.dst)),
-          count: rows[0]?.matches ?? 0,
-        };
-      }}
+      label="relationship networks"
+      load={() => loadNetwork({ owner: desk.scope.owner, ids: [account.id] })}
     >
-      {({ map, rows, count }) => {
-        const filtered = rows.filter(
-          row => kind === 'All paths' || row.kind === (kind === 'Referrals' ? 'REFERRAL' : 'BUSINESS_OWNER')
-        );
-        const visible = filtered.slice(page, page + 6);
-        const sources = [...new Set(visible.map(e => e.src))];
-        const targets = [...new Set(visible.map(e => e.dst))];
-        const y = (nodes: string[], id: string) => 25 + (250 * (nodes.indexOf(id) + 0.5)) / nodes.length;
-        const r = visible[selected];
+      {({ names, customers, unavailable, forFilter }) => {
+        const network = forFilter(filter);
         return (
-          <Card className={panel}>
-            <h2 className={title}>WealthGraph</h2>
-            <p className={muted}>
-              Synthetic relationship evidence · {rows.length} visible from the top 100 of {count} connections.
-              Select a path to inspect it.
-            </p>
-            <Choices
-              items={['All paths', 'Referrals', 'Business owners']}
-              value={kind}
-              choose={v => {
-                chooseKind(v);
-                setPage(0);
-                set(0);
-              }}
-            />
-            {!filtered.length && <p>No visible connections in this result.</p>}
-            <div className="grid min-w-0 gap-4 xl:grid-cols-[1.5fr_1fr]">
-              <div className="min-w-0 overflow-x-auto">
-                {!!visible.length && (
-                  <svg viewBox="0 0 620 300" className="min-w-[495px] w-full" aria-label="Relationship paths">
-                    <text x="10" y="15" fontSize="12" fill="currentColor">
-                      HOUSEHOLD
-                    </text>
-                    <text x="413" y="15" fontSize="12" fill="currentColor">
-                      CONNECTION
-                    </text>
-                    {visible.map((edge, i) => {
-                      const from = y(sources, edge.src),
-                        to = y(targets, edge.dst);
-                      const path = 'M200 ' + from + ' C290 ' + from + ' 330 ' + to + ' 405 ' + to;
-                      return (
-                        <g
-                          key={i}
-                          role="button"
-                          tabIndex={0}
-                          aria-pressed={i === selected}
-                          aria-label={map.get(edge.src) + ' to ' + map.get(edge.dst)}
-                          className="cursor-pointer"
-                          onClick={() => set(i)}
-                          onKeyDown={e => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              set(i);
-                            }
-                          }}
-                        >
-                          <path d={path} fill="none" stroke="transparent" strokeWidth="20" />
-                          <path
-                            d={path}
-                            fill="none"
-                            stroke="currentColor"
-                            opacity={i === selected ? 1 : 0.35}
-                            strokeWidth={i === selected ? 3 : 1.5}
-                            strokeDasharray={edge.kind === 'REFERRAL' ? undefined : '6 4'}
-                          />
-                          <path d={'M395 ' + (to - 5) + ' l10 5 -10 5Z'} fill="currentColor" />
-                        </g>
-                      );
-                    })}
-                    {[sources, targets].map((nodes, side) =>
-                      nodes.map(id => {
-                        const active = side ? r?.dst === id : r?.src === id;
-                        const label = map.get(id) ?? '';
-                        return (
-                          <g
-                            key={side + id}
-                            className="cursor-pointer"
-                            transform={'translate(' + (side ? 410 : 0) + ' ' + y(nodes, id) + ')'}
-                            onClick={() => set(visible.findIndex(e => (side ? e.dst : e.src) === id))}
-                          >
-                            <title>{label}</title>
-                            <rect
-                              width="200"
-                              height="34"
-                              y="-17"
-                              rx="17"
-                              fill={active ? 'var(--m-ink)' : 'var(--m-line)'}
-                            />
-                            <text
-                              x="100"
-                              y="5"
-                              textAnchor="middle"
-                              fontSize="13"
-                              fill={active ? 'var(--m-paper)' : 'var(--m-ink)'}
-                            >
-                              {label.length > 24 ? label.slice(0, 23) + '…' : label}
-                            </text>
-                          </g>
-                        );
-                      })
-                    )}
-                  </svg>
-                )}
-                <p className={muted}>Solid lines show referrals. Dashed lines show business ownership.</p>
-              </div>
-              {r && (
-                <div className="space-y-4 rounded-xl bg-[var(--m-line)] p-5">
-                  <h3 className={title}>
-                    {map.get(r.src)} → {map.get(r.dst)}
-                  </h3>
-                  <p>
-                    {r.kind.replace('_', ' ')} · {decimal(r.confidence)}% confidence · {date(r.period)}
-                  </p>
-                  <Link className="underline" to={'/relationships?client=' + r.dst}>
-                    Open {map.get(r.dst)}
-                  </Link>
-                  <Brief
-                    page={1}
-                    evidence={{ synthetic: true, ...r, from: map.get(r.src), to: map.get(r.dst) }}
-                  />
-                  <Actions
-                    {...props}
-                    id={r.src}
-                    name={map.get(r.src)!}
-                    reason={'Review connection with ' + map.get(r.dst)}
-                  />
-                </div>
-              )}
-            </div>
-            <div className={line}>
-              {[-6, 6].map(d => (
-                <Button
-                  variant="outline"
-                  key={d}
-                  disabled={page + d < 0 || page + d >= filtered.length}
-                  onClick={() => {
-                    setPage(page + d);
-                    set(0);
-                  }}
-                >
-                  {d < 0 ? 'Previous' : 'Next'}
-                </Button>
-              ))}
-            </div>
-          </Card>
+          <>
+            <Choices items={networkFilters} value={filter} choose={change} />
+            {network.branches.length ? (
+              <NetworkMap
+                customers={customers}
+                unavailable={unavailable}
+                key={filter}
+                owner={desk.scope.owner}
+                recordLink={(id,name) => <HouseholdLink id={id} name={name} />}
+                evidence={props => <PathEvidence {...props} desk={desk} />}
+                names={names}
+                network={network}
+              />
+            ) : (
+              <p>No visible paths for {account.name} in this view.</p>
+            )}
+          </>
         );
       }}
     </Data>
+  );
+}
+type NetworkProps = { desk: Desk; names: Map<string, string> };
+function PathEvidence({ desk, names, root, path }: NetworkProps & { root: string; path: Step[] }) {
+  const name = names.get(root)!;
+  const reason =
+    reviewQuestion(path) +
+    ' ' +
+    path
+      .map(({ edge }) => {
+        const demo = demoRole(edge.kind);
+        const relation = demo
+          ? 'simulated relationship · ' + demo[2]
+          : edge.kind === 'CONTACT'
+            ? 'CRM contact' + (edge.role ? ' (' + edge.role + ')' : '')
+            : edge.kind === 'REFERRAL'
+              ? 'synthetic referral'
+              : 'synthetic ownership';
+        return names.get(edge.src) + ' → ' + names.get(edge.dst) + ' · ' + relation;
+      })
+      .join('. ');
+  return (
+    <>
+      <h3 className={cn(title, 'text-[20px]')}>
+        {path.length === 1
+          ? 'Direct connection'
+          : path.length === 2
+            ? 'Two-step path'
+            : path.length + '-step path'}
+      </h3>
+      <div className="space-y-3 break-words" aria-live="polite">
+        {path.map(({ edge }, i) => (
+          <div key={i} className="text-[15px] leading-snug">
+            <HouseholdLink id={edge.src} name={names.get(edge.src)!} />{' '}
+            {demoRole(edge.kind)?.[2] ??
+              (edge.kind === 'CONTACT' ? 'lists' : edge.kind === 'REFERRAL' ? 'referred' : 'owns')}{' '}
+            <HouseholdLink id={edge.dst} name={names.get(edge.dst)!} />
+            {edge.kind === 'CONTACT' && edge.role && ' as ' + edge.role}
+            <p className={muted}>
+              {demoRole(edge.kind)
+                ? 'Simulated role · Snowflake'
+                : edge.kind === 'CONTACT'
+                  ? 'Salesforce contact'
+                  : 'Synthetic signal' +
+                    (edge.confidence == null ? '' : ' · ' + decimal(edge.confidence) + '% confidence')}
+              {edge.period && ' · ' + date(edge.period)}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="text-[14px] leading-snug">{reviewQuestion(path)}</p>
+      <Brief
+        page={1}
+        evidence={{
+          focus: name,
+          links: path.map(({ edge }) => ({
+            ...edge,
+            synthetic: edge.kind !== 'CONTACT',
+            roleDescription: demoRole(edge.kind)?.[2],
+            from: names.get(edge.src),
+            to: names.get(edge.dst),
+          })),
+        }}
+      />
+      <div className="space-y-2 border-t border-[var(--tone-border)] pt-3">
+        <p className={muted}>Follow up with {name}</p>
+        <Actions {...desk} id={root} name={name} reason={reason} />
+      </div>
+    </>
   );
 }
 function Portfolio({ scope, store, prepare }: Desk) {
@@ -778,102 +1108,161 @@ function Portfolio({ scope, store, prepare }: Desk) {
         const people = new Map(rows.map(p => [p.id, p.name]));
         return (
           <>
-            <Card className={panel}>
-              <h2 className={title}>
-                {money(total)} across {people.size} portfolios
-              </h2>
-              <p>
-                Holding dates {date(dates[0])} – {date(dates[dates.length - 1])}. Enter scenario weights
-                totaling 100%. No orders are placed.
-              </p>
-              <Brief
-                page={2}
-                evidence={{
-                  total,
-                  classes,
-                  scenario: plan,
-                  households: people.size,
-                  dates: [dates[0], dates[dates.length - 1]],
-                }}
-              />
-              <div className="flex h-3 overflow-hidden rounded-full" aria-hidden="true">
-                {classes.map((c, i) => (
-                  <svg key={c.asset} width={c.weight + '%'} height="12">
-                    <rect width="100%" height="100%" fill="currentColor" opacity={1 - (i % 5) * 0.18} />
+            <div className="grid min-w-0 items-start gap-5 @4xl:grid-cols-[minmax(275px,.72fr)_minmax(0,1.5fr)]">
+              <Card className={cn(panel, 'bg-[var(--tone-pale)]')}>
+                <h2 className={cn(title, line)}>
+                  <ChartPie size={21} />
+                  Current allocation
+                </h2>
+                <div className="relative mx-auto grid size-44 place-items-center">
+                  <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 size-full -rotate-90">
+                    {classes.map((c, i) => (
+                      <circle
+                        key={c.asset}
+                        pathLength="100"
+                        cx="50"
+                        cy="50"
+                        r="44"
+                        fill="none"
+                        stroke={classColors[i % classColors.length]}
+                        strokeWidth="11"
+                        strokeDasharray={c.weight + ' 100'}
+                        strokeDashoffset={-classes.slice(0, i).reduce((v, item) => v + item.weight, 0)}
+                      />
+                    ))}
                   </svg>
-                ))}
-              </div>
-              <p role="status">
-                Scenario total · {decimal(classes.reduce((sum, c) => sum + Number(targets[c.asset] || 0), 0))}
-                % {plan ? '· Ready for review' : '· Enter a weight for each class'}
-              </p>
-              {classes.map((c, i) => (
-                <div
-                  className="grid grid-cols-2 items-center gap-3 border-t py-3 md:grid-cols-4"
-                  key={c.asset}
-                >
-                  <strong>{c.asset}</strong>
-                  <div>
-                    {c.weight.toFixed(1)}% · {money(c.value)}
-                    <progress
-                      className="block w-full accent-[var(--tone-accent)]"
-                      aria-label={c.asset}
-                      max={100}
-                      value={c.weight}
-                    />
+                  <div className="text-center">
+                    <strong className="block text-[32px] font-medium tracking-tight">{money(total)}</strong>
+                    <span className={muted}>
+                      {people.size} {people.size === 1 ? 'portfolio' : 'portfolios'}
+                    </span>
                   </div>
-                  <Label>
-                    Target %
-                    <Input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step="any"
-                      value={targets[c.asset] ?? ''}
-                      onChange={e => save({ ...targets, [c.asset]: e.target.value })}
-                    />
-                  </Label>
-                  <span>
-                    {plan
-                      ? plan[i].delta.toFixed(2) + ' pp drift · ' + money(plan[i].adjustment) + ' adjustment'
-                      : '—'}
-                  </span>
                 </div>
-              ))}
-              {error && <p role="alert">Scenario could not be saved.</p>}
-              <div className={line}>
-                <Button variant="outline" onClick={() => save({})}>
-                  Clear targets
-                </Button>
-                <Button
-                  disabled={!plan}
-                  onClick={() =>
-                    prepare({
-                      kind: 'Allocation scenario',
-                      title: 'Allocation review · ' + people.size + ' portfolios',
-                      description:
-                        [...people.values()].join(', ') +
-                        '\n' +
-                        plan
-                          ?.map(
-                            r =>
-                              r.asset +
-                              ' ' +
-                              r.weight.toFixed(2) +
-                              '% → ' +
-                              r.target +
-                              '% · USD ' +
-                              r.adjustment.toFixed(2)
-                          )
-                          .join('\n'),
-                    })
-                  }
+                <div>
+                  {classes.map((c, i) => (
+                    <div
+                      key={c.asset}
+                      className="flex items-center justify-between gap-2 border-b border-[var(--tone-border)] py-2 text-[14px]"
+                    >
+                      <span className="flex items-center gap-2">
+                        <svg className="size-3 shrink-0" viewBox="0 0 10 10" aria-hidden>
+                          <circle cx="5" cy="5" r="5" fill={classColors[i % classColors.length]} />
+                        </svg>
+                        {c.asset}
+                      </span>
+                      <strong className="tabular-nums">{c.weight.toFixed(1)}%</strong>
+                    </div>
+                  ))}
+                </div>
+                <p className={muted}>
+                  Holding dates
+                  <br />
+                  {date(dates[0])} – {date(dates[dates.length - 1])}
+                </p>
+                <Brief
+                  page={2}
+                  evidence={{
+                    total,
+                    classes,
+                    scenario: plan,
+                    households: people.size,
+                    dates: [dates[0], dates[dates.length - 1]],
+                  }}
+                />
+              </Card>
+              <Card className={panel}>
+                <h2 className={title}>Proposed allocation</h2>
+                <p className={muted}>Enter a target for each asset class. This scenario creates no orders.</p>
+                <div>
+                  <div className="hidden grid-cols-[1.4fr_1fr_6rem_1fr] gap-3 pb-2 text-[14px] text-[var(--tone-accent)] @xl:grid">
+                    <span>Asset class</span>
+                    <span>Current value</span>
+                    <span>Target %</span>
+                    <span>Adjustment</span>
+                  </div>
+                  {classes.map((c, i) => (
+                    <div
+                      className="grid grid-cols-2 items-center gap-3 border-t border-[var(--tone-wash)] py-3 tabular-nums @xl:grid-cols-[1.4fr_1fr_6rem_1fr]"
+                      key={c.asset}
+                    >
+                      <strong className="text-[15px] font-medium">{c.asset}</strong>
+                      <span>{money(c.value)}</span>
+                      <Label className="grid gap-1">
+                        <span className="@xl:sr-only">Target %</span>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={100}
+                          step="any"
+                          placeholder="0"
+                          aria-label={c.asset + ' target %'}
+                          value={targets[c.asset] ?? ''}
+                          onChange={e => save({ ...targets, [c.asset]: e.target.value })}
+                        />
+                      </Label>
+                      <span>
+                        {plan ? (
+                          <>
+                            {money(plan[i].adjustment)}
+                            <small className="block text-[var(--tone-accent)]">
+                              {plan[i].delta.toFixed(2)} pp drift
+                            </small>
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--tone-pale)] px-4 py-3"
                 >
-                  Prepare aggregate proposal
-                </Button>
-              </div>
-              {plan &&
-                [...people].map(([id, name]) => {
+                  <span>{plan ? 'Ready for review' : 'Target total'}</span>
+                  <strong className="text-[23px] font-medium">
+                    {decimal(classes.reduce((sum, c) => sum + Number(targets[c.asset] || 0), 0))}%{' '}
+                    <small className={muted}>of 100%</small>
+                  </strong>
+                </div>
+                {error && <p role="alert">Scenario could not be saved.</p>}
+                <div className={line}>
+                  <Button variant="outline" onClick={() => save({})}>
+                    Clear targets
+                  </Button>
+                  <Button
+                    disabled={!plan}
+                    onClick={() =>
+                      prepare({
+                        kind: 'Allocation scenario',
+                        title: 'Allocation review · ' + people.size + ' portfolios',
+                        description:
+                          [...people.values()].join(', ') +
+                          '\n' +
+                          plan
+                            ?.map(
+                              r =>
+                                r.asset +
+                                ' ' +
+                                r.weight.toFixed(2) +
+                                '% → ' +
+                                r.target +
+                                '% · USD ' +
+                                r.adjustment.toFixed(2)
+                            )
+                            .join('\n'),
+                      })
+                    }
+                  >
+                    Prepare aggregate proposal
+                  </Button>
+                </div>
+              </Card>
+            </div>
+            {plan && (
+              <Card className={panel}>
+                <h2 className={title}>Household adjustments</h2>
+                {[...people].map(([id, name]) => {
                   const moves = drift(
                     rows.filter(p => p.id === id),
                     targets
@@ -881,7 +1270,9 @@ function Portfolio({ scope, store, prepare }: Desk) {
                   return (
                     moves && (
                       <div key={id} className={line}>
-                        <Link to={'/relationships?client=' + id}>{name}</Link>
+                        <Link className={linkStyle} to={'/relationships?client=' + id}>
+                          {name}
+                        </Link>
                         <Button
                           variant="outline"
                           onClick={() =>
@@ -902,7 +1293,8 @@ function Portfolio({ scope, store, prepare }: Desk) {
                     )
                   );
                 })}
-            </Card>
+              </Card>
+            )}
             <Card className={panel}>
               <h2 className={title}>Price & exposure</h2>
               <p className={muted}>Recorded position prices in USD. No live quote feed.</p>
@@ -916,8 +1308,8 @@ function Portfolio({ scope, store, prepare }: Desk) {
                   return (
                     <Button
                       key={symbol}
-                      className="grid h-auto gap-1 p-3 text-left"
-                      variant={active ? 'default' : 'outline'}
+                      className="grid h-auto gap-1 border-[var(--tone-border)] p-3 text-left aria-pressed:border-[var(--next-move)] aria-pressed:bg-[var(--tone-pale)] aria-pressed:text-[var(--next-move)]"
+                      variant="ghost"
                       aria-pressed={active}
                       onClick={() => set(symbol)}
                     >
@@ -931,14 +1323,27 @@ function Portfolio({ scope, store, prepare }: Desk) {
                 })}
               </div>
               {selected.map((p, i) => (
-                <p key={i}>
-                  <Link className="underline" to={'/relationships?client=' + p.id}>
-                    {p.name}
-                  </Link>{' '}
-                  · {date(p.date)} · Price {p.price == null ? '—' : Number(p.price).toFixed(2)} · Recorded
-                  position change {p.change == null ? '—' : decimal(p.change) + '%'} · Exposure{' '}
-                  {money(p.value)}
-                </p>
+                <div
+                  key={i}
+                  className="grid grid-cols-2 items-center gap-3 border-t border-[var(--tone-wash)] py-2 @3xl:grid-cols-[1.5fr_1fr_1fr_1fr]"
+                >
+                  <div>
+                    <HouseholdLink name={p.name} id={p.id} />
+                    <div className={muted}>{date(p.date)}</div>
+                  </div>
+                  <div>
+                    <div className={muted}>Price</div>
+                    {p.price == null ? '—' : '$' + Number(p.price).toFixed(2)}
+                  </div>
+                  <div>
+                    <div className={muted}>Position change</div>
+                    {p.change == null ? '—' : decimal(p.change) + '%'}
+                  </div>
+                  <div>
+                    <div className={muted}>Exposure</div>
+                    {money(p.value)}
+                  </div>
+                </div>
               ))}
             </Card>
           </>
@@ -969,31 +1374,41 @@ function Practice({ scope, store }: Desk) {
     <div className={grid}>
       <Card className={panel}>
         <h2 className={title}>Recorded assets</h2>
-        <Data label="holdings" load={() => positions(scope)}>
-          {rows => (
-            <p>
-              Position value · {rows.length ? money(exposure(rows).total) : '—'} across {rows.length} holdings
-            </p>
-          )}
-        </Data>
-        <Data label="external accounts" load={() => outside(scope)}>
-          {([r]) => (
-            <>
-              <p>
-                Outside investments · {money(r?.balance)} · {r?.clients} households
-              </p>
-              <p>
-                External net flow · {money(r?.flow)} · {r?.period}
-              </p>
-            </>
-          )}
-        </Data>
+        <div className="grid gap-4 rounded-xl bg-[var(--tone-pale)] p-5 @lg:grid-cols-2 [--ws-muted:var(--tone-accent)]">
+          <Data label="holdings" load={() => positions(scope)}>
+            {rows => (
+              <Metric
+                label="Position value"
+                value={rows.length ? money(exposure(rows).total) : '—'}
+                detail={rows.length + ' holdings'}
+              />
+            )}
+          </Data>
+          <Data label="external accounts" load={() => outside(scope)}>
+            {([r]) => (
+              <>
+                <Metric
+                  label="Outside investments"
+                  value={money(r?.balance)}
+                  detail={(r?.clients ?? '—') + ' households'}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--tone-border)] pt-4 @lg:col-span-2">
+                  <span className={muted}>External net flow · {date(r?.period)}</span>
+                  <strong>{money(r?.flow)}</strong>
+                </div>
+              </>
+            )}
+          </Data>
+        </div>
         <h3 className={title}>Open account balances</h3>
         <Data label="balances" load={() => balances(scope)}>
           {r => (
             <>
               {r.sums.map(([type, v]) => (
-                <p className="flex justify-between border-t pt-2" key={type}>
+                <p
+                  className="flex justify-between border-t border-[var(--tone-wash)] pt-2 tabular-nums"
+                  key={type}
+                >
                   {type}
                   <strong>{money(v)}</strong>
                 </p>
@@ -1024,11 +1439,13 @@ function Practice({ scope, store }: Desk) {
           ))}
         </div>
         {error && <p role="alert">Inputs could not be saved.</p>}
+        <div className="grid gap-4 rounded-xl bg-[var(--tone-pale)] p-5 @lg:grid-cols-2 [--ws-muted:var(--tone-accent)]">
+          <Metric label="Contribution" value={display(fees - cost)} />
+          <Metric label="Period revenue yield" value={display((fees / aum) * 100, true)} />
+          <Metric label="Goal attainment" value={display((fees / goal) * 100, true)} />
+          <Metric label="Managed asset change" value={display(aum - prior)} />
+        </div>
         <Brief page={3} evidence={{ advisorInputs: values }} />
-        <p>Contribution · {display(fees - cost)}</p>
-        <p>Period revenue yield · {display((fees / aum) * 100, true)}</p>
-        <p>Goal attainment · {display((fees / goal) * 100, true)}</p>
-        <p>Managed asset change · {display(aum - prior)}</p>
       </Card>
     </div>
   );
@@ -1057,13 +1474,14 @@ function Coverage(props: Desk) {
           );
           const list = data
             .map(r => ({
+              key: r.Id,
               id: relation(r, 'Account')?.Id || str(r, 'WhatId'),
               subject: str(r, 'Subject') || str(r, 'Name'),
               when: str(r, 'ActivityDate') || str(r, 'ActivityDateTime') || str(r, 'CloseDate'),
               stage: str(r, 'StageName'),
             }))
             .filter(r => isAccount(r.id))
-            .sort((a, b) => a.when.localeCompare(b.when));
+            .sort((a, b) => Number(!a.when) - Number(!b.when) || a.when.localeCompare(b.when));
           const upcoming = list.filter(r => kind !== 'Event' || Date.parse(r.when) >= now);
           const shown = upcoming.slice(offset, offset + 100);
           return {
@@ -1076,36 +1494,52 @@ function Coverage(props: Desk) {
         }}
       >
         {({ total, shown, map, late, past }) => (
-          <Card className={panel}>
-            <h2 className={title}>
-              {kind === 'Event'
-                ? total + ' upcoming · ' + past + ' past events'
-                : total + ' open · ' + late + ' overdue'}
-            </h2>
-            <p className={muted}>
-              Account-linked records · advisor-owned activities or household opportunities
-            </p>
-            <Pager offset={offset} total={total} turn={turn} />
-            <Brief
-              page={4}
-              evidence={{ kind, total, late, past, firstTen: shown.filter(r => map.has(r.id)).slice(0, 10) }}
+          <>
+            <Queue
+              desk={props}
+              heading={
+                kind === 'Event'
+                  ? total + ' upcoming · ' + past + ' past events'
+                  : total + ' open · ' + late + ' overdue'
+              }
+              description={
+                kind === 'Opportunity'
+                  ? 'Open opportunities for households in this book.'
+                  : kind === 'Task'
+                    ? 'Open tasks assigned to this advisor.'
+                    : 'Upcoming meetings owned by this advisor.'
+              }
+              tools={
+                <Brief
+                  page={4}
+                  evidence={{
+                    kind,
+                    total,
+                    late,
+                    past,
+                    firstTen: shown.filter(r => map.has(r.id)).slice(0, 10),
+                  }}
+                />
+              }
+              items={shown
+                .filter(r => map.has(r.id))
+                .map(r => ({
+                  key: r.key,
+                  id: r.id,
+                  name: map.get(r.id)!,
+                  detail: r.subject,
+                  reason: 'Follow up on ' + r.subject,
+                  when:
+                    kind === 'Event'
+                      ? new Date(r.when).toLocaleString()
+                      : r.when
+                        ? date(r.when)
+                        : 'No due date',
+                  stage: r.stage,
+                }))}
             />
-            {shown.map(
-              (r, i) =>
-                map.has(r.id) && (
-                  <div className="space-y-2 border-t py-3" key={i}>
-                    <strong>{r.subject}</strong> · {r.stage}{' '}
-                    {kind === 'Event' ? new Date(r.when).toLocaleString() : date(r.when)}
-                    <Actions
-                      {...props}
-                      id={r.id}
-                      name={map.get(r.id)!}
-                      reason={'Follow up on ' + r.subject}
-                    />
-                  </div>
-                )
-            )}
-          </Card>
+            <Pager offset={offset} total={total} turn={turn} />
+          </>
         )}
       </Data>
     </>
@@ -1141,75 +1575,144 @@ function Onboarding({ scope, person, store, prepare }: Desk & { person: RecordNo
     .map(k => k + ' — ' + (answers[k] || 'Pending'))
     .join('\n');
   return (
-    <Card className={panel}>
-      <p>
-        {name} · {str(person, 'PersonEmail')} · {str(person, 'Phone')}
-      </p>
-      <Data label="AML screening" load={() => screening(scope)}>
-        {([r]) => (
-          <p>{r ? 'Screening rating ' + r.rating + ' · ' + date(r.dt) : 'No screening evidence available'}</p>
+    <div className="grid min-w-0 items-start gap-5 @3xl:grid-cols-[minmax(16rem,.45fr)_minmax(0,1fr)]">
+      <Card className={cn(panel, 'gap-2 bg-[var(--tone-pale)]')}>
+        <HouseholdLink id={person.Id} name={name} />
+        <p className={cn(muted, 'break-words')}>
+          {[str(person, 'PersonEmail'), str(person, 'Phone')].filter(Boolean).join(' · ')}
+        </p>
+        <Data label="AML screening" load={() => screening(scope)}>
+          {([r]) => (
+            <p className={muted}>
+              {r ? 'Screening rating ' + r.rating + ' · ' + date(r.dt) : 'No screening evidence available'}
+            </p>
+          )}
+        </Data>
+        <div className="mt-2 hidden gap-1 border-t border-[var(--tone-border)] pt-3 @3xl:grid">
+          {steps.map((label, i) => {
+            const complete = i < 6 && questions[i].every(k => !missing.includes(k));
+            return (
+              <Button
+                key={label}
+                variant="ghost"
+                className="justify-start gap-3 text-left text-[var(--tone-heading)] aria-pressed:bg-[var(--m-paper)] aria-pressed:font-semibold"
+                aria-pressed={step === i}
+                onClick={() => set(i)}
+              >
+                <span
+                  className={cn(
+                    'grid size-7 shrink-0 place-items-center rounded-full border border-[var(--tone-border)]',
+                    step === i && 'bg-[var(--next-move)] text-white'
+                  )}
+                >
+                  {complete ? <Check aria-label="Completed" /> : i + 1}
+                </span>
+                {label}
+              </Button>
+            );
+          })}
+        </div>
+        <div className="@3xl:hidden">
+          <ChoiceMenu
+            label="Onboarding step"
+            value={steps[step]}
+            items={steps}
+            choose={v => set(steps.indexOf(v))}
+          />
+        </div>
+      </Card>
+      <Card className={panel}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className={muted}>
+            Step {step + 1} of {steps.length}
+          </span>
+          <span className={muted}>
+            {missing.length ? missing.length + ' items outstanding' : 'Pending operations review'}
+          </span>
+        </div>
+        <div className="flex gap-1.5" aria-hidden>
+          {steps.map((label, i) => (
+            <span
+              key={label}
+              className={cn(
+                'h-1.5 flex-1 rounded-full',
+                i === step
+                  ? 'bg-[var(--next-move)]'
+                  : questions[i].length && questions[i].every(k => !missing.includes(k))
+                    ? 'bg-[var(--tone-mid)]'
+                    : 'bg-[var(--tone-wash)]'
+              )}
+            />
+          ))}
+        </div>
+        <h2 className={title}>{steps[step]}</h2>
+        <p className={muted}>Keep identity documents and account numbers out of these notes.</p>
+        {questions[step].map(k =>
+          step === 5 ? (
+            <Label key={k}>
+              <Checkbox
+                className="size-5 border-[var(--tone-border)] data-[state=checked]:border-[var(--next-move)] data-[state=checked]:bg-[var(--next-move)]"
+                checked={!!answers[k]}
+                onCheckedChange={v => save({ ...answers, [k]: v ? 'Recorded by advisor' : '' })}
+              />
+              {k} on file
+            </Label>
+          ) : (
+            <Label key={k} className="grid gap-2">
+              {k}
+              <Input
+                type={k.includes('USD') ? 'number' : 'text'}
+                value={answers[k] ?? ''}
+                onChange={e => save({ ...answers, [k]: e.target.value })}
+              />
+            </Label>
+          )
         )}
-      </Data>
-      <Choices items={steps} value={steps[step]} choose={v => set(steps.indexOf(v))} />
-      <h2 className={title}>
-        {step + 1} / 7 · {steps[step]}
-      </h2>
-      <p className={muted}>
-        Working checklist only. Keep identity documents and account numbers out of these notes.
-      </p>
-      {questions[step].map(k =>
-        step === 5 ? (
-          <Label key={k}>
-            <Checkbox
-              checked={!!answers[k]}
-              onCheckedChange={v => save({ ...answers, [k]: v ? 'Recorded by advisor' : '' })}
-            />
-            {k} on file
-          </Label>
-        ) : (
-          <Label key={k} className="grid gap-2">
-            {k}
-            <Input
-              type={k.includes('USD') ? 'number' : 'text'}
-              value={answers[k] ?? ''}
-              onChange={e => save({ ...answers, [k]: e.target.value })}
-            />
-          </Label>
-        )
-      )}
-      <Brief page={5} evidence={{ missing }} />
-      {step === 6 && <p className="whitespace-pre-line">{summary}</p>}
-      {error && <p role="alert">Checklist could not be saved.</p>}
-      <p>
-        {missing.length
-          ? missing.length + ' items outstanding'
-          : 'Checklist complete · pending operations review'}
-      </p>
-      <div className={line}>
-        <Button disabled={!step} variant="outline" onClick={() => set(step - 1)}>
-          Previous
-        </Button>
-        {step < 6 && <Button onClick={() => set(step + 1)}>Continue</Button>}
-        <Button
-          variant="outline"
-          onClick={() =>
-            prepare({
-              kind: 'Task',
-              accountId: person.Id,
-              title:
-                (missing.length ? 'Collect onboarding information' : 'Review onboarding application') +
-                ' · ' +
-                name,
-              details: { AccountName: name },
-              description: missing.length
-                ? 'Outstanding items — ' + missing.join(', ')
-                : summary + '\nVerify documentation and screening before account opening.',
-            })
-          }
-        >
-          Prepare Salesforce review task
-        </Button>
-      </div>
-    </Card>
+        {step === 6 && (
+          <dl className="divide-y divide-[var(--tone-wash)]">
+            {questions.flat().map(k => (
+              <div className="flex flex-wrap justify-between gap-2 py-2" key={k}>
+                <dt className={muted}>{k}</dt>
+                <dd className="break-all">{answers[k] || 'Pending'}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {error && <p role="alert">Checklist could not be saved.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button disabled={!step} variant="outline" onClick={() => set(step - 1)}>
+            Previous
+          </Button>
+          {step < 6 && (
+            <Button onClick={() => set(step + 1)}>
+              Continue
+              <ChevronRight />
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2 border-t border-[var(--tone-wash)] pt-4">
+          <Brief page={5} evidence={{ missing }} />
+          <Button
+            variant="outline"
+            onClick={() =>
+              prepare({
+                kind: 'Task',
+                accountId: person.Id,
+                title:
+                  (missing.length ? 'Collect onboarding information' : 'Review onboarding application') +
+                  ' · ' +
+                  name,
+                details: { AccountName: name },
+                description: missing.length
+                  ? 'Outstanding items — ' + missing.join(', ')
+                  : summary + '\nVerify documentation and screening before account opening.',
+              })
+            }
+          >
+            Prepare Salesforce review task
+          </Button>
+        </div>
+      </Card>
+    </div>
   );
 }

@@ -1,0 +1,11 @@
+-- Expected totals are 202 rows, 202 unique keys, no loops and no mismatches.
+WITH tagged AS (
+  SELECT * FROM DATA_JEDAIS.FINS__PUBLIC.SYNTH_RELATIONSHIP_GRAPH
+  WHERE ORG_ID='JDO' AND TRY_PARSE_JSON(METADATA):seed::string='wealth_v2_demo_01'
+)
+SELECT COALESCE(EDGE_TYPE,'Total') AS kind, COUNT(*) AS n, COUNT(DISTINCT RECORD_ID) AS ids,
+       COUNT(DISTINCT SRC_ACCOUNT_ID,DST_ACCOUNT_ID,EDGE_TYPE) AS natural_keys,
+       COUNT_IF(SRC_ACCOUNT_ID=DST_ACCOUNT_ID) AS loops,
+       COUNT_IF(RECORD_ID<>UUID_STRING('9b5062c4-48d0-4f32-8701-b3bf57a78a0f',
+         'JDO|'||SRC_ACCOUNT_ID||'|'||DST_ACCOUNT_ID||'|'||EDGE_TYPE)) AS mismatches
+FROM tagged GROUP BY ROLLUP(EDGE_TYPE) ORDER BY kind;

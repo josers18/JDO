@@ -1,0 +1,147 @@
+<template>
+  <lightning-card title={heading} icon-name="standard:account">
+    <div class="slds-p-horizontal_medium">
+      <template lwc:if={loading}>
+        <div class="slds-is-relative slds-p-around_large">
+          <lightning-spinner size="small" alternative-text="Loading account connections"></lightning-spinner>
+        </div>
+      </template>
+      <template lwc:elseif={error}>
+        <p role="alert" class="slds-text-color_error">{error}</p>
+        <lightning-button label="Retry" onclick={load}></lightning-button>
+      </template>
+      <template lwc:elseif={populated}>
+        <p class="slds-text-heading_small" aria-live="polite">{summary}</p>
+        <div class="tools slds-m-vertical_small">
+          <lightning-combobox
+            label="Relationship type"
+            variant="label-hidden"
+            value={filter}
+            options={filterOptions}
+            onchange={changeFilter}
+          ></lightning-combobox>
+          <lightning-button-group>
+            <lightning-button
+              label="Expand all"
+              disabled={cannotExpand}
+              onclick={expandAll}
+            ></lightning-button>
+            <lightning-button
+              label="Collapse all"
+              disabled={cannotCollapse}
+              onclick={collapseAll}
+            ></lightning-button>
+          </lightning-button-group>
+          <lightning-button-group>
+            <lightning-button-icon
+              icon-name="utility:dash"
+              alternative-text="Zoom out"
+              title="Zoom out"
+              onclick={zoomOut}
+            ></lightning-button-icon>
+            <lightning-button-icon
+              icon-name="utility:add"
+              alternative-text="Zoom in"
+              title="Zoom in"
+              onclick={zoomIn}
+            ></lightning-button-icon>
+            <lightning-button-icon
+              icon-name="utility:expand"
+              alternative-text="Fit graph"
+              title="Fit graph"
+              onclick={fit}
+            ></lightning-button-icon>
+            <lightning-button-icon
+              icon-name="utility:refresh"
+              alternative-text="Auto arrange"
+              title="Auto arrange"
+              onclick={arrange}
+            ></lightning-button-icon>
+          </lightning-button-group>
+        </div>
+        <div class="tools legend slds-text-body_small">
+          <span for:each={legend} for:item="item" key={item.type} data-kind={item.type}>{item.label}</span>
+          <span>Related entity · customer status unconfirmed</span>
+        </div>
+        <p class="slds-text-color_weak slds-m-vertical_x-small">
+          Select a connection to explore it. Drag a node to move it or drag the background to pan.
+        </p>
+        <p lwc:if={productWarning} role="status">{productWarning}</p>
+        <div
+          class="canvas"
+          style={canvasStyle}
+          onpointerdown={startDrag}
+          onpointermove={moveDrag}
+          onpointerup={endDrag}
+          onpointercancel={endDrag}
+          onlostpointercapture={endDrag}
+        >
+          <div class="world" style={transform}>
+            <svg aria-hidden="true">
+              <line
+                for:each={lines}
+                for:item="line"
+                key={line.key}
+                class={line.css}
+                x1={line.x}
+                y1={line.y}
+                x2={line.x2}
+                y2={line.y2}
+              ></line>
+            </svg>
+            <button
+              for:each={nodes}
+              for:item="node"
+              key={node.id}
+              type="button"
+              class={node.css}
+              data-id={node.id}
+              data-kind={node.customer}
+              style={node.style}
+              title={node.title}
+              aria-label={node.title}
+              aria-pressed={node.pressed}
+              onclick={selectNode}
+            >
+              <lightning-icon icon-name={node.icon} size="x-small" variant={node.variant}></lightning-icon>
+              <small lwc:if={node.role}>{node.role}</small>
+              <strong>{node.name}</strong>
+              <span lwc:if={node.badge} class="badge">{node.badge}</span>
+            </button>
+          </div>
+        </div>
+        <p role="status">{message}</p>
+        <section lwc:if={selected} class="slds-box slds-m-top_small">
+          <div class="tools">
+            <h3 class="slds-text-heading_small">{detailTitle}</h3>
+            <lightning-button
+              label="Open record"
+              variant="base"
+              icon-name="utility:new_window"
+              onclick={openRecord}
+            ></lightning-button>
+            <lightning-button-icon
+              icon-name="utility:close"
+              alternative-text="Close details"
+              onclick={closeDetails}
+            ></lightning-button-icon>
+          </div>
+          <lightning-combobox
+            lwc:if={multiplePaths}
+            label="Relationship path"
+            options={routeOptions}
+            value={currentRoute}
+            onchange={changeRoute}
+          ></lightning-combobox>
+          <div for:each={proof} for:item="step" key={step.key} class="slds-m-top_small">
+            <p>{step.text}</p>
+            <p class="slds-text-body_small slds-text-color_weak">{step.source}</p>
+          </div>
+          <p class="slds-m-top_small">{prompt}</p>
+        </section>
+      </template>
+      <p lwc:elseif={root}>No visible connections for this account.</p>
+      <p lwc:else>Open an Account to explore its relationships.</p>
+    </div>
+  </lightning-card>
+</template>

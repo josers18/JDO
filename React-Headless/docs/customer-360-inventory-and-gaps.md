@@ -1,5 +1,13 @@
 # Customer 360 — Live Inventory, Data-Cloud Gaps, and Redesign Plan
 
+## December 15, 2026 update
+
+All three Atlas V2 record pages now expose an interactive **Network** tab. A separate [Lightning component](ACCOUNT_RELATIONSHIP_NETWORK.md) provides the record graph on standard Account pages. The historical inventory below reflects its original capture date. Its row counts use different sources and time periods from the [December seed counts](../scripts/wealth_graph/README.md).
+
+The current graph reads `BT_Synth_Relationship_Graph__dlm` and active Account Contact Relations, then checks record access in Salesforce. Verification of synthetic roles, consent and legal authority remain open data needs.
+
+## Original inventory
+
 **Purpose:** Before redesigning the embedded Customer app, establish (1) exactly what the live Salesforce record page surfaces **today** (the parity floor), (2) what the org's Data Cloud inventory makes available that is **not yet surfaced** (the opportunity gaps), and (3) an information architecture that unions the two. Design follows from this, not from guesswork.
 
 **Scope:** Retail person account first — **Julie E Morris** (`001am00000qvjsAAAQ`). Business (Omega) and Wealth are variants layered later, noted at the end.
@@ -77,7 +85,7 @@ From `data_stream_inventory.csv`. Data-access rule: **SalesforceDotCom origin �
 | `CumulusDnBBusinessCredit` | 34,170 | **Commercial** — credit/PAYDEX | ❌ (business) |
 | `CumulusZoomInfoFirmographics` | 34,170 | **Commercial** — firmographics | ✅ shipped (Company Intel tab) |
 | `CumulusBoardExExecIntel` | 957,141 | **Commercial** — exec intel | ✅ shipped (Company Intel tab) |
-| `CumulusSynthRelationshipGraph` | 61,769 | All — relationship/household graph | Partial (network tab) → **enrich** |
+| `CumulusSynthRelationshipGraph` | 61,769 | All — relationship/household graph | [Expanded in V2 and Lightning](ACCOUNT_RELATIONSHIP_NETWORK.md) in December 2026 |
 | `SEC_Filings` | 11 | Commercial — filings | ✅ shipped (Company Intel tab) |
 
 ### 2b. Predictions / ML (Snowflake + Databricks + AIPlatform)

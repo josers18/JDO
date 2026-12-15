@@ -1,0 +1,127 @@
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--slds-g-spacing-2, 0.5rem);
+}
+.tools h3,
+.tools lightning-combobox {
+  flex: 1 1 11rem;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--slds-g-spacing-1, 0.25rem);
+}
+.legend span::before {
+  content: "";
+  height: 0.75rem;
+  width: 0.75rem;
+  border-radius: 50%;
+  border: 1px solid var(--ink, var(--slds-g-color-border-2, #939393));
+  background: var(--ink, var(--slds-g-color-neutral-base-100, #fff));
+}
+[data-kind="Retail"] {
+  --ink: var(--slds-g-color-palette-teal-40, #237c70);
+}
+[data-kind="Commercial"] {
+  --ink: var(--slds-g-color-palette-blue-50, #396bad);
+}
+[data-kind="Wealth"] {
+  --ink: var(--slds-g-color-palette-purple-40, #73549d);
+}
+[data-kind="Small business"] {
+  --ink: var(--slds-g-color-palette-orange-50, #b06b1d);
+}
+[data-kind="Other customer"] {
+  --ink: var(--slds-g-color-palette-pink-40, #ad5275);
+}
+.canvas {
+  --accent: var(--slds-g-color-brand-base-40, #0b5cab);
+  --paper: var(--slds-g-color-neutral-base-100, #fff);
+  --line: var(--slds-g-color-border-2, #c9c9c9);
+  background: var(--slds-g-color-neutral-base-95, #f3f3f3);
+  overflow: hidden;
+  position: relative;
+  border-radius: var(--slds-g-radius-border-3, 0.75rem);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.world,
+.world svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.world svg {
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+line {
+  stroke: var(--line);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+line.active {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.canvas button.node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 126px;
+  height: 126px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  justify-content: center;
+  align-items: center;
+  border: 2px solid var(--ink, var(--line));
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--slds-g-color-neutral-base-20, #2e2e2e);
+  cursor: grab;
+  line-height: 1.2;
+  font-size: 14px;
+  text-align: center;
+}
+.canvas button.node[data-kind] {
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
+}
+.canvas button.node.network-origin {
+  background: var(--accent);
+  color: var(--paper);
+  border-color: var(--accent);
+}
+.node.active,
+.node:focus-visible,
+.node:hover {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  z-index: 1;
+}
+.node strong,
+.node small {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.badge {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  padding: 4px;
+  min-width: 24px;
+  border-radius: 1rem;
+  background: var(--ink, var(--accent));
+  color: var(--paper);
+  font-size: 12px;
+}

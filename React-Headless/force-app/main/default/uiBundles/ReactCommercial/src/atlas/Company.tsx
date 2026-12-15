@@ -1,9 +1,10 @@
+import { AccountNetwork } from '@shared/components/atlas/AccountNetwork';
 import { readVisibleAccount } from '@shared/data/visibleAccount';
 import { PropertyTab } from '../personas/customer/Full360Tabs';
 import { useState, type ReactNode } from 'react';
 import { RelationshipFacts, RelationshipPacket, RelationshipProfile, type PacketSection } from '@shared/components/atlas/AtlasRelationshipScenes';
 import { ArrowRight } from 'lucide-react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { EmailModal, generateText, loadCenterConfig, queryDataCloud, runPromptFlow, stripHtml } from '@shared';
 import { fetchCommercialCompanyWhoToCall, type CommercialWhoToCallRow } from '@shared/data/commercialWhoToCall';
 import { AGENTFORCE_FLOWS } from '../personas/customer/agentforceFlows';
@@ -19,9 +20,9 @@ import { ActivityContent } from './Work';
 import { AfterCall, CallRecord } from './AfterCall';
 import type { Draft, DraftEditor } from './drafts';
 
-const tabs = [['overview', 'Command view'], ['profile', 'Profile'], ['finances', 'Cash & accounts'], ['property', 'Property'], ['intel', 'Company Intel'], ['engagement', 'Conversations'], ['growth', 'Treasury'], ['journey', 'Activity & plans'], ['notebook', 'Notebook'], ['screening', 'Screening'], ['tools', 'Notes & tools']] as const;
+const tabs = [['overview', 'Command view'], ['profile', 'Profile'], ['network','Network'], ['finances', 'Cash & accounts'], ['property', 'Property'], ['intel', 'Company Intel'], ['engagement', 'Conversations'], ['growth', 'Treasury'], ['journey', 'Activity & plans'], ['notebook', 'Notebook'], ['screening', 'Screening'], ['tools', 'Notes & tools']] as const;
 const relationshipTabs = [
-  ['overview', 'Overview'], ['profile', 'Profile'], ['finances', 'Finances'], ['property', 'Property'], ['intel', 'Company Intel'],
+  ['overview', 'Overview'], ['profile', 'Profile'], ['network','Network'], ['finances', 'Finances'], ['property', 'Property'], ['intel', 'Company Intel'],
   ['journey', 'Journey & goals'], ['engagement', 'Engagement & service'], ['growth', 'Opportunities'],
   ['tools', 'Notes & tools'], ['notebook', 'Notebook'], ['screening', 'Screening'],
 ] as const;
@@ -286,6 +287,7 @@ function Dossier({ drafts, owner, actorScope, account, tab, product, setTab, onE
       {(editorial ? relationshipTabs : tabs).map(([id, title]) => <button type="button" key={id} id={`ca-tab-${id}`} aria-controls="ca-company-panel" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{title}</button>)}
     </div>
     <section id="ca-company-panel" className="ca-company-content" data-relationship-tab={tab} role="tabpanel" aria-labelledby={`ca-tab-${tab}`}>
+      {tab === 'network' && <AccountNetwork Link={Link} id={account.Id} name={company} persona="commercial" />}
       {tab === 'overview' && <div className="ca-company-overview"><CompanyPriority owner={accountOwner} accountId={accountId} company={company} fallback={prospect.value?.focus ?? signals[0]} followup={followup} />
         <Panel title="Relationship footprint"><Pending state={detail}><div className="ca-company-vitals"><div><strong>{finances?.FinancialAccounts?.totalCount ?? '—'}</strong><span>Financial accounts shown</span></div><div><strong>{finances?.Opportunity?.totalCount ?? '—'}</strong><span>Open deals shown</span></div><div><strong>{evidence.value ? signals.length : '—'}</strong><span>Source observations shown</span></div></div><Button onClick={() => setTab('finances')}>Review cash & accounts</Button></Pending></Panel>
         <Panel title="Company evidence"><Pending state={evidence}><div className="ca-evidence-list">{signals.map(row => <button type="button" className="ca-evidence-row" data-source={row.source} key={row.id} style={{ ['--src' as string]: sourceStyle(row.source).tone }} onClick={() => setInspected(row)}><SourceMark source={row.source} size={20} /><span><small>{row.source} · {row.family}</small><strong>{row.title}</strong>{row.detail && <em>{row.detail}</em>}</span><time>{day(row.date)}</time></button>)}</div>{signals.length === 0 && <p>No additional observations returned for this company.</p>}</Pending></Panel>

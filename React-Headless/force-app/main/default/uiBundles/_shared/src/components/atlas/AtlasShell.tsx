@@ -35,6 +35,7 @@ const brands: Record<PersonaKey, string> = {
 const nav: { path: string; label: string; icon: IconKey }[] = [
   { path: '/', label: 'Today', icon: 'home' },
   { path: '/relationships', label: 'Relationships', icon: 'clients' },
+  { path: '/network', label: 'Network', icon: 'network' },
   { path: '/pipeline', label: 'Pipeline', icon: 'pipeline' },
   { path: '/journey', label: 'Life & goals', icon: 'lifeEvent' },
   { path: '/prospecting', label: 'Prospecting', icon: 'leads' },
@@ -219,7 +220,7 @@ export default function AtlasShell({ persona, path, search, link, navigate, work
               ? `color-mix(in srgb, ${brand.sidebar.accent} 30%, ${brand.sidebar.text ?? 'var(--m-shell-ink)'})`
               : brand.sidebar.text,
           } as CSSProperties : undefined}>
-            {nav.filter(item => (item.path !== '/prospecting' || persona === 'retail') && (item.path !== '/practice' || persona === 'wealth')).map(item => (
+            {nav.filter(item => (item.path !== '/network' || persona !== 'wealth') && (item.path !== '/prospecting' || persona === 'retail') && (item.path !== '/practice' || persona === 'wealth')).map(item => (
               <div key={item.path}>
                 {link(item.path, <><Icon name={item.icon} />{navTitles[persona][item.path] ?? item.label}</>,
                   path === item.path || (item.path === '/relationships' && path.startsWith('/client/')) ? 'atlas-nav-entry atlas-nav-active' : 'atlas-nav-entry')}

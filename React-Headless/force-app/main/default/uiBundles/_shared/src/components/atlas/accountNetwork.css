@@ -1,0 +1,54 @@
+.atlas-network {
+  --tone-heading: var(--m-ink);
+  --tone-deep: var(--m-ink);
+  --tone-accent: var(--m-muted);
+  --tone-border: var(--m-line);
+  --tone-wash: var(--m-soft);
+  --tone-pale: color-mix(in srgb, var(--m-soft) 40%, var(--m-paper));
+  --next-move: var(--m-accent);
+  --series-third: var(--m-muted);
+  color: var(--tone-heading);
+  font-size: 15px;
+  min-width: 0;
+  line-height: 1.45;
+}
+.atlas-book,
+.atlas-network.wg-detail {
+  padding: clamp(12px, 2vw, 24px);
+  border: 1px solid var(--tone-border);
+  border-radius: 18px;
+  background: var(--m-paper);
+}
+.atlas-book .atlas-network.wg-detail {
+  padding: 0;
+  border: none;
+}
+.atlas-book > h2 {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.atlas-network .wg-explorer a {
+  display: inline;
+  color: var(--next-move);
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.atlas-network .wg-explorer a svg {
+  display: inline;
+  vertical-align: middle;
+}
+.atlas-network .wg-path p {
+  font-size: 14px;
+  color: var(--tone-accent);
+  margin: 5px 0;
+}
+.atlas-network .wg-path h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.atlas-network .wg-search input {
+  color: var(--tone-heading);
+  background: var(--m-paper);
+}

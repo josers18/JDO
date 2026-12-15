@@ -1,57 +1,15 @@
-import { executeGraphQL } from '@shared/data/graphqlClient';
-import { bookAccountFilter, queryDataCloud } from '@shared/data/dataCloudClient';
-import { field, stringField as str, relation, type RecordNode } from './wealthAtlasData';
+import { isAccount, validate, accountFilter, records, predicate, read, type Scope } from '@shared/data/networkSource';
+export { isAccount, accountFilter, records, predicate, read, type Scope };
+import { field, stringField as str, relation } from './wealthAtlasData';
 
-export const isAccount = (id: string) => /^001[a-z0-9]{12}([a-z0-9]{3})?$/i.test(id);
-export type Scope = { owner: string; ids: string[] };
-function validate({ owner, ids }: Scope) {
-  if (!/^005[a-z0-9]{12}([a-z0-9]{3})?$/i.test(owner) || ids.length > 50 || !ids.every(isAccount))
-    throw Error('Invalid practice selection');
-}
-type Connection = {
-  edges: { node: RecordNode }[];
-  pageInfo: { hasNextPage: boolean; endCursor: string };
-  totalCount: number;
-};
-async function records(object: string, where: string, fields: string) {
-  const rows = new Map<string, RecordNode>();
-  let after = '';
-  for (;;) {
-    const result = await executeGraphQL<{
-      uiapi: { query: { items: Connection } };
-    }>(`query Practice { uiapi { query { items: ${object}(first:200, where:{${where}} ${after}) {
- totalCount pageInfo{ hasNextPage endCursor } edges {node{ Id ${fields
-   .split(' ')
-   .map(f =>
-     f.endsWith('!')
-       ? f.slice(0, -1) + ' @optional { Id Name @optional { value } }'
-       : f + ' @optional { value }'
-   )
-   .join(' ')} }}
- } } } }`);
-    const page = result.uiapi.query.items;
-    const before = rows.size;
-    page.edges.forEach(({ node }) => rows.set(node.Id, node));
-    if (!page.pageInfo.hasNextPage) {
-      if (rows.size !== page.totalCount) throw Error('Incomplete source');
-      return [...rows.values()];
-    }
-    if (before === rows.size || !page.pageInfo.endCursor) throw Error('Pagination stalled');
-    after = 'after:' + JSON.stringify(page.pageInfo.endCursor);
-  }
-}
-function filter(s: Scope) {
-  validate(s);
-  return `OwnerId:{eq:"${s.owner}"}` + (s.ids.length ? ',Id:{in:' + JSON.stringify(s.ids) + '}' : '');
-}
 export async function accounts(s: Scope) {
   if (!s.ids.length) return [];
-  return records('Account', filter(s), 'Name PersonEmail Phone');
+  return records('Account', accountFilter(s), 'Name PersonEmail Phone');
 }
 export async function positions(s: Scope) {
   const rows = await records(
     'FinServ__FinancialHolding__c',
-    'FinServ__PrimaryOwner__r:{' + filter(s) + '}',
+    'FinServ__PrimaryOwner__r:{' + accountFilter(s) + '}',
     'FinServ__PrimaryOwner__r! FinServ__Symbol__c FinServ__MarketValue__c FinServ__AssetClass__c FinServ__LastUpdated__c FinServ__Price__c FinServ__PercentChange__c CurrencyIsoCode'
   );
   return rows.map(row => {
@@ -118,11 +76,11 @@ export function drift(rows: Position[], targets: Record<string, string>) {
 export async function activities(s: Scope, kind: 'Task' | 'Event' | 'Opportunity' | 'PersonLifeEvent') {
   validate(s);
   if (kind === 'PersonLifeEvent')
-    return records(kind, 'PrimaryPerson:{Account:{' + filter(s) + '}}', 'Name EventDate PrimaryPerson!');
+    return records(kind, 'PrimaryPerson:{Account:{' + accountFilter(s) + '}}', 'Name EventDate PrimaryPerson!');
   if (kind === 'Opportunity')
     return records(
       kind,
-      'Account:{' + filter(s) + '},IsClosed:{eq:false}',
+      'Account:{' + accountFilter(s) + '},IsClosed:{eq:false}',
       'Name StageName CloseDate Account!'
     );
   const what = s.ids.length ? ',WhatId:{in:' + JSON.stringify(s.ids) + '}' : ',WhatId:{ne:null}';
@@ -135,7 +93,7 @@ export async function activities(s: Scope, kind: 'Task' | 'Event' | 'Opportunity
 export async function balances(s: Scope) {
   const rows = await records(
     'FinServ__FinancialAccount__c',
-    'FinServ__PrimaryOwner__r:{' + filter(s) + '},FinServ__Status__c:{eq:"Open"}',
+    'FinServ__PrimaryOwner__r:{' + accountFilter(s) + '},FinServ__Status__c:{eq:"Open"}',
     'FinServ__FinancialAccountType__c FinServ__Balance__c CurrencyIsoCode'
   );
   const sums = new Map<string, number>();
@@ -152,21 +110,6 @@ export async function balances(s: Scope) {
   return { sums: [...sums], missing, count: rows.length };
 }
 export type Signal = { acct: string; reason: string; amount: number | null; period: string };
-function predicate(s: Scope, col: string) {
-  validate(s);
-  return (
-    col +
-    ' ' +
-    bookAccountFilter(s.owner).accountFilter +
-    (s.ids.length ? ' AND ' + col + " IN ('" + s.ids.join("','") + "')" : '')
-  );
-}
-async function read<T>(sql: string) {
-  const result = await queryDataCloud<T>(sql, 2000);
-  if (result.warning || result.rows.length >= 2000 || result.rowCount !== result.rows.length)
-    throw Error('Incomplete data');
-  return result.rows;
-}
 export function outside(s: Scope) {
   return read<{ balance: number; flow: number; clients: number; period: string }>(
     `SELECT SUM(balance_usd__c) balance,SUM(monthly_net_flow_usd__c) flow,COUNT(DISTINCT account_id__c) clients,CAST(MAX(profile_month__c) AS VARCHAR) period FROM BT_Plaid_Held_Away__dlm WHERE ${predicate(s, 'account_id__c')} AND profile_month__c=(SELECT MAX(profile_month__c) FROM BT_Plaid_Held_Away__dlm) AND is_active__c=true AND institution_type__c IN ('Brokerage','Robo-Advisor')`
@@ -187,18 +130,6 @@ export function insights(s: Scope, feed: (typeof feeds)[number], offset = 0) {
         : `monte_carlo_success_pct__c amount, CAST(next_review_date__c AS VARCHAR) period FROM BT_MoneyGuidePro_Financial_Plans__dlm WHERE ${where} AND profile_month__c=(SELECT MAX(profile_month__c) FROM BT_MoneyGuidePro_Financial_Plans__dlm) AND plan_status__c IN ('Active','Stale') AND ${feed === feeds[0] ? "next_review_date__c <= CURRENT_DATE + INTERVAL '30' DAY ORDER BY next_review_date__c,account_id__c" : 'monte_carlo_success_pct__c < 70 ORDER BY amount,account_id__c'}`;
   return read<Signal & { matches: number }>(
     `SELECT account_id__c acct, COUNT(*) OVER() matches, ${sql}${pageLimit(offset)}`
-  );
-}
-export function edges(s: Scope) {
-  return read<{
-    src: string;
-    dst: string;
-    kind: string;
-    confidence: number;
-    period: string;
-    matches: number;
-  }>(
-    `SELECT src_account_id__c src,dst_account_id__c dst,edge_type__c kind, confidence_pct__c confidence,CAST(edge_discovered_date__c AS VARCHAR) period,COUNT(*) OVER() matches FROM BT_Synth_Relationship_Graph__dlm WHERE ${predicate(s, 'src_account_id__c')} AND edge_type__c IN ('REFERRAL','BUSINESS_OWNER') AND dst_account_id__c LIKE '001%' ORDER BY confidence_pct__c DESC LIMIT 100`
   );
 }
 export function screening(s: Scope) {

@@ -1,3 +1,4 @@
+import { AccountNetwork } from '@shared/components/atlas/AccountNetwork';
 import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowRight, ChartNoAxesCombined, House, Layers } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
@@ -31,6 +32,7 @@ import '../../../../../../../docs/design-studies/2026-11-12-directions/wealth-co
 const sections = [
   ['overview', 'Overview'],
   ['profile', 'Profile'],
+  ['network', 'Network'],
   ['finances', 'Finances'],
   ['journey', 'Journey & goals'],
   ['engagement', 'Engagement & service'],
@@ -259,7 +261,9 @@ function HouseholdWorkspace({
         ))}
       </div>
       <section id="dossier-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
-        {!content ? (
+        {tab === 'network' ? (
+          <AccountNetwork Link={Link} id={account.Id} name={name} persona="wealth" />
+        ) : !content ? (
           <SourceState source={fetch} />
         ) : tab === 'overview' ? (
           <Overview {...content} select={select} />

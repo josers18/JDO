@@ -1,5 +1,13 @@
 # Snowflake / source-data fixes for the advisor cockpits
 
+## December 2026 relationship coverage
+
+The [relationship seed runbook](../scripts/wealth_graph/README.md) documents two tagged cohorts with 67,025 synthetic links covering the December 15 roster of 36,251 accounts. These counts exclude existing ownership, referral and live CRM contact paths. Use `scripts/wealth_graph/verify_all.sql` after a refresh to compare coverage and keys. Preserve tagged rows when replacing the weekly generator. Publishing the apps does not require rerunning inserts.
+
+The [network guide](ACCOUNT_RELATIONSHIP_NETWORK.md) explains endpoint visibility, directional labels and how financial product ownership determines customer colors.
+
+## October 2026 baseline
+
 Handoff for the Snowflake agent. Every finding below was probed live in Data Cloud
 (org `jdo-oe0sdd`, via `DcBridgeRest`) on 2026-10-20. The React home pages are
 book-scoped: they join each DMO's account key to `ssot__Account__dlm.ssot__Id__c`

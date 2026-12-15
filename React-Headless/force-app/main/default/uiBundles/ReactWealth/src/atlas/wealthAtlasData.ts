@@ -1,31 +1,13 @@
 import { executeGraphQL } from '@shared/data/graphqlClient';
 import { bookAccountFilter, queryDataCloud } from '@shared/data/dataCloudClient';
 
-type Scalar = string | number | boolean | null;
-type Field = { value?: Scalar };
-export type RecordNode = { Id: string; [key: string]: unknown };
+import { field, relation, stringField, type RecordNode } from '@shared/data/networkSource';
+export { field, relation, stringField, type RecordNode };
 type Connection = {
   edges?: { node: RecordNode }[];
   totalCount?: number;
   pageInfo?: { hasNextPage: boolean; endCursor: string };
 };
-
-export function field(node: RecordNode | undefined, key: string): Scalar {
-  const value = node?.[key];
-  return typeof value === 'object' && value !== null && 'value' in value
-    ? ((value as Field).value ?? null)
-    : null;
-}
-
-export function stringField(node: RecordNode | undefined, key: string): string {
-  return String(field(node, key) ?? '');
-}
-
-export function relation(node: RecordNode | undefined, key: string): RecordNode | undefined {
-  const value = node?.[key];
-  if (value && typeof value === 'object' && 'Id' in value && typeof value.Id === 'string')
-    return value as RecordNode;
-}
 
 const fields = (keys: string) =>
   keys

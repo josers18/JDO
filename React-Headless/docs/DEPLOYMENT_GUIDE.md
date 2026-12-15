@@ -80,6 +80,51 @@ Substitute `Retail` or `Commercial` for `Wealth` to build and deploy that person
 
 The Today pilot reads open tasks due through today, open opportunities and open CRM cases. Task and opportunity totals are scoped to the selected record owner. Case totals use the linked Account's owner. Wealth Today also shows upcoming provider reviews, selected outside-platform positions, and weekly trade executions from the strictly scoped book. Source freshness describes the org's data sources and includes the ServiceNow sync check. Before granting wider access, verify View As, empty and restricted books, source errors, exact record links and the original apps with the intended user roles.
 
+## Updating the relationship network
+
+For existing V2 applications, rebuild all three bundles after shared graph changes. First-time installations also need the application, launcher, tab and permission set from the preceding section. The native Lightning component can be deployed independently with its Apex classes and permission set.
+
+From the React-Headless root, install the project and persona dependencies if missing. Run the following checks before releasing.
+
+```bash
+node scripts/wealth_graph/sync-network.mjs --check
+npm run test:unit
+node_modules/.bin/eslint force-app/main/default/lwc/accountRelationshipNetwork
+for app in ReactWealth ReactCommercial ReactRetail
+do
+  npm --prefix "force-app/main/default/uiBundles/$app" run test -- run || exit 1
+  npm --prefix "force-app/main/default/uiBundles/$app" run build:atlas || exit 1
+done
+```
+
+When the generated engine is stale, run `node scripts/wealth_graph/sync-network.mjs` and repeat the checks. Commit the generated module and the V2 build outputs alongside the sources.
+
+Use this scoped validation command. For a Lightning-only release omit all three `uiBundles` lines. Confirm the target org and review `result.status`, `result.numberComponentErrors` and `result.details.runTestResult`. Remove `--dry-run` to publish the reviewed release.
+
+```bash
+sf project deploy start --dry-run \
+  --source-dir force-app/main/default/uiBundles/ReactRetailV2 \
+  --source-dir force-app/main/default/uiBundles/ReactCommercialV2 \
+  --source-dir force-app/main/default/uiBundles/ReactWealthV2 \
+  --source-dir force-app/main/default/lwc/accountRelationshipNetwork \
+  --source-dir force-app/main/default/classes/AccountNetworkController.cls \
+  --source-dir force-app/main/default/classes/AccountNetworkControllerTest.cls \
+  --source-dir force-app/main/default/permissionsets/Account_Network_Access.permissionset-meta.xml \
+  --test-level RunSpecifiedTests --tests AccountNetworkControllerTest \
+  -o jdo-oe0sdd --wait 12 --json
+```
+
+If the deployment reports zero tests, verify the installed controller directly. The test class defines seven methods, including positional Data 360 results and incomplete metadata.
+
+```bash
+sf apex run test --class-names AccountNetworkControllerTest \
+  --target-org jdo-oe0sdd --code-coverage --wait 5 --json
+```
+
+Open each [book and record view](ACCOUNT_RELATIONSHIP_NETWORK.md#where-to-open-it) in the Salesforce App Domain. Confirm that expanding a branch retains the focal account, **Collapse all** restores the direct count, and the browser loads the current asset filenames. Check customer labels and underlying evidence with a representative viewer. Use the [Lightning placement steps](ACCOUNT_RELATIONSHIP_NETWORK.md#add-the-component-to-a-lightning-page) separately. No Snowflake insert is required for a UI update.
+
+For rollback, redeploy the previous V2 assets and compatible controller and component versions from the release history. On a newly configured Lightning page, restore the prior page assignment before withdrawing component access.
+
 ## Where the app actually renders
 
 **Serving URL (use this):**

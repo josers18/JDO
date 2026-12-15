@@ -456,3 +456,11 @@
 .ca-root .ca-confirm-note { flex-basis: 100%; display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 13.5px; color: #0f6b4b; }
 .ca-root .ca-spin { animation: ca-spin 1s linear infinite; }
 @keyframes ca-spin { to { rotate: 360deg; } }
+
+.ca-root.ca-dossier:not(.ca-dossier-editorial) .ca-dossier-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 16px;
+}
+.ca-root.ca-dossier .ca-dossier-tabs > button { white-space: nowrap; }
+.ca-root .atlas-network header select { width: auto; }

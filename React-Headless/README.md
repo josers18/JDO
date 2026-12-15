@@ -18,6 +18,18 @@ It now hosts a three-persona banking cockpit suite — **React Retail**, **React
   - `uiBundles/_shared/` — non-deployed source library, inlined into each bundle via the `@shared` alias
 - **In-org:** all three persona apps are deployed as `CustomApplication`s and render at the Salesforce App Domain (see [Deployed apps](#deployed-apps)).
 
+## Atlas V2 relationship networks
+
+| App | Open your book | Open an individual network |
+| --- | --- | --- |
+| Wealth | [Advisor desk → WealthGraph](https://storm-16a17dc388fbe6--c.demo.my.salesforce.app/app/c__ReactWealthV2/practice?desk=WealthGraph) | Relationships → select a household or client → Network |
+| Commercial | [Network](https://storm-16a17dc388fbe6--c.demo.my.salesforce.app/app/c__ReactCommercialV2/network) | Companies → select an account → Network |
+| Retail | [Network](https://storm-16a17dc388fbe6--c.demo.my.salesforce.app/app/c__ReactRetailV2/network) | Relationships → select a customer → Network |
+
+Select an account to see direct connections. Open a branch to trace a path and inspect its source. The same graph is available for standard Salesforce Account pages as **Account Relationship Network** in Lightning App Builder.
+
+See the [network guide](docs/ACCOUNT_RELATIONSHIP_NETWORK.md) for controls, customer colors, permissions and page placement. The [deployment guide](docs/DEPLOYMENT_GUIDE.md#updating-the-relationship-network) covers builds and verification. The [Snowflake runbook](scripts/wealth_graph/README.md) records the synthetic cohorts.
+
 ## Prerequisites
 
 | Tool | Version | Notes |
@@ -107,12 +119,15 @@ React-Headless/
 │   │   ├── _shared/                     # non-deployed source library (@shared alias)
 │   │   ├── ReactRetail/                 # Retail cockpit (live data)
 │   │   ├── ReactWealth/                 # Wealth cockpit
-│   │   └── ReactCommercial/             # Commercial cockpit
+│   │   ├── ReactCommercial/             # Commercial cockpit
+│   │   └── React*V2/                    # Atlas build outputs from the corresponding persona
+│   ├── lwc/accountRelationshipNetwork/   # Native Account record page graph
 │   ├── applications/                    # CustomApplication per persona (uiBundle binding)
 │   ├── objects/                         # CommandCenterConfig__c — org-level AI config + model cache + per-user brand-theme / display-size maps
 │   ├── pages/                           # <App>Launcher VF pages — App Launcher bridge to the App Domain
 │   ├── tabs/                            # <App>App CustomTabs — the waffle-menu tiles
-│   ├── permissionsets/                  # <App>_Access (app/tab/page access) + CommandCenterConfigAdmin (config FLS)
+│   ├── classes/AccountNetworkController.cls  # User-mode relationship checks for Lightning
+│   ├── permissionsets/                  # Account_Network_Access + <App>_Access (app/tab/page access) + CommandCenterConfigAdmin (config FLS)
 │   └── classes/                         # Apex REST bridges: DcBridgeRest (/dc/query), DcPromptRest (/dc/prompt), AiGenerateRest (/ai/generate), CrmWriteRest (/crm/*), CommandCenterConfigRest (/config/*) + ModelCatalogProbe
 ├── docs/                                # DEPLOYMENT_GUIDE.md, customer-360 inventory, plans
 ├── AGENTS.md                            # project-context primer

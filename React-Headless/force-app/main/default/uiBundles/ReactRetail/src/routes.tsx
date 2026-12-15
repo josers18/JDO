@@ -10,10 +10,11 @@ import Customer360Page from './personas/customer/Customer360Page';
 import NotFound from './pages/NotFound';
 
 const AtlasShell = lazy(() => import('@shared/components/atlas/AtlasShell'));
+const BookNetwork = lazy(() => import('@shared/components/atlas/BookNetwork'));
 const AtlasPipeline = lazy(() => import('@shared/components/atlas/AtlasPipeline'));
 
 const atlasBuild = import.meta.env.MODE === 'atlas';
-const atlasPaths = ['/', '/relationships', '/pipeline', '/journey', '/growth', '/intelligence', '/health', '/work', '/config', '/prospecting', '/client/:id'];
+const atlasPaths = ['/', '/relationships', '/network', '/pipeline', '/journey', '/growth', '/intelligence', '/health', '/work', '/config', '/prospecting', '/client/:id'];
 
 type Workspace = ComponentType<{page: string; ownerId: string; ownerName: string; actorScope?: string}>;
 const workspaceEntry = import.meta.glob<{ default: Workspace }>('./atlas/*AtlasWorkspace.tsx')['./atlas/RetailAtlasWorkspace.tsx'];
@@ -41,6 +42,7 @@ function AtlasRoute() {
           workspace={(owner, actor) => {
             if (pathname === '/config') return <ConfigPage appearance="atlas" center={APP_PERSONA} onBack={() => navigate('/')} />;
             if (!owner) return null;
+            if (pathname === '/network') return <BookNetwork key={owner.userId} Link={Link} owner={owner.userId} persona="retail" />;
             if (pathname === '/pipeline') return <AtlasPipeline ownerId={owner.userId} ownerName={owner.name} actorId={actor?.userId} persona={APP_PERSONA} link={link}
               locationState={{search: params.get('q') ?? '', stage: params.get('stage') ?? '', deal: params.get('deal') ?? '', set: setPipelineFilter}} />;
 

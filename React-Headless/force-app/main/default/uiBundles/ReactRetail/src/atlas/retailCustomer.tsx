@@ -1,3 +1,4 @@
+import { AccountNetwork } from '@shared/components/atlas/AccountNetwork';
 import { readVisibleAccount } from '@shared/data/visibleAccount';
 import { useState } from 'react';
 import { Shield } from 'lucide-react';
@@ -11,7 +12,7 @@ import { readCustomerCrm, readCustomerHoldings, readCustomerSource } from './ret
 import { Choices, compact, count, date, Facts, money, Paging, RecordLink, SourceNotice, text, Title, useFilters, useSource, useWorkspace } from './retailUi';
 
 const tabs = [
-  ['overview','Overview'], ['profile','Profile'], ['finances','Finances'], ['journey','Journey & goals'],
+  ['overview','Overview'], ['profile','Profile'], ['network','Network'], ['finances','Finances'], ['journey','Journey & goals'],
   ['engagement','Engagement & service'], ['growth','Opportunities'], ['tools','Notes & tools'], ['notebook','Notebook'], ['screening','Screening'],
 ] as const;
 const returnPaths = new Set(['/', '/relationships', '/pipeline', '/journey', '/prospecting', '/growth', '/intelligence', '/health', '/work']);
@@ -59,6 +60,7 @@ function Dossier({ customer, ownerId, back }: Props & { back: string }) {
     </nav>
     {compare && compare !== tab && <p className="source-note">That relationship view is unavailable. Showing Overview.</p>}
     <section className="cx-dossier" data-relationship-tab={tab} aria-label={tabs.find(([value]) => value === tab)?.[1]}>
+      {tab === 'network' && <AccountNetwork Link={Link} id={customer.Id} name={name} persona="retail" />}
       {tab === 'overview' && <CustomerOverview customer={customer} ownerId={ownerId} changeTab={changeTab} />}
       {tab === 'profile' && <Profile customer={customer} ownerId={ownerId} changeTab={changeTab} />}
       {tab === 'finances' && <Finances customer={customer} ownerId={ownerId} />}
