@@ -9,7 +9,6 @@ from typing import Any
 ORG = "jdo-gj9q5q"
 SDM_VERSION = "v67.0"
 SQL_VERSION = "v66.0"
-DIRECTIONS = ("Up", "Down")  # confirmed against the org by the ZZ_Lib_Probe round trip
 # Properties an extension model can override (probe_overrides.py, 2026-12-15); see README.
 OVERRIDABLE = frozenset({"Description", "Visibility"})
 TOKEN_RE = re.compile(r"00D[A-Za-z0-9!._-]{20,}")

@@ -24,7 +24,7 @@ Offline tests: `python -m pytest tests -q`. Live tests (read-only, org required)
 Every domain model hangs enrichment sources off one hub.
 
 - **Hub filter.** The hub is `ssot__Account__dlm`, filtered to `Data_Source_Object = Account` (CRM accounts only, `filterLogic: "1"`). `Account_Count` is a model-level `COUNTD` calc.
-- **Segment.** A calculated dimension `Account_Segment_clc` (Person, Household, Business, Unclassified, No CRM Account) lets one question cut any source by account type. Wealth also joins the Household object on `Household_Id`.
+- **Segment.** A calculated dimension `Account_Segment_clc` (Person, Household, Business, Unclassified, No CRM Account) lets one question cut any source by account type. All four domain models include the Household Membership and Household objects (household record type only), joined on `Household_Id`.
 - **Latest snapshot.** Snapshot sources (monthly or weekly profiles) get an `Is Latest` flag per source plus `Latest_<Metric>_clc` calc measures that read only the newest snapshot. The raw measures are labeled "All Snapshots" and are for trends. Counts use `COUNTD` (distinct) and `SUM(IF flag ...)` (true counts).
 - **Event streams.** Event sources (UserGems, Demandbase, the relationship graph, Gong, offers) get raw measures and a `COUNTD` event-count calc only. They have no latest flag.
 
@@ -52,7 +52,7 @@ Checked live against a temporary `ZZ_Lib_Probe` model (hub `ssot__Account__dlm`)
 
 Working shape: `calc_meas(api, label, "COUNTD([Obj].[Field])", description)`, exposed as `distinct_count_meas(api, label, obj_api, field_api, description)`. `Field` is the semantic field apiName (dimension/measure on `Obj`), not the DMO column. Note `COUNT([Obj].[DMO_COLUMN])` with the raw DMO column name is rejected; use the semantic apiName.
 
-Other facts: `directionality` accepts `Up` and `Down` (`Neutral` rejected). `SEMANTIC_VIEW` lists need comma separators (`DIMENSIONS a AS d0, b AS d1`), and at least one dimension is required.
+Other facts: `directionality` accepts `Up` and `Down` (`Neutral` rejected). `SEMANTIC_VIEW` lists need comma separators (`DIMENSIONS a AS d0, b AS d1`), and a query with measures only is valid (a grand total).
 
 ## Coverage
 
@@ -68,7 +68,7 @@ Other facts: `directionality` accepts `Up` and `Down` (`Neutral` rejected). `SEM
 | `Web_Engagements_Enriched` | Extension | 111 described, 53 hidden |
 | `CSAT_NPS_Model_Enriched` | Extension | 8 described, 4 hidden |
 
-The extensions copy each base's `businessPreferences` text and append their own lines, because an extension replaces that text. Keep the two in sync by hand. Sentiment is not set on the extensions (not honored). Base models are never written; `backups/` holds their v67.0 JSON and a read-only test compares the live base with it.
+The extensions copy each base's `businessPreferences` text and append their own lines, because an extension replaces that text. Keep the two in sync by hand. Sentiment is not set on the extensions (not honored). Base models are never written; `backups/` holds their v67.0 JSON and each base GET was compared with its backup by hand after the extensions were applied (recorded in the task reports; no automated test).
 
 ## Performance
 
