@@ -542,7 +542,7 @@ export function QueryModule({ orgs, onOpenAdmin }: { orgs: OrgsResponse; onOpenA
             />
             {/* Previous and next step through the rows as shown; a row the filters hide closes. */}
             {!showNote && selected !== null && selectedAt >= 0 && (
-              <RecordPanel org={org} columns={columns} row={rows[selected]} index={selectedAt} count={order.length} onMove={(at) => setSelected(order[at])} onClose={closeRecord} />
+              <RecordPanel addWire={addWire} org={org} columns={columns} row={rows[selected]} index={selectedAt} count={order.length} onMove={(at) => setSelected(order[at])} onClose={closeRecord} />
             )}
           </div>
         )}

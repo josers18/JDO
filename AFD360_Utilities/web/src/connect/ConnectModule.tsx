@@ -19,6 +19,7 @@ import { connectLookup, lookupParameters } from "../../../shared/connectLookup";
 import { CustomerRecordPicker } from "./CustomerRecordPicker";
 import { ResourcePicker } from "./ResourcePicker";
 import { callConnect } from "./resourceOptions";
+import { SemanticQuestionBuilder } from "./SemanticQuestionBuilder";
 import { ConnectResult } from "./ConnectResult";
 
 const docs = "https://developer.salesforce.com/docs/data/connectapi/references/spec";
@@ -348,7 +349,15 @@ function OperationForm({
       setError((e as Error).message);
     }
   }
-  const editorBody = () => (useJson ? (raw.trim() ? JSON.parse(raw) : undefined) : guidedBody());
+  const editorBody = () => {
+    if (!useJson) return guidedBody();
+    if (!raw.trim()) return undefined;
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      throw Error(`The request body contains invalid JSON. ${(e as Error).message}`);
+    }
+  };
   const requestBody = () => {
     const body = editorBody();
     if (!attached) return body;
@@ -493,9 +502,20 @@ function OperationForm({
                 </button>
               )}
             </div>
+            {org && op.path === "/semantic-engine/gateway" && (
+              <SemanticQuestionBuilder key={version} orgId={org.id} version={version} maxVersion={maxVersion}
+                operations={operations} append={append} apply={body => {
+                  setRaw(JSON.stringify(body, null, 2));
+                  setUseJson(true);
+                  setFields({});
+                  setSample("");
+                  setPending(null);
+                  setError("");
+                }} />
+            )}
             {Object.keys(op.body.examples).length > 0 && (
               <label className="block text-xs text-ink-3">
-                Salesforce example
+                {op.families.includes("Semantic Models") ? "Query template" : "Salesforce example"}
                 <select
                   className={inputClass}
                   value={sample}
@@ -624,13 +644,13 @@ function OperationForm({
   );
 }
 
-export function ConnectModule({ orgs }: { orgs: OrgsResponse }) {
+export function ConnectModule({ orgs, semanticOnly }: { orgs: OrgsResponse; semanticOnly: boolean }) {
   const [catalog, setCatalog] = useState<ConnectCatalog>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [family, setFamily] = useState("Data Spaces");
+  const [family, setFamily] = useState(semanticOnly ? "Semantic Models" : "Data Spaces");
   const [search, setSearch] = useState("");
-  const [selected, select] = useState("GET /ssot/data-spaces");
+  const [selected, select] = useState(semanticOnly ? "GET /ssot/semantic/models" : "GET /ssot/data-spaces");
   const [revision, setRevision] = useState(0);
   const [initial, setInitial] = useState<Record<string, string>>({});
   function setSelected(key: string, values: Record<string, string> = {}) {
@@ -672,7 +692,8 @@ export function ConnectModule({ orgs }: { orgs: OrgsResponse }) {
     );
   const families = [...new Set(catalog.operations.flatMap((o) => o.families))].sort();
   const term = search.trim().toLowerCase();
-  const matches = catalog.operations.filter((o) =>
+  const visible = semanticOnly ? catalog.operations.filter((o) => o.families.includes("Semantic Models")) : catalog.operations;
+  const matches = visible.filter((o) =>
     term
       ? (o.families.join(" ") + " " + o.title + " " + operationKey(o)).toLowerCase().includes(term)
       : o.families.includes(family),
@@ -690,18 +711,18 @@ export function ConnectModule({ orgs }: { orgs: OrgsResponse }) {
     <div className="grid h-full min-w-0 grid-cols-[13rem_minmax(0,1fr)] grid-rows-[minmax(0,2fr)_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_21rem] xl:grid-rows-1 2xl:grid-cols-[17rem_minmax(0,1fr)_24rem]">
       <aside className="row-span-2 flex min-h-0 flex-col bg-side text-side-ink xl:row-span-1">
         <div className="space-y-3 border-b border-side-line p-3">
-          <h2 className="font-semibold">Data 360 Connect API</h2>
+          <h2 className="font-semibold">{semanticOnly ? "Semantic Models" : "Data 360 Connect API"}</h2>
           <label className="flex items-center gap-2 rounded-lg bg-side-2 px-2">
             <Search size={14} />
             <input
-              aria-label="Search all operations"
-              placeholder="Search all operations"
+              aria-label={semanticOnly ? "Search semantic operations" : "Search all operations"}
+              placeholder={semanticOnly ? "Search semantic operations" : "Search all operations"}
               className="min-w-0 flex-1 bg-transparent py-2 text-xs"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
-          <select
+          {!semanticOnly && <select
             aria-label="API family"
             value={family}
             onChange={(e) => {
@@ -717,7 +738,7 @@ export function ConnectModule({ orgs }: { orgs: OrgsResponse }) {
             {families.map((f) => (
               <option key={f}>{f}</option>
             ))}
-          </select>
+          </select>}
         </div>
         <div className="flex-1 space-y-1 overflow-y-auto p-2">
           {!matches.length && <p className="p-2 text-xs">No matching operations.</p>}

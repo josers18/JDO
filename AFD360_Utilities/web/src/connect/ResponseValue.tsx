@@ -82,7 +82,9 @@ export function ResponseValue({ value }: { value: unknown }) {
   return (
     <dl className="divide-y divide-line text-sm">
       {fields.map(([k, v]) => (
-        <div key={k} className="grid grid-cols-[minmax(5rem,1fr)_minmax(0,2fr)] gap-3 py-2">
+        <div key={k} className={v && typeof v === "object" || k === "json_blob__c" || k === "data" && typeof v === "string"
+          ? "min-w-0 space-y-1 py-2"
+          : "grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 py-2"}>
           <dt title={k} className="break-words text-ink-3">
             {fieldLabel(k)}
           </dt>

@@ -1,3 +1,4 @@
+import type { CrmGraphResult, CrmPreset } from "../../shared/crmGraphql";
 import type {
   Agent,
   AppEvent,
@@ -60,6 +61,8 @@ export const api = {
   mcpRead: (orgId: string, url: string, uri: string) => mcpCall<{ result: any }>("/read", { orgId, url, uri }),
   // Data 360 Query: same contract as MCP, the Wire entries ride along on every reply and error.
   dataSpaces: (orgId: string) => queryCall<{ dataSpaces: string[] }>("/data-spaces", { orgId }),
+  crmGraphql: (orgId: string, preset: CrmPreset, accountId?: string, after?: string) =>
+    queryCall<{ result: CrmGraphResult }>("/crm-graphql", { orgId, preset, accountId, after }),
   readNote: (orgId: string, documentId: string) => queryCall<{ content: string }>("/note", { orgId, documentId }),
   recordObject: (orgId: string, dataspace: string, name: string, graph: boolean) =>
     queryCall<{ object: QueryObject | null }>("/record-object", { orgId, dataspace, name, graph }),

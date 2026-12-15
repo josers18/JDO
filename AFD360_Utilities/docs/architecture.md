@@ -186,3 +186,20 @@ Tests:
 ## Out of scope
 
 App login, Postgres, Data 360 writes (ingest, segments, mappings), and resuming a session after Salesforce expires it.
+
+## Semantic Models and CRM GraphQL
+
+The Connect router combines its generated Data 360 catalog with the operations in `server/semanticModels.ts`.
+The API family picker and the Semantic Models navigation entry use that same catalog, including its version checks,
+parameter handling, approval step, and masked Wire entries.
+
+The semantic question builder reads a saved model with `includeModelContent=true`. It uses field labels for questions
+and field API names for the gateway request. Applying a question fills the editable request body. The approved
+request goes to `/semantic-engine/gateway`. In Readable view, `shared/semanticResults.ts` matches the response field
+positions to the returned row values. Field metadata can be expanded, and Raw JSON shows the complete response.
+
+The GraphQL module and the Query record panel call `/api/query/crm-graphql`. The server selects a predefined
+query from `shared/crmGraphql.ts` and sends it with variables to the active org's versioned `/graphql` endpoint.
+The account query returns a preview of up to ten contacts and ten opportunities. The stage-count query uses a
+continuation cursor when more groups are available. Both views surface GraphQL errors, including errors
+returned alongside data in an HTTP 200 response, and record the original exchange in Wire.

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Copy, X } from "lucide-react";
-import type { OrgSummary, QueryColumn } from "../../../shared/types";
+import { CrmQuestion } from "./CrmGraphql";
+import { crmAccountId } from "../../../shared/crmGraphql";
+import type { OrgSummary, QueryColumn, WireEntry } from "../../../shared/types";
 
 // A JSON string inside a cell (a blob column, say) reads as the object it holds.
 const unpack = (v: unknown): unknown => {
@@ -59,6 +61,7 @@ function Node({ name, value, depth, openDepth }: { name: string; value: unknown;
 
 interface Props {
   org: OrgSummary;
+  addWire: (entries: WireEntry[]) => void;
   columns: QueryColumn[];
   row: unknown[];
   index: number;
@@ -68,7 +71,7 @@ interface Props {
 }
 
 // One result row as a collapsible tree, nested data graph objects and JSON strings unfolded.
-export function RecordPanel({ org, columns, row, index, count, onMove, onClose }: Props) {
+export function RecordPanel({ org, addWire, columns, row, index, count, onMove, onClose }: Props) {
   const [openDepth, setOpenDepth] = useState(1); // columns open, nested records collapsed to a summary
   const [copied, setCopied] = useState(false);
   const record = Object.fromEntries(columns.map((c, i) => [c.name, unpack(row[i] ?? null)]));
@@ -112,6 +115,10 @@ export function RecordPanel({ org, columns, row, index, count, onMove, onClose }
         </button>
       </div>
       <div key={`${index}-${openDepth}`} className="min-h-0 flex-1 overflow-auto p-2 font-mono text-xs">
+        {[...new Set(row.filter(crmAccountId))].map(id => <div className="mb-2" key={org.id + id}>
+          <span className="block text-xs text-ink-3">Account {id}</span>
+          <CrmQuestion org={org} accountId={id} addWire={addWire} />
+        </div>)}
         {isFile && record.file_type !== "SNOTE" && <a className="mb-2 inline-block text-action underline" href={`${org.myDomain}/lightning/r/ContentDocument/${docId}/view`} target="_blank" rel="noreferrer">Open file in Salesforce</a>}
         {columns.map((c, i) => (
           <Node key={c.name} name={c.name} value={row[i] ?? null} depth={0} openDepth={openDepth} />

@@ -1,3 +1,4 @@
+import { semanticResults } from "../../../shared/semanticResults";
 import { decodeGraphBlob } from "../../../shared/graphBlob";
 import { useState } from "react";
 import { ResponseValue, ViewSwitch, fieldLabel } from "./ResponseValue";
@@ -52,6 +53,7 @@ export function ConnectResult({
   const [recordRaw, setRecordRaw] = useState(false);
   const [selected, setSelected] = useState<Row>();
   const body = entry.responseBody;
+  const semantic = new URL(entry.url).pathname.endsWith("/semantic-engine/gateway") && semanticResults(body, entry.requestBody);
   const collections = record(body) ? Object.entries(body).filter(([, v]) => Array.isArray(v)) : [];
   const [chosen, setChosen] = useState("");
   const collection = collections.find(([k]) => k === chosen) ?? collections[0];
@@ -97,6 +99,23 @@ export function ConnectResult({
         <p className="text-sm text-ink-3">No response body.</p>
       ) : raw ? (
         <pre className={code}>{json(body)}</pre>
+      ) : semantic ? (
+        <>
+          <p className="text-sm text-ink-2">{semantic.rows.length} {semantic.rows.length === 1 ? "row" : "rows"} returned</p>
+          {semantic.columns.length > 0 && <div className="overflow-x-auto">
+            <table aria-label="Semantic query results" className="w-full text-left text-sm">
+              <thead><tr>{semantic.columns.map((name, i) => <th key={i} scope="col" className="border-b border-line px-3 py-2">{fieldLabel(name) || name}</th>)}</tr></thead>
+              <tbody>{semantic.rows.slice(0, limit).map((row, i) => <tr key={i} className="border-b border-line">
+                {semantic.columns.map((_, j) => <td key={j} className="min-w-24 px-3 py-2 align-top"><ResponseValue value={row[j] ?? null} /></td>)}
+              </tr>)}</tbody>
+            </table>
+          </div>}
+          {semantic.rows.length > limit && <button className="text-sm underline" onClick={() => setLimit(limit + 50)}>Show more rows</button>}
+          {semantic.metadata != null && <details className="rounded-lg border border-line p-2">
+            <summary className="cursor-pointer text-sm font-medium">Field metadata</summary>
+            <ResponseValue value={semantic.metadata} />
+          </details>}
+        </>
       ) : isCollection ? (
         <>
           {collections.length > 1 && (

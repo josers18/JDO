@@ -10,7 +10,7 @@ Local test bench for Agentforce and Data 360 APIs, built for SEs to demo live to
 - **MCP.** An MCP Apps host for Salesforce-hosted MCP servers: list and call tools, and render their HXL widgets
   in a sandbox.
 - **API (Data 360 Connect REST).** Explore the 36 families in the [Salesforce v68.0 reference](https://developer.salesforce.com/docs/data/connectapi/references/spec).
-  Pick a family or search all 428 operations by name, verb, or path. Each operation has its own parameter and
+  Pick a family or search operations by name, verb, or path. Each operation has its own parameter and
   payload form. Use **Choose from org** for supported path, query, and request body inputs, including
   data spaces, model and lake objects, segments, and configured models. Load more choices when a lookup returns
   a continuation URL. You can also load a Salesforce example, edit fields or JSON, and inspect the response beside Wire. Switch between **Readable**
@@ -22,6 +22,14 @@ Local test bench for Agentforce and Data 360 APIs, built for SEs to demo live to
   **Document AI:** operations that take `files` (extract, detect schema, generate schema) get an **Attach document**
   picker; the file is sent inline as base64 and shown shortened on Wire. Extraction output opens in **Readable** as
   a field list with confidence scores. Run Document AI process takes no file; it reads the configuration's source DMO.
+- **CRM GraphQL.** Count opportunities by stage or explore an account with its first ten contacts and opportunities. Select a Data 360 result row containing a Salesforce Account ID to open the same drill-down beside the grid. Each request appears in Wire.
+- **Semantic Models.** List models, inspect a model by API name, and browse its data objects, relationships, calculations, parameters, and groupings. Validate, create, clone, update, replace, or delete models and run structured semantic queries. The same operations are available in the API family picker. See the [Tableau Semantics developer reference](https://developer.salesforce.com/docs/data/semantic-layer/references).
+  To ask a question, open **Semantic Models → Run semantic query → Build a question**. Choose a model from the org,
+  load its fields, then select an object, field, and question. Available questions include distinct values and counts,
+  plus totals and averages for numeric fields. Choose an optional breakdown for aggregates and set the row limit.
+  Click **Use question in request body**, review the generated JSON, then **Review request → Approve and send**.
+  **Readable** displays result rows in a table. Expand **Field metadata** for types and positions or select **Raw JSON**
+  for the complete payload.
 - **Query (Data 360).** Browse a data space's objects and run them through the Query API:
   - a SQL editor with catalog autocomplete;
   - REST read forms for data graphs, insights, profiles and Universal ID;

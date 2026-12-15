@@ -36,6 +36,7 @@ register(
   "semanticSearchDefinitionDetails",
   "developerName",
 );
+register("semanticModelApiName modelApiName", "semantic/models", "items", "apiName");
 register("segmentApiName", "segments", "segments", "apiName");
 register("segmentId marketSegmentId", "segments", "segments", "marketSegmentId");
 register("activationTargetName", "activation-targets", "activationTargets", "name");

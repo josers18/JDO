@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { buildConnectRequest, operationKey, type ConnectCatalog } from "../shared/connect.ts";
+import { semanticModelOperations } from "./semanticModels.ts";
 import snapshot from "./connect-catalog.json" with { type: "json" };
 import { getOrgCredentials } from "./orgStore.ts";
 import { sfJson, SfError } from "./salesforce.ts";
 import type { WireEntry } from "../shared/types.ts";
 
-const catalog: ConnectCatalog = snapshot;
+const catalog: ConnectCatalog = { ...snapshot, operations: [...snapshot.operations, ...semanticModelOperations] };
 const operations = new Map(catalog.operations.map((op) => [operationKey(op), op]));
 export const connectApi = Router();
 connectApi.get("/catalog", (_req, res) => res.json(catalog));

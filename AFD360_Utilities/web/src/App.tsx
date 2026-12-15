@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Braces, Blocks, Check, DatabaseZap, MessagesSquare, Palette, Settings2 } from "lucide-react";
+import { Workflow, Network, Braces, Blocks, Check, DatabaseZap, MessagesSquare, Palette, Settings2 } from "lucide-react";
 import { ConnectModule } from "./connect/ConnectModule";
 import { api } from "./api";
 import { ChatModule } from "./chat/ChatModule";
 import { OrgsPage } from "./admin/OrgsPage";
 import { McpModule } from "./mcp/McpModule";
+import { CrmGraphql } from "./query/CrmGraphql";
 import { QueryModule } from "./query/QueryModule";
 import { NotebookModule } from "./notebook/NotebookModule";
 import { THEMES, tokens, useTheme } from "./themes";
 import type { OrgsResponse } from "../../shared/types";
 
-type Module = "chat" | "mcp" | "query" | "notebook" | "connect" | "admin";
-const MODULES: Module[] = ["chat", "mcp", "query", "notebook", "connect", "admin"];
+type Module = "chat" | "mcp" | "query" | "notebook" | "connect" | "graphql" | "semantic-models" | "admin";
+const MODULES: Module[] = ["chat", "mcp", "query", "notebook", "connect", "graphql", "semantic-models", "admin"];
 const fromHash = (): Module => MODULES.find((m) => location.hash === `#${m}`) ?? "chat";
 
 export function App() {
@@ -54,6 +55,12 @@ export function App() {
         <RailButton label="API" active={module === "connect"} onClick={() => setModule("connect")}>
           <Braces size={20} strokeWidth={1.7} />
         </RailButton>
+        <RailButton label="GraphQL" active={module === "graphql"} onClick={() => setModule("graphql")}>
+          <Workflow size={20} strokeWidth={1.7} />
+        </RailButton>
+        <RailButton label="Semantic Models" active={module === "semantic-models"} onClick={() => setModule("semantic-models")}>
+          <Network size={20} strokeWidth={1.7} />
+        </RailButton>
         <RailButton label="Notebook" active={module === "notebook"} onClick={() => setModule("notebook")}>
           <img src="/jupyter.svg" width={20} height={20} alt="" />
         </RailButton>
@@ -71,8 +78,10 @@ export function App() {
           <McpModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
         ) : module === "query" ? (
           <QueryModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
-        ) : module === "connect" ? (
-          <ConnectModule key={orgs.activeOrgId} orgs={orgs} />
+        ) : module === "graphql" ? (
+          <CrmGraphql key={orgs.activeOrgId} org={orgs.orgs.find(o => o.id === orgs.activeOrgId)} />
+        ) : module === "connect" || module === "semantic-models" ? (
+          <ConnectModule key={module + orgs.activeOrgId} orgs={orgs} semanticOnly={module === "semantic-models"} />
         ) : module === "notebook" ? (
           <NotebookModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
         ) : (

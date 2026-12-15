@@ -1,3 +1,4 @@
+import { crmAccountId, crmQueries } from "../shared/crmGraphql.ts";
 import { Router, type Request, type Response } from "express";
 import { getOrgCredentials } from "./orgStore.ts";
 import { restUrl, sfJson, SfError } from "./salesforce.ts";
@@ -94,4 +95,17 @@ queryApi.post("/note", route(async ({ orgId, documentId }, wire) => {
   const url = restUrl(getOrgCredentials(orgId).myDomain, `/sobjects/ContentNote/${documentId}/Content`);
   const content = await sfJson({ orgId, method: "GET", label: "Read note", url, wire, responseText: true });
   return { content };
+}));
+
+queryApi.post("/crm-graphql", route(async ({ orgId, preset, accountId, after }, wire) => {
+  if (preset !== "account" && preset !== "stages") throw Error("Choose a CRM question.");
+  if (preset === "account" && !crmAccountId(accountId)) throw Error("Enter a Salesforce Account ID.");
+  if (after != null && typeof after !== "string") throw Error("Invalid page cursor.");
+  const variables = preset === "account" ? { id: accountId } : { after: after ?? null };
+  const result = await sfJson({
+    orgId, method: "POST", label: preset === "account" ? "Explore CRM account" : "Opportunities by stage",
+    url: restUrl(getOrgCredentials(orgId).myDomain, "/graphql"),
+    body: { query: preset === "account" ? crmQueries.account : crmQueries.stages, variables }, wire,
+  });
+  return { result };
 }));
