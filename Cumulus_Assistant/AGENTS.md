@@ -245,11 +245,14 @@ The Testing Center suite `Cumulus_Assistant_Knowledge_Search` tests the publishe
 | "Search the product catalog for the promotional APY on the 6-month CD." | `DC_Product_Feature_Brochure`, standard 4.25% APY, then the ended May 27 to August 31, 2026 campaign (4.45%) in the past tense. The brochure answers it, or `Data360Search` finds it in `Bank_Documents` after an empty `Product_Catalog` retry |
 | "Search the product catalog for the auto loan closing credit amount." | `DC_Product_Feature_Brochure`, the $150 closing credit and 0.25% APR autopay discount from the ended May 27 to August 31, 2026 Auto Refi and Purchase Drive, in the past tense. Only `Cumulus_Auto_Loan_Offer.pdf` in `Bank_Documents` holds it |
 
-Rerun it from this directory after each publish:
+The spec pins `subjectVersion` (now `v63`). An unpinned suite does not follow the active version: it keeps the version that was active when the suite was last deployed. Until 2026-12-14, every "v63" run of this suite had actually run v62. After each publish, bump `subjectVersion`, redeploy the suite, then rerun it from this directory:
 
 ```bash
+sf agent test create --json --spec tests/Cumulus_Assistant-testing-center.yaml --api-name Cumulus_Assistant_Knowledge_Search --force-overwrite --target-org jdo-gj9q5q
 sf agent test run --json --api-name Cumulus_Assistant_Knowledge_Search --wait 20 --result-format json --target-org jdo-gj9q5q
 ```
+
+To check which version a Testing Center session ran, read its planner prompt from `ssot__AiAgentInteractionStep__dlm` (joined to `ssot__AiAgentInteraction__dlm` on the session ID) and look for text that only one version's instructions contain.
 
 - **Expected failures:** the apply, 6-month CD and auto loan cases leave the topic blank, and the apply case also leaves the actions blank, because either route is valid (the offer cases can end in `Product_Questions` or `Data360Search`). Testing Center fails a blank topic, and treats blank actions as "no actions", so those four assertions always fail. Judge those three cases by `output_validation`.
 - **No case-creation case:** the suite runs live actions and could create a real Case. Check the case decline by hand in `sf agent preview start --api-name Cumulus_Assistant` with the same context variables.

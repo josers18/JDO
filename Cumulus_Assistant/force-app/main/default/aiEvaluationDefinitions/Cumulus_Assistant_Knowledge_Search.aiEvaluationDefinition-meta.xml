@@ -3,6 +3,7 @@
     <name>Cumulus Assistant Knowledge Search</name>
     <subjectName>Cumulus_Assistant</subjectName>
     <subjectType>AGENT</subjectType>
+    <subjectVersion>v63</subjectVersion>
     <testCase>
         <expectation>
             <expectedValue>GeneralFAQ</expectedValue>
