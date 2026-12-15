@@ -290,3 +290,22 @@ The suite was first deployed while v60 was active (when the overdraft case was a
     - The CD answer scored 3, but the judge was wrong. The answer gave 4.25% and 4.35% first, and described the campaign in the past tense ("offered", "was set").
   - **Topic and action assertions:** the five expected failures were the only ones.
 - **Tenth suite case (2026-12-15):** "How can she apply?" after a turn-1 answer that lists several commercial loans. In preview, this turn goes `GeneralFAQ` → `Data360Search`, and 2 of 6 v66 previews ended by asking which type of commercial loan. The suite's router re-routes the turn whatever topic the history names, so the case leaves the topic blank and expects only `SearchKnowledgeArticles`. In v66 run `4KBam00000028PhGAI`, it went to `Product_Questions`, which also ended by asking about a loan type ("Does she have a specific loan type or business need in mind?"); it scored 4. v66's no-clarification rule in `Product_Questions` covers only a single named product.
+
+## Update: no "which product or type" question when one is named (2026-12-15, shipped as v67)
+
+- **Problem:** in v66, 2 of 6 two-turn apply previews ("Do we offer commercial loans?" then "How can she apply?") went `GeneralFAQ` → `Data360Search` and ended by asking which type of commercial loan. In v66 suite run `4KBam00000028PhGAI`, `Product_Questions` ended the tenth case with "Does she have a specific loan type or business need in mind?". v66's rule covered only a single named product.
+- **Change in v67:** `Product_Questions` and `Data360Search` both get the same rule. In `Product_Questions` it replaces the v66 sentence:
+  > When the question or the conversation already names a product or a kind of product, such as commercial loans, answer for it and do not ask which product or type the banker means, including at the end of your answer. If the answer differs by product, say so in the answer.
+- **Authoring previews (live actions, validate passed):**
+  - Two-turn apply: 4 of 5 went `GeneralFAQ` → `Data360Search`, and none asked which type. In the fifth, the router answered alone with no subagent and asked which type of commercial loan; no rule covers that path.
+  - Single-turn apply ("How can a client apply for a commercial loan?"): 3 of 3 went to `GeneralFAQ`, 2 then to `Data360Search`. None asked which type.
+  - HELOC 6.99%, CD 4.25%/4.35% before 4.45% in the past tense, mortgage cites 000001391, overdraft cites 000001376.
+- **Published v67 (active 2026-12-15).** v66 is the rollback. The suite is pinned to `subjectVersion: v67`.
+- **Three pinned runs** (`4KBam00000028RJGAY`, `28SvGAI`, `28UXGAY`): `output_validation` passed 30 of 30. Topic and action assertions failed only on the six expected cases.
+  - **Scores of 3, checked against the answers:**
+    - Run 2, CD (case 9): judge error. The answer gave 4.25% and 4.35% first and described the campaign in the past tense ("offered", "applied").
+    - Run 2, apply (case 5): judge error in substance. The answer gave the Commercial Desk phone number and client portal and asked no question; the judge wanted the brochures cited.
+    - Run 1, apply (case 5): real. `Product_Questions` ended with "Which commercial loan type is she considering—term loan, commercial real estate, equipment, or SBA?"
+  - **Score of 4 with the same question:** run 1, case 4 ended with "Which type of commercial financing is she considering?"
+  - HELOC scored 4 in run 1 for extra detail; it gave 6.99%. Everything else scored 5.
+- **Against the done bar:** v67 does not fully pass. The apply cases routed to `Product_Questions` still ended with a type question in 2 of 6 case runs (1 in 3), so case 5 has a real 3. There is no HELOC, CD, mortgage or overdraft regression, and v67 is no worse than v66 on the apply cases. The likely source, not yet confirmed with a trace, is the brochure prompt's "Always end with a brief, friendly closing line inviting follow-up questions", which the model turns into a which-type question that `Product_Questions` repeats.
