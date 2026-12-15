@@ -1,0 +1,417 @@
+{
+  "description": "Web engagement events (page views, applications, contact requests) linked to accounts through identity resolution: device id to unified link to CRM account.",
+  "objects": {
+    "Account6": {
+      "description": "CRM accounts that can be linked to web visitors through the unified link table.",
+      "fields": {
+        "Account_Description5": {
+          "description": "Free-text description of the CRM account record."
+        },
+        "Account_Id9": {
+          "description": "Unique CRM account identifier (the account grain). Account Name is not guaranteed unique, so use this id to count or group distinct accounts."
+        },
+        "Account_Name6": {
+          "description": "Display name of the CRM account: a person full name or a business name. Not unique."
+        },
+        "Account_Number7": {
+          "description": "Account number assigned in the CRM. Often empty."
+        },
+        "Account_Source5": {
+          "description": "Source or channel through which the account was created."
+        },
+        "Account_Type5": {
+          "description": "Account type code from the CRM (an identifier, not a readable label)."
+        },
+        "Bill_Contact_Address5": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Address5": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Email5": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Phone5": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Created_Date25": {
+          "description": "Date and time the account record was created."
+        },
+        "Data_Source39": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object39": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Earnings_Path5": {
+          "description": "File path of the earnings (10-Q) document linked to the account for document search. Empty for nearly all accounts.",
+          "visible": false
+        },
+        "Effective_Date5": {
+          "description": "Date the account record became effective."
+        },
+        "End_Date5": {
+          "description": "Date the account record ended or was closed. Empty while the account is open."
+        },
+        "External_Record_Id19": {
+          "description": "Identifier of the account in the external source system.",
+          "visible": false
+        },
+        "Individual5": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Internal_Organization30": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Key_Qualifier_Account_Id5": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Account_Name": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Bill_Contact_Address5": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Individual5": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Parent_Account": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Party5": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Sales_Phone": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "KYC_Path5": {
+          "description": "File path of the KYC form linked to the account for document search. Empty for nearly all accounts.",
+          "visible": false
+        },
+        "Last_Activity_Date5": {
+          "description": "Date and time of the most recent recorded activity on the account."
+        },
+        "Last_Modified_Date23": {
+          "description": "Date and time the account record was last modified."
+        },
+        "Parent_Account": {
+          "description": "Identifier of the parent CRM account, if any; used for joins.",
+          "visible": false
+        },
+        "Party19": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Primary_Industry5": {
+          "description": "Primary industry of the account, for example Restaurant, Retail Trade, Healthcare. Personal marks individual consumer accounts."
+        },
+        "Sales_Phone": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "UnifiedProfileId5": {
+          "description": "Unified individual profile identifier from identity resolution; used for joins.",
+          "visible": false
+        },
+        "Annual_Revenue_Amount5": {
+          "description": "Annual revenue of the account in USD; filled for business accounts. Higher means a larger company. Prefer average or median; summing mixes unrelated companies."
+        },
+        "Employee_Count5": {
+          "description": "Number of employees at the account (business accounts). Higher means a larger company. Prefer average or median over a sum."
+        }
+      }
+    },
+    "CumulusWeb_Engagements": {
+      "description": "Web interaction events (page views, applications, contact requests) with device, browser and session context. One row per event.",
+      "fields": {
+        "category1": {
+          "description": "Event category; always Engagement in current data."
+        },
+        "cdp_sys_BrowserName": {
+          "description": "Browser name detected from the user agent."
+        },
+        "cdp_sys_BrowserRenderEngine": {
+          "description": "Browser rendering engine."
+        },
+        "cdp_sys_BrowserVendor": {
+          "description": "Browser vendor."
+        },
+        "cdp_sys_BrowserVersion": {
+          "description": "Browser version."
+        },
+        "cdp_sys_DeviceManufacturer": {
+          "description": "Device manufacturer."
+        },
+        "cdp_sys_DeviceModel": {
+          "description": "Device model."
+        },
+        "cdp_sys_DeviceType": {
+          "description": "Device type: Desktop, Smartphone, Tablet or Unrecognized."
+        },
+        "cdp_sys_IsBrowser": {
+          "description": "True when the event came from a web browser."
+        },
+        "cdp_sys_OSFamily": {
+          "description": "Operating system family."
+        },
+        "cdp_sys_OSVendor": {
+          "description": "Operating system vendor."
+        },
+        "cdp_sys_OSVersion": {
+          "description": "Operating system version."
+        },
+        "cdp_sys_UserAgent": {
+          "description": "Raw user agent string of the visitor."
+        },
+        "Data_Source38": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object38": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "dateTime": {
+          "description": "Date and time of the web event."
+        },
+        "deviceId1": {
+          "description": "Anonymous device identifier of the visitor; links to an account through the unified link table.",
+          "visible": false
+        },
+        "eventId": {
+          "description": "Unique web event identifier.",
+          "visible": false
+        },
+        "eventType": {
+          "description": "Event type; always webInteractions in current data."
+        },
+        "Key_Qualifier_deviceId": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_eventId": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_webInteractions_userEmail": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_webInteractions_userId": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "sessionId": {
+          "description": "Browser session identifier; count distinct values for sessions."
+        },
+        "webInteractions_applicationId": {
+          "description": "Identifier of the product application the visitor started."
+        },
+        "webInteractions_applicationStatus": {
+          "description": "Application status: save_draft, cancel_app, submit_app or Submitted. Empty for non-application events."
+        },
+        "webInteractions_contactName": {
+          "description": "Name given on a contact request form."
+        },
+        "webInteractions_contactPhone": {
+          "description": "Phone number given on a contact request form."
+        },
+        "webInteractions_contactRequestId": {
+          "description": "Identifier of a contact request."
+        },
+        "webInteractions_contactRequestType": {
+          "description": "Kind of contact requested, for example Advisor Contact Request or Business Banker. Empty for non-contact events."
+        },
+        "webInteractions_pageTitle": {
+          "description": "Title of the page viewed, for example Welcome, Your Dashboard, Apply Now, Login (all suffixed - Cumulus Bank)."
+        },
+        "webInteractions_productType": {
+          "description": "Product or page area viewed, for example Welcome, Your Dashboard, Login, Apply Now, Checking Accounts. Values can have trailing spaces."
+        },
+        "webInteractions_siteSection": {
+          "description": "Site section of the page; Cumulus Website for web events."
+        },
+        "webInteractions_sourcePageType": {
+          "description": "Type of the page that produced the event."
+        },
+        "webInteractions_sourceUrl": {
+          "description": "URL of the page where the event occurred."
+        },
+        "webInteractions_sourceUrlReferrer": {
+          "description": "URL of the referring page."
+        },
+        "webInteractions_userEmail": {
+          "description": "Email address of the signed-in visitor, when known."
+        },
+        "webInteractions_userId": {
+          "description": "User id of the signed-in visitor, when known.",
+          "visible": false
+        },
+        "webInteractions_requestedAmount": {
+          "description": "Amount requested on an application, in USD. Sparse (few events); extreme values are outliers. Use the average or maximum, not a sum."
+        }
+      }
+    },
+    "Unified_Account_Acc": {
+      "description": "Unified account profiles produced by identity resolution, combining several source records into one account.",
+      "fields": {
+        "Account_Description5": {
+          "description": "Free-text description of the CRM account record."
+        },
+        "Account_Name6": {
+          "description": "Display name of the CRM account: a person full name or a business name. Not unique."
+        },
+        "Account_Number7": {
+          "description": "Account number assigned in the CRM. Often empty."
+        },
+        "Account_Source5": {
+          "description": "Source or channel through which the account was created."
+        },
+        "Account_Type5": {
+          "description": "Account type code from the CRM (an identifier, not a readable label)."
+        },
+        "Bill_Contact_Address5": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Address5": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Email5": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Phone5": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Created_Date25": {
+          "description": "Date and time the account record was created."
+        },
+        "Earnings_Path5": {
+          "description": "File path of the earnings (10-Q) document linked to the account for document search. Empty for nearly all accounts.",
+          "visible": false
+        },
+        "Effective_Date5": {
+          "description": "Date the account record became effective."
+        },
+        "End_Date5": {
+          "description": "Date the account record ended or was closed. Empty while the account is open."
+        },
+        "External_Record_Id19": {
+          "description": "Identifier of the account in the external source system.",
+          "visible": false
+        },
+        "Individual5": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Internal_Organization30": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "KYC_Path5": {
+          "description": "File path of the KYC form linked to the account for document search. Empty for nearly all accounts.",
+          "visible": false
+        },
+        "Last_Activity_Date5": {
+          "description": "Date and time of the most recent recorded activity on the account."
+        },
+        "Last_Modified_Date23": {
+          "description": "Date and time the account record was last modified."
+        },
+        "Parent_Account": {
+          "description": "Identifier of the parent CRM account, if any; used for joins.",
+          "visible": false
+        },
+        "Party19": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Primary_Industry5": {
+          "description": "Primary industry of the account, for example Restaurant, Retail Trade, Healthcare. Personal marks individual consumer accounts."
+        },
+        "Sales_Phone": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "UnifiedProfileId5": {
+          "description": "Unified individual profile identifier from identity resolution; used for joins.",
+          "visible": false
+        },
+        "Unified_Account_Id": {
+          "description": "Unified account identifier (identity resolution output); links to the link table.",
+          "visible": false
+        },
+        "Annual_Revenue_Amount5": {
+          "description": "Annual revenue of the account in USD; filled for business accounts. Higher means a larger company. Prefer average or median; summing mixes unrelated companies."
+        },
+        "Employee_Count5": {
+          "description": "Number of employees at the account (business accounts). Higher means a larger company. Prefer average or median over a sum."
+        }
+      }
+    },
+    "Unified_Link_Account_Acc1": {
+      "description": "Link table connecting source records (CRM accounts and web devices) to their unified account.",
+      "fields": {
+        "Account_Id9": {
+          "description": "Identifier of the source record being linked (a CRM account id or a device id).",
+          "visible": false
+        },
+        "Created_Date25": {
+          "description": "Date and time the link was created."
+        },
+        "Data_Source39": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object39": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Internal_Organization30": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Key_Qualifier_Id2": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Match_Keys1": {
+          "description": "Identity resolution match keys (JSON) that produced the link. Internal.",
+          "visible": false
+        },
+        "Unified_Account_Id": {
+          "description": "Unified account identifier the source record resolves to.",
+          "visible": false
+        },
+        "Priority_Bucket1": {
+          "description": "Identity resolution priority bucket of the link; 5 for every row in current data. Not an analytic measure.",
+          "visible": false
+        }
+      }
+    }
+  },
+  "bp_lines": [
+    "# The Account object holds CRM accounts (people, businesses and households as separate rows). This model has no household roll-up: report per account and do not sum members into a household.",
+    "# Join path: web Device Id to Unified Link Source Record Id, then Unified Record Id to the unified account, and the link also reaches the CRM account. Count events with the event count measure and sessions by distinct Session Id.",
+    "# Most events are anonymous page views; application status, contact request and requested amount are populated only on application and contact events."
+  ],
+  "calc_descriptions": {}
+}

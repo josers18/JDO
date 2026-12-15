@@ -1,0 +1,209 @@
+{
+  "description": "Banking transactions (debits, credits, purchases) per financial account, with category, status, merchant code and amount in USD. Linked to CRM accounts by account id.",
+  "objects": {
+    "Account": {
+      "description": "",
+      "fields": {
+        "Account_Description": {
+          "description": "Free-text description of the CRM account record."
+        },
+        "Account_Id": {
+          "description": "Unique CRM account identifier (the account grain). Account Name is not guaranteed unique, so use this id to count or group distinct accounts."
+        },
+        "Account_Name": {
+          "description": "Display name of the CRM account: a person full name or a business name. Not unique."
+        },
+        "Account_Number": {
+          "description": "Account number assigned in the CRM. Often empty."
+        },
+        "Account_Source": {
+          "description": "Source or channel through which the account was created."
+        },
+        "Account_Type": {
+          "description": "Account type code from the CRM (an identifier, not a readable label)."
+        },
+        "Bill_Contact_Address": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Address": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Email": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Phone": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Created_Date": {
+          "description": "Date and time the account record was created."
+        },
+        "Data_Source": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Earnings_Path": {
+          "description": "File path of the earnings (10-Q) document linked to the account for document search. Empty for nearly all accounts.",
+          "visible": false
+        },
+        "Effective_Date": {
+          "description": "Date the account record became effective."
+        },
+        "End_Date": {
+          "description": "Date the account record ended or was closed. Empty while the account is open."
+        },
+        "External_Record_Id": {
+          "description": "Identifier of the account in the external source system.",
+          "visible": false
+        },
+        "Individual": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Internal_Organization": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Key_Qualifier_Account_Id": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Bill_Contact_Address": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Individual": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Party": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "KYC_Path": {
+          "description": "File path of the KYC form linked to the account for document search. Empty for nearly all accounts.",
+          "visible": false
+        },
+        "Last_Activity_Date": {
+          "description": "Date and time of the most recent recorded activity on the account."
+        },
+        "Last_Modified_Date": {
+          "description": "Date and time the account record was last modified."
+        },
+        "Party": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Primary_Industry": {
+          "description": "Primary industry of the account, for example Restaurant, Retail Trade, Healthcare. Personal marks individual consumer accounts."
+        },
+        "UnifiedProfileId": {
+          "description": "Unified individual profile identifier from identity resolution; used for joins.",
+          "visible": false
+        },
+        "Annual_Revenue_Amount": {
+          "description": "Annual revenue of the account in USD; filled for business accounts. Higher means a larger company. Prefer average or median; summing mixes unrelated companies."
+        },
+        "Employee_Count": {
+          "description": "Number of employees at the account (business accounts). Higher means a larger company. Prefer average or median over a sum."
+        }
+      }
+    },
+    "Financial_Account_Transaction": {
+      "description": "",
+      "fields": {
+        "ContactID": {
+          "description": "CRM contact (customer) id of the transaction owner.",
+          "visible": false
+        },
+        "Currency": {
+          "description": "Transaction currency code. All current data is USD."
+        },
+        "Data_Source": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Description": {
+          "description": "Transaction description; carries the merchant category text. Show it alongside amount for merchant detail."
+        },
+        "Financial_Account": {
+          "description": "Financial account the transaction posts to; the default grouping for balances.",
+          "visible": false
+        },
+        "Financial_Account_Transaction_Id": {
+          "description": "Unique transaction identifier.",
+          "visible": false
+        },
+        "Financial_Account_Transaction_Status": {
+          "description": "Status of the transaction: Posted or Pending."
+        },
+        "Financial_Account_Transaction_Type": {
+          "description": "Direction of the transaction: Credit (money in) or Debit (money out)."
+        },
+        "Financial_Transaction_Category": {
+          "description": "Spending or income category, for example Food and Dining, Shopping, Paycheck, Bills and Utilities."
+        },
+        "Internal_Organization": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Key_Qualifier_ContactID": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Financial_Account": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Financial_Account_Transaction_Id": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_SFAccountID": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Merchant_Category_Code": {
+          "description": "Merchant category label, for example Grocery Stores and Supermarkets or Eating Places and Restaurants. Use it for merchant and spend category questions."
+        },
+        "Name": {
+          "description": "Internal transaction reference (FS- prefixed id); empty for many rows.",
+          "visible": false
+        },
+        "SFAccountID": {
+          "description": "CRM account id of the account holder; joins to Account Id.",
+          "visible": false
+        },
+        "Source_Transaction_Type": {
+          "description": "Source system transaction type code: Credit (inflow) or Debit (outflow)."
+        },
+        "Transaction_Date": {
+          "description": "Date and time the transaction occurred."
+        },
+        "Transaction_Posted_Date": {
+          "description": "Date and time the transaction posted to the account."
+        },
+        "Transaction_Amount": {
+          "description": "Transaction amount in USD, always positive. Direction comes from Credit or Debit; use Debit for spend and Credit for income. Large values are outliers."
+        }
+      }
+    }
+  },
+  "bp_lines": [
+    "# The Account object holds CRM accounts (people, businesses and households as separate rows). This model has no household roll-up: report per account and do not sum members into a household.",
+    "# Transaction Amount is stored as a positive USD value; the sign is carried by Credit (inflow) or Debit (outflow). Subtract Debit from Credit for net flow.",
+    "# Account Name is not unique; count or group accounts by Account Id."
+  ],
+  "calc_descriptions": {}
+}

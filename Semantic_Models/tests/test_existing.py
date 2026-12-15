@@ -1,0 +1,115 @@
+"""Task 9: <Base>_Enriched extensions carry AI context without touching the base models (offline)."""
+import html
+import json
+from pathlib import Path
+
+import pytest
+
+import build
+import sdm_lib as L
+
+ROOT = Path(__file__).resolve().parent.parent
+BASES = ["Financial_Accounts", "Transactions", "Trades", "Web_Engagements", "CSAT_NPS_Model"]
+OVERRIDE_PROPS = {"Description", "Visibility"}
+
+
+def backup(base):
+    return json.loads((ROOT / "backups" / f"{base}.v67.0.json").read_text())
+
+
+def fields(obj):
+    return obj.get("semanticDimensions", []) + obj.get("semanticMeasurements", [])
+
+
+def cost(text):  # the API escapes each apostrophe to &#39; (+4 characters)
+    return len(text) + 4 * text.count("'")
+
+
+@pytest.mark.parametrize("base", BASES)
+def test_every_visible_field_described_after_merge(base):
+    ext = build.build_extension(base)
+    eobjs = {o["apiName"]: o for o in ext["semanticDataObjects"]}
+    for obj in backup(base)["semanticDataObjects"]:
+        e = eobjs.get(obj["apiName"], {})
+        efields = {f["apiName"]: f for f in fields(e)}
+        for f in fields(obj):
+            o = efields.get(f["apiName"], {})
+            visible = o.get("isVisible", f["isVisible"])
+            desc = o.get("description") or f.get("description")
+            if visible:
+                assert desc, f"{base}.{obj['apiName']}.{f['apiName']} has no description after merge"
+        assert e.get("description") or obj.get("description"), f"{base}.{obj['apiName']} object has no description"
+
+
+@pytest.mark.parametrize("base", BASES)
+def test_overrides_carry_markers(base):
+    ext = build.build_extension(base)
+    assert ext["baseModels"] == [{"apiName": base}]
+    assert ext["apiName"] == f"{base}_Enriched"
+    base_objs = {o["apiName"]: o for o in backup(base)["semanticDataObjects"]}
+    for o in ext["semanticDataObjects"]:
+        assert o["baseModelApiName"] == base and o["semanticOverridePolicyType"] == "Merge"
+        bo = base_objs[o["apiName"]]
+        bf = {f["apiName"]: f for f in fields(bo)}
+        for f in fields(o):
+            b = bf[f["apiName"]]
+            changed = set()
+            if html.unescape(f.get("description") or "") != html.unescape(b.get("description") or ""):
+                changed.add("Description")
+            if f["isVisible"] != b["isVisible"]:
+                changed.add("Visibility")
+            assert changed, f"{o['apiName']}.{f['apiName']} is listed but unchanged"
+            assert set(f["overriddenProperties"]) == changed and len(f["overriddenProperties"]) == len(changed)
+            assert f["semanticOverridePolicyType"] == "Merge"
+    for key in ("semanticCalculatedDimensions", "semanticCalculatedMeasurements"):
+        for c in ext[key]:
+            assert c["overriddenProperties"] == ["Description"] and c["semanticOverridePolicyType"] == "Merge"
+
+
+@pytest.mark.parametrize("base", BASES)
+def test_only_overridable_properties_are_overridden(base):
+    ext = build.build_extension(base)
+    props = set()
+    for o in ext["semanticDataObjects"]:
+        props |= set(o.get("overriddenProperties", []))
+        for f in fields(o):
+            props |= set(f["overriddenProperties"])
+    for key in ("semanticCalculatedDimensions", "semanticCalculatedMeasurements"):
+        for c in ext[key]:
+            props |= set(c["overriddenProperties"])
+    assert props <= L.OVERRIDABLE and props <= OVERRIDE_PROPS
+
+
+@pytest.mark.parametrize("base", BASES)
+def test_existing_bp_preserved(base):
+    """BusinessPreferences replace the base value, so every base line must be copied verbatim."""
+    ext_lines = {l.strip() for l in ext_bp(base).split("\n")}
+    base_text = html.unescape(backup(base).get("businessPreferences") or "")
+    for line in base_text.split("\n"):
+        if line.strip():
+            assert line.strip() in ext_lines, f"{base}: base BP line lost: {line[:60]}"
+    assert ext_bp(base).startswith(base_text.rstrip("\n")) or not base_text
+
+
+def ext_bp(base):
+    return build.build_extension(base)["businessPreferences"]
+
+
+@pytest.mark.parametrize("base", BASES)
+def test_base_agent_enabled_mirrored(base):
+    assert build.build_extension(base)["agentEnabled"] == backup(base)["agentEnabled"]
+
+
+@pytest.mark.parametrize("base", BASES)
+def test_no_sentiment_and_descriptions_fit(base):
+    raw = (ROOT / "existing" / f"{base}.json").read_text()
+    assert "sentiment" not in raw.lower()
+    ext = build.build_extension(base)
+    texts = [ext["description"]]
+    for o in ext["semanticDataObjects"]:
+        texts.append(o.get("description") or "")
+        texts += [f.get("description") or "" for f in fields(o)]
+    for key in ("semanticCalculatedDimensions", "semanticCalculatedMeasurements"):
+        texts += [c.get("description") or "" for c in ext[key]]
+    for t in texts:
+        assert cost(html.unescape(t)) <= 255, t

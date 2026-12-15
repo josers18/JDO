@@ -46,3 +46,15 @@ Fix round 1 re-run (best-offer and Account Name guidance):
 | Question | Generated query (abridged) | Verdict |
 |---|---|---|
 | Which accounts have the highest conversion probability for offers right now? | `DIMENSIONS Account_Name, Offers_Action_Code, Offers_Product_Family, Offers_Recommended_Channels MEASURES AVG(Offers_Conversion_Probability) WHERE Account_Name IS NOT NULL ORDER BY ... DESC LIMIT 10` -> Colleen D Garcia 48.24 (CRC-ACQ), Cohen-Myers Enterprises 47.83 (BIZ-CHK), Natalie M Ochoa 46.60 ... | IMPROVED, RESIDUAL. The agent now groups by account and action code, so each row is a single offer's probability rather than a mean across ~12 offers (top values 46.5 to 48.2 against 28.3 before): effectively the highest single offers. It still wraps the measure in AVG (its explanation says "highest average offer conversion probability"), does not filter Recommended Action Rank = 1, still groups by Account Name (not Account Id, which is hidden), and an account can appear more than once in principle. Residual, model not changed again (Ruling 10). |
+
+# Agent checks: existing-model extensions (Task 9, 2026-12-15, written by the implementer; no live Analytics agent run)
+
+Each question is one the new description or BP text is meant to improve. The expected behavior is what the extension text instructs. Run it through `analyze_data` on the `_Enriched` model and on the base to compare; the base-vs-extension row comparison of `tests/baseline.json` queries was run live (all match, see task-9-report.md).
+
+| Model | Question | Expected behavior from the added text |
+|---|---|---|
+| Financial_Accounts_Enriched | What is the current total deposit balance? | Filters Deposits to the latest Snapshot Date (BP and field text) instead of summing balances across all snapshots. |
+| Transactions_Enriched | How much did customers spend last month? | Uses Debit only and Transaction Amount (positive USD); Credit is income (BP lines kept from the base plus the sign note). |
+| Trades_Enriched | What was the total trade value by instrument for confirmed trades? | Filters Trade Status = Confirmed and groups by Currency before adding (USD, GBP, EUR). |
+| Web_Engagements_Enriched | How many web sessions led to a submitted application? | Counts distinct Session Id with Application Status in (submit_app, Submitted); notes anonymous visitors are not tied to accounts. |
+| CSAT_NPS_Model_Enriched | Which accounts have the lowest average CSAT? | Averages CSAT_SCORE (0 to 100, higher is better), orders ascending, groups by Account Id rather than the non-unique Account Name. |
