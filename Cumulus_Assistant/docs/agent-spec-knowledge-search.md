@@ -267,3 +267,25 @@ The suite was first deployed while v60 was active (when the overdraft case was a
     - Four answers scored 4 because the judge marked down extra detail: HELOC in `287xGAA`, Regulation D in `289ZGAQ`, and the apply case in `28BBGAY` and `28CnGAI`.
   - **Topic assertions:** apart from the four blank-expectation false negatives, the only failure was in `287xGAA`, where the mortgage case went to `Product_Questions` instead of `GeneralFAQ`. Its answer still scored 5, and the router is unchanged in v64.
 - `scripts/summarize_suite_results.py` prints these runs and flags each score below 5 with the judge's explanation.
+
+## Update: always search the articles for documents and processes (2026-12-15, v65 not used, shipped as v66)
+
+- **Problem:** in a v64 suite run, the mortgage pre-approval case went to `Product_Questions`. Its reply gave only the brochure's general document list and did not search the articles, so article 000001391 was not cited.
+- **v65 (published, do not activate):** `Product_Questions` always called `SearchKnowledgeArticles` for how a client applies, which documents are needed or how a process works, and led with the article. In suite run `4KBam00000028HdGAI`, the commercial loan apply case scored 2: the reply said the articles did not cover applying and asked which loan type.
+- **Change in v66 (`Product_Questions` instructions only):** the rule covers only which documents are needed or how a process works. When an article covers the question, the reply leads with it and cites the title and article number. When no article covers it, the reply answers from the brochure and does not mention the articles. The reply does not ask which product the banker means when the question or conversation already names one:
+  > If the question is which documents are needed or how a process works, always call SearchKnowledgeArticles with the key words of the question, even when the action's answer already covers it. If an article covers it, lead with the article's answer and cite it as title and article number, then add details from the action's answer only where they add to the article. If no article covers it, answer from the action's answer and do not mention the articles. Do not ask which product the banker means when the question or the conversation already names one.
+- **Suite:** the mortgage case no longer sets `expectedTopic`, because both `GeneralFAQ` and `Product_Questions` search the articles. The suite now has five expected topic and action assertion failures.
+- **Authoring previews (live actions, validate passed):**
+  - Mortgage: 3 of 3 previews went to `Product_Questions`, searched the articles and cited 000001391.
+  - HELOC: the answer gave 6.99%.
+  - CD: 4.25% came before 4.45%.
+  - Single-turn Business Term Loan apply: no reply asked which product. 1 of 3 replies opened by saying the articles do not cover it.
+  - Two-turn apply ("Do we offer commercial loans?" then "How can she apply?"): it went `GeneralFAQ` → `Data360Search`, which did not change in v66. 1 of 2 previews asked which type of commercial loan.
+- **Published v66 (active 2026-12-15).** v64 is the rollback. The suite is pinned to `subjectVersion: v66`.
+- **Three pinned runs** (`4KBam00000028JFGAY`, `28KrGAI`, `28MTGAY`): `output_validation` passed 27 of 27.
+  - **Mortgage:** scored 5 in all three runs. It went to `GeneralFAQ`, called `SearchKnowledgeArticles` and cited 000001391.
+  - **Apply:** scored 5 in all three runs. Two went to `Product_Questions`, one to `Data360Search`.
+  - **Scores below 5 in `28MTGAY`:**
+    - The overdraft answer scored 4 because the judge marked down extra detail and an offer to compare fees.
+    - The CD answer scored 3, but the judge was wrong. The answer gave 4.25% and 4.35% first, and described the campaign in the past tense ("offered", "was set").
+  - **Topic and action assertions:** the five expected failures were the only ones.

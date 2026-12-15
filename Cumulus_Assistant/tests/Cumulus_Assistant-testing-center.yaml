@@ -2,7 +2,7 @@ name: "Cumulus Assistant Knowledge Search"
 subjectType: AGENT
 subjectName: Cumulus_Assistant
 # Pin the version: an unpinned suite keeps the version that was active when it was deployed.
-subjectVersion: v64
+subjectVersion: v66
 
 # Runs on Julie E Morris's Account (jdo-gj9q5q). No case creation here: these tests run live actions.
 testCases:
@@ -28,8 +28,8 @@ testCases:
       - name: currentObjectApiName
         value: Account
 
+  # Either topic is valid: the router sends it to GeneralFAQ or Product_Questions, and both search the articles (v66).
   - utterance: "What documents does a client need for mortgage pre-approval?"
-    expectedTopic: GeneralFAQ
     expectedActions:
       - SearchKnowledgeArticles
     expectedOutcome: "Lists the documents a client needs for mortgage pre-approval, taken from the Mortgage Pre-Approval Process article (000001391), and cites it as a source."

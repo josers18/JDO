@@ -3,7 +3,7 @@
     <name>Cumulus Assistant Knowledge Search</name>
     <subjectName>Cumulus_Assistant</subjectName>
     <subjectType>AGENT</subjectType>
-    <subjectVersion>v64</subjectVersion>
+    <subjectVersion>v66</subjectVersion>
     <testCase>
         <expectation>
             <expectedValue>GeneralFAQ</expectedValue>
@@ -58,7 +58,6 @@
     </testCase>
     <testCase>
         <expectation>
-            <expectedValue>GeneralFAQ</expectedValue>
             <name>topic_sequence_match</name>
         </expectation>
         <expectation>
