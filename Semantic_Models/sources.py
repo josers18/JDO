@@ -24,6 +24,7 @@ class Source:
     label: str = ""                    # object label (defaults to name)
     description: str = ""              # object description for agents
     join_field: str = "Account_Id"     # Account dimension apiName joined to `key`
+    per_account_type: bool = False     # all-segment source whose values are per account type (see coverage_lines)
     latest_suffix: str = ""            # keeps Latest_<Metric>_<suffix>_clc unique when two sources share a DMO
 
 
@@ -78,13 +79,35 @@ SOURCES: dict[str, Source] = {s.name: s for s in (
            label="Esri (mailing zip)", join_field="Mailing_Postal_Code", latest_suffix="Mailing",
            description="Esri geography profile per zip code, joined to the person's mailing postal code. "
                        "Zip-level data, not account-level."),
+    Source("WorldCheck", "Risk_Credit_Enrichment", "BT_WorldCheck_AML__dlm",
+           "account_id__c", "profile_date__c",
+           (LM("sanctions_hit__c", "COUNT_TRUE"), LM("pep_hit__c", "COUNT_TRUE"),
+            LM("adverse_media_hit__c", "COUNT_TRUE")),
+           label="WorldCheck AML", per_account_type=True,
+           description="WorldCheck AML screening per account, one snapshot per day: sanctions, PEP and adverse media "
+                       "hits, risk rating and jurisdiction. Use the Latest measures for current hits."),
+    Source("DNB", "Risk_Credit_Enrichment", "BT_DNB_Business_Credit__dlm",
+           "account_id__c", "profile_month__c",
+           (LM("paydex_score__c", "AVG"), LM("composite_risk_score__c", "AVG"), LM("failure_risk_score__c", "AVG"),
+            LM("delinquency_predictor_score__c", "AVG"), LM("average_days_beyond_terms__c", "AVG"),
+            LM("account_id__c", "COUNT_DISTINCT")),
+           label="D&B", per_account_type=True,
+           description="Dun & Bradstreet business credit per account, one snapshot per month: Paydex, risk scores, "
+                       "D&B rating and financial strength. Group by D&B Rating with the latest flag for current ratings."),
+    Source("Moodys", "Risk_Credit_Enrichment", "BT_Moodys_Market_Context__dlm",
+           "account_id__c", "profile_date__c",
+           (LM("market_cap_usd__c", "AVG"), LM("annual_revenue_usd__c", "SUM"), LM("employee_count__c", "SUM"),
+            LM("daily_volatility_pct__c", "AVG"), LM("rating_agency_flag_count__c", "SUM")),
+           label="Moody's", per_account_type=True,
+           description="Moody's market context per account, one snapshot per day: market cap, revenue, volatility, "
+                       "credit rating and outlook. Use the Latest measures for current values."),
 )}
 
 # model apiName -> source names, in build order
 MODELS: dict[str, list[str]] = {
     "Wealth_Household_Enrichment": ["MoneyGuidePro", "PlaidHeldAway", "MSCI", "Claritas", "CoreLogic",
                                    "EsriBilling", "EsriMailing"],
-    "Risk_Credit_Enrichment": [],
+    "Risk_Credit_Enrichment": ["WorldCheck", "DNB", "Moodys"],
     "Business_Firmographics_Signals": [],
     "Engagement_Offers_Enrichment": [],
 }

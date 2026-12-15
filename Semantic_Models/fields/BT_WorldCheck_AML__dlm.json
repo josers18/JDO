@@ -1,0 +1,50 @@
+{
+  "account_id__c": {
+    "description": "Number of distinct accounts screened by WorldCheck AML. Group by a risk field with Is Latest WorldCheck AML Snapshot = true for current distributions.",
+    "label": "Accounts"
+  },
+  "adverse_media_categories__c": {
+    "description": "Categories of adverse media found for the account in this screening; empty when none.",
+    "label": "Adverse Media Categories"
+  },
+  "adverse_media_hit__c": {
+    "description": "True when the screening found adverse media about the account.",
+    "label": "Adverse Media Hit"
+  },
+  "case_reference__c": {
+    "description": "WorldCheck case reference for the screening; empty when no case was opened.",
+    "label": "Case Reference"
+  },
+  "change_since_last_run__c": {
+    "description": "Whether this screening is New, Changed or Unchanged versus the previous run.",
+    "label": "Change Since Last Run"
+  },
+  "last_screened_at__c": {
+    "description": "When the account was last screened against WorldCheck.",
+    "label": "Last Screened At"
+  },
+  "overall_risk_rating__c": {
+    "description": "WorldCheck overall AML risk rating: Low, Medium, High or Severe. Higher is worse.",
+    "label": "Overall Risk Rating"
+  },
+  "pep_hit__c": {
+    "description": "True when the account matched a politically exposed person.",
+    "label": "PEP Hit"
+  },
+  "profile_date__c": {
+    "description": "Date of the daily WorldCheck screening snapshot.",
+    "label": "Profile Date"
+  },
+  "risk_jurisdiction_code__c": {
+    "description": "Country code of the jurisdiction used for risk assessment.",
+    "label": "Risk Jurisdiction Code"
+  },
+  "risk_jurisdiction_tier__c": {
+    "description": "Jurisdiction risk tier: Low, Medium, High or Prohibited. Higher is worse.",
+    "label": "Risk Jurisdiction Tier"
+  },
+  "sanctions_hit__c": {
+    "description": "True when the account matched a sanctions list in this screening.",
+    "label": "Sanctions Hit"
+  }
+}

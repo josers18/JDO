@@ -149,13 +149,18 @@ def _segments_text(applies_to: tuple) -> str:
     return f"applies to {' and '.join(present)} accounts; not {absent[0]}."
 
 
+PER_ACCOUNT_TYPE = ("Values are per account type: report the segment asked about; "
+                    "do not sum accounts into a household.")
+
+
 def coverage_lines(sources: list[Source]) -> list[str]:
     """Business-preference lines (single home for the text, reused by extensions)."""
     lines = []
     for s in sources:
         label = s.label or s.name
         who = label if label == s.name else f"{label} ({s.name})"
-        lines.append(f"# {who}: {_segments_text(s.applies_to)}" + (f" {PERSON_ONLY}" if person_only(s) else ""))
+        lines.append(f"# {who}: {_segments_text(s.applies_to)}" + (f" {PERSON_ONLY}" if person_only(s) else "")
+                     + (f" {PER_ACCOUNT_TYPE}" if s.per_account_type else ""))
     lines += [
         "# Current vs trend: use Latest ... measures (and Is Latest ... = true) for current values; "
         "raw (All Snapshots) measures only for trends over time. Never average across snapshots for a current value.",

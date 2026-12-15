@@ -225,5 +225,66 @@
     "where": "d0 IS NOT NULL",
     "truth_sql": "SELECT h.ssot__Id__c, COUNT(DISTINCT p.ssot__Id__c) FROM ssot__Account__dlm p JOIN ssot__AccountContact__dlm ac ON ac.ssot__IndividualId__c = p.PersonContactId__c JOIN ssot__Account__dlm h ON h.ssot__Id__c = ac.ssot__AccountId__c AND h.ssot__RecordType__c = '012am000001mrZpAAI' WHERE p.ssot__DataSourceObjectId__c = 'Account' GROUP BY 1",
     "tolerance": 0.005
+  },
+  {
+    "id": "worldcheck_latest_sanctions_hits",
+    "model": "Risk_Credit_Enrichment",
+    "dims": [],
+    "measures": [
+      "Latest_Sanctions_Hit_clc"
+    ],
+    "truth_sql": "SELECT COUNT(*) FROM BT_WorldCheck_AML__dlm m WHERE m.sanctions_hit__c = true AND m.profile_date__c = (SELECT MAX(x.profile_date__c) FROM BT_WorldCheck_AML__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 179
+    }
+  },
+  {
+    "id": "moodys_latest_market_cap_by_segment",
+    "model": "Risk_Credit_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Market_Cap_Usd_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, AVG(m.market_cap_usd__c) FROM BT_Moodys_Market_Context__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c WHERE m.profile_date__c = (SELECT MAX(x.profile_date__c) FROM BT_Moodys_Market_Context__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Person": 30481177.86,
+      "Household": 44545335.31,
+      "Business": 379129288.1,
+      "Unclassified": 320659904.92
+    }
+  },
+  {
+    "id": "dnb_latest_paydex_by_segment",
+    "model": "Risk_Credit_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Paydex_Score_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, AVG(m.paydex_score__c) FROM BT_DNB_Business_Credit__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_DNB_Business_Credit__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Business": 73.91,
+      "Household": 75.41
+    }
+  },
+  {
+    "id": "dnb_rating_distribution_latest",
+    "model": "Risk_Credit_Enrichment",
+    "dims": [
+      "DNB_Dnb_Rating",
+      "DNB_Is_Latest_clc"
+    ],
+    "measures": [
+      "Latest_Account_Id_clc"
+    ],
+    "where": "d1 = true",
+    "truth_sql": "SELECT m.dnb_rating__c, 'True', COUNT(DISTINCT m.account_id__c) FROM BT_DNB_Business_Credit__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_DNB_Business_Credit__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005
   }
 ]

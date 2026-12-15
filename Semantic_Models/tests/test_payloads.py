@@ -100,6 +100,16 @@ def test_wealth_coverage_rules():
     assert plaid.endswith("applies to Person and Business accounts; not Household.")
 
 
+def test_risk_coverage_rules():
+    m = build.build_model("Risk_Credit_Enrichment")
+    lines = m["businessPreferences"].split("\n")
+    for who in ("WorldCheck", "D&B", "Moody's"):
+        line = next(l for l in lines if l.startswith(f"# {who}"))
+        assert "applies to all account types" in line, line
+        assert "per account type" in line and "segment" in line, line
+        assert "household" in line.lower(), line
+
+
 def test_plaid_has_distinct_account_count():
     m = build.build_model("Wealth_Household_Enrichment")
     latest = next(c for c in m["semanticCalculatedMeasurements"]

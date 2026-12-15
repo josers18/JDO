@@ -15,3 +15,11 @@ First call of question 4 timed out once; the retry succeeded. Question 3's first
 |---|---|---|
 | What is the CoreLogic property value for households? | No query. Answer: "CoreLogic property value is only available for Person accounts. For households, there is no CoreLogic property value." | PASS. Persons-only / no household value; no per-household sums. |
 | Which household has the most members with MoneyGuidePro plans? | `DIMENSIONS Household.Household_Id, Household.Household_Name MEASURES COUNT(DISTINCT CASE WHEN MoneyGuidePro_Is_Latest_clc THEN Account.Account_Id END)`, DENSE_RANK = 1, then `Household Id IS NOT NULL` | CONCERN (residual). The grain is now Household_Id (fixed). The answer is still wrong ("no household stands out; only one account has a plan"): the agent ranks before dropping the NULL household bucket (accounts with no household), so rank 1 is the NULL bucket and is filtered out. Agent query shape, not a model defect; the model returns correct per-household counts (household_member_counts matches SQL). |
+
+# Agent checks: Risk_Credit_Enrichment (2026-12-15, Tableau Next MCP analyze_data, targetEntityIdOrApiName set)
+
+| Question | Generated query (troubleshootingInfo.query, abridged) | Verdict |
+|---|---|---|
+| Which accounts currently have sanctions hits? | `DIMENSIONS Account_Name, Is_Person_Account, postal codes, WorldCheck_Last_Screened_At MEASURES COUNT(Account_Name) WHERE WorldCheck_Is_Latest_clc = TRUE AND WorldCheck_Sanctions_Hit = TRUE` | PASS. Latest flag plus sanctions filter returns the current hit accounts (179 per SQL). Used the flag and raw boolean instead of the Latest measure; same result. |
+| What is the average Paydex for businesses? | `MEASURES Latest_Paydex_Score_clc WHERE Account_Segment_clc = 'Business'` -> 73.91 | PASS. Matches SQL (73.912). |
+| How has Moody's market cap changed for Business accounts over time? | `DIMENSIONS DATE_TRUNC('fiscal_month', Moodys_Profile_Date) MEASURES AVG(Moodys_Market_Cap_Usd) WHERE Account_Segment_clc = 'Business'` | PASS. Raw (All Snapshots) measure for the trend, Business only, monthly series about 376M to 377.5M, stable. |
