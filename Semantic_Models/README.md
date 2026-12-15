@@ -4,7 +4,14 @@ Python (stdlib) tooling that creates and verifies Salesforce Data Cloud semantic
 
 Run offline tests: `cd Semantic_Models && python -m pytest tests -q`
 
-Verified overrides: (pending Task 2)
+Verified overrides: Description, Visibility
+
+Probe `probe_overrides.py` (2026-12-15, `ZZ_Probe_Base` and `ZZ_Probe_Ext`, deleted afterwards), merged GET of the extension:
+
+- Description: overridable (verified earlier).
+- Visibility: overridable (base `isVisible: true`, extension `false` with `overriddenProperties: ["Visibility"]`; merged GET returned `false`).
+- Sentiment: not honored (base `SentimentTypeUpIsGood`, extension `SentimentTypeUpIsBad` with `overriddenProperties: ["Sentiment"]`; merged GET still returned `SentimentTypeUpIsGood`; the write was accepted).
+- BusinessPreferences: replaced, not merged (base `# base rule`, extension `# ext rule`; merged GET returned only `# ext rule`). An extension must carry the base text plus its additions, or fall back to PUT.
 
 ## Distinct counts
 
