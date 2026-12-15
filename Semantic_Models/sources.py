@@ -1,4 +1,4 @@
-"""Source table: which enrichment DMOs feed which model. Tasks 4-7 add the real entries."""
+"""Source table: which enrichment DMOs feed which model."""
 from dataclasses import dataclass
 
 ALL_SEGMENTS = ("Person", "Business", "Household")
@@ -24,13 +24,66 @@ class Source:
     label: str = ""                    # object label (defaults to name)
     description: str = ""              # object description for agents
     join_field: str = "Account_Id"     # Account dimension apiName joined to `key`
+    latest_suffix: str = ""            # keeps Latest_<Metric>_<suffix>_clc unique when two sources share a DMO
 
 
-SOURCES: dict[str, Source] = {}
+LM = LatestMetric
+
+SOURCES: dict[str, Source] = {s.name: s for s in (
+    Source("MoneyGuidePro", "Wealth_Household_Enrichment", "BT_MoneyGuidePro_Financial_Plans__dlm",
+           "account_id__c", "profile_month__c",
+           (LM("total_goal_amount_usd__c", "SUM"), LM("monthly_income_target_usd__c", "SUM"),
+            LM("monte_carlo_success_pct__c", "AVG")),
+           label="MoneyGuidePro",
+           description="MoneyGuidePro financial plans: goals, income targets and Monte Carlo success per account, "
+                       "one snapshot per month. Use the Latest measures for current values."),
+    Source("PlaidHeldAway", "Wealth_Household_Enrichment", "BT_Plaid_Held_Away__dlm",
+           "account_id__c", "profile_month__c",
+           (LM("balance_usd__c", "SUM"), LM("monthly_net_flow_usd__c", "SUM"),
+            LM("held_away_account_id__c", "COUNT_DISTINCT"), LM("is_active__c", "COUNT_TRUE")),
+           applies_to=("Business", "Person"), label="Plaid Held Away",
+           description="Assets held at other institutions (Plaid held-away accounts), one row per held-away account "
+                       "per month. Business and Person accounts only; households have no Plaid data."),
+    Source("MSCI", "Wealth_Household_Enrichment", "BT_MSCI_ESG_Scores__dlm",
+           "account_id__c", "profile_month__c",
+           (LM("esg_score_overall__c", "AVG"), LM("environmental_score__c", "AVG"),
+            LM("controversy_flag_count__c", "SUM"), LM("account_id__c", "COUNT_DISTINCT")),
+           label="MSCI ESG",
+           description="MSCI ESG scores and ratings per account, one snapshot per month. Group by MSCI ESG Rating "
+                       "with Is Latest MSCI ESG Snapshot = true for the current rating distribution."),
+    Source("Claritas", "Wealth_Household_Enrichment", "BT_Claritas_Demographics__dlm",
+           "account_id__c", "profile_month__c",
+           (LM("wealth_propensity_score__c", "AVG"), LM("investment_propensity_score__c", "AVG"),
+            LM("mortgage_propensity_score__c", "AVG")),
+           label="Claritas",
+           description="Claritas demographics, PRIZM segments and propensity scores per account, one snapshot per month."),
+    Source("CoreLogic", "Wealth_Household_Enrichment", "BT_Corelogic_Property__dlm",
+           "account_id__c", "profile_quarter__c",
+           (LM("estimated_property_value__c", "SUM"), LM("equity_usd__c", "SUM"),
+            LM("heloc_opportunity_score__c", "AVG"), LM("is_owner__c", "COUNT_TRUE")),
+           applies_to=("Person",), label="CoreLogic",
+           description="CoreLogic property value, equity, mortgage and risk per person, one snapshot per quarter. "
+                       "Person accounts only; businesses and households have no CoreLogic data."),
+    Source("EsriBilling", "Wealth_Household_Enrichment", "BT_ESRI_GEO_Footprint__dlm",
+           "branch_zip__c", "profile_month__c",
+           (LM("wealth_index__c", "AVG"), LM("median_household_income__c", "AVG"),
+            LM("market_penetration_pct__c", "AVG")),
+           label="Esri (billing zip)", join_field="Billing_Postal_Code", latest_suffix="Billing",
+           description="Esri geography profile per zip code, joined to the account's billing postal code. "
+                       "Zip-level data, not account-level."),
+    Source("EsriMailing", "Wealth_Household_Enrichment", "BT_ESRI_GEO_Footprint__dlm",
+           "branch_zip__c", "profile_month__c",
+           (LM("wealth_index__c", "AVG"), LM("median_household_income__c", "AVG"),
+            LM("market_penetration_pct__c", "AVG")),
+           label="Esri (mailing zip)", join_field="Mailing_Postal_Code", latest_suffix="Mailing",
+           description="Esri geography profile per zip code, joined to the person's mailing postal code. "
+                       "Zip-level data, not account-level."),
+)}
 
 # model apiName -> source names, in build order
 MODELS: dict[str, list[str]] = {
-    "Wealth_Household_Enrichment": [],
+    "Wealth_Household_Enrichment": ["MoneyGuidePro", "PlaidHeldAway", "MSCI", "Claritas", "CoreLogic",
+                                   "EsriBilling", "EsriMailing"],
     "Risk_Credit_Enrichment": [],
     "Business_Firmographics_Signals": [],
     "Engagement_Offers_Enrichment": [],

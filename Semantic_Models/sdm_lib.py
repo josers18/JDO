@@ -66,7 +66,8 @@ def sql(statement: str) -> list[list]:
 def semantic_view(model: str, dims: list[str], measures: list[str], where: str | None = None) -> str:
     d = ", ".join(f"{x} AS d{i}" for i, x in enumerate(dims))
     m = ", ".join(f"{x} AS m{i}" for i, x in enumerate(measures))
-    out = f'SELECT * FROM SEMANTIC_VIEW("{model}" DIMENSIONS {d} MEASURES {m})'
+    dimensions = f"DIMENSIONS {d} " if dims else ""  # measures-only (grand total) queries are valid
+    out = f'SELECT * FROM SEMANTIC_VIEW("{model}" {dimensions}MEASURES {m})'
     return out + (f" WHERE {where}" if where else "")
 
 

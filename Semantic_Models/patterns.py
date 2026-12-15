@@ -37,13 +37,10 @@ def hub_objects() -> list[dict]:
         L.dim("Mailing_Postal_Code", "Mailing Postal Code", "PersonMailingPostalCode__c", "Mailing postal code of a person account."),
         L.dim("Data_Source_Object", "Data Source Object", "ssot__DataSourceObjectId__c", "Source object the row came from; CRM accounts are 'Account'.", visible=False),
     ]
-    account_count = L.distinct_count_meas(
-        "Account_Count", "Account Count", "Account", "Account_Id",
-        "Number of distinct CRM accounts (people, businesses and households).")
     account = L.data_object(
         "Account", "Account", HUB_DMO,
         "CRM accounts: people, businesses and households. Web and identity profile rows are excluded.",
-        account_dims, [account_count],
+        account_dims,
         filters=[{"fieldName": "Account.Data_Source_Object", "operator": "Equals",
                   "value": "Account", "values": []}])
     membership = L.data_object(
@@ -54,10 +51,22 @@ def hub_objects() -> list[dict]:
          L.dim("HM_Individual_Id", "Member Contact Id", "ssot__IndividualId__c", "Contact id of the member.", visible=False)])
     household = L.data_object(
         "Household", "Household", HUB_DMO,
-        "The household account a person belongs to (same Account data in the household role).",
+        "The household account a person belongs to (Account data in the household role, household record type only).",
         [L.dim("Household_Id", "Household Id", "ssot__Id__c", "Household account id.", visible=False),
-         L.dim("Household_Name", "Household Name", "ssot__Name__c", "Name of the household the person belongs to.")])
+         L.dim("Household_Name", "Household Name", "ssot__Name__c", "Name of the household the person belongs to."),
+         L.dim("Household_Record_Type_Id", "Household Record Type Id", "ssot__RecordType__c",
+               "Salesforce record type id (the Household object keeps only the household record type).", visible=False)],
+        filters=[{"fieldName": "Household.Household_Record_Type_Id", "operator": "Equals",
+                  "value": f"{RT}{HOUSEHOLD_RT[0]}", "values": []}])
     return [account, membership, household]
+
+
+def hub_calc_measures() -> list[dict]:
+    """Calculated measures over hub fields. A calc measure inside an object's semanticMeasurements
+    is accepted on write but not queryable (row-level), so it lives at model level."""
+    return [L.distinct_count_meas(
+        "Account_Count", "Account Count", "Account", "Account_Id",
+        "Number of distinct CRM accounts (people, businesses and households).")]
 
 
 def hub_relationships() -> list[dict]:
@@ -111,8 +120,10 @@ def latest_snapshot(source: Source, fields: dict | None = None) -> tuple[dict | 
     for lm in source.latest_metrics:
         meta = fields.get(lm.field, {})
         mlabel = meta.get("label") or label_of(lm.field)
+        sfx = f"_{source.latest_suffix}" if source.latest_suffix else ""
         m = L.calc_meas(
-            f"Latest_{pascal(lm.field)}_clc", f"Latest {mlabel}",
+            f"Latest_{pascal(lm.field)}{sfx}_clc",
+            f"Latest {mlabel}" + (f" ({label})" if sfx else ""),
             _latest_expr(lm.fn, flag_api, obj, field_api(source, lm.field)),
             f"{mlabel} using only each key's latest {label} snapshot (current value). "
             f"{meta.get('description', '')}".strip(),

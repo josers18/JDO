@@ -1,0 +1,23 @@
+{
+  "DataSourceObject__c": "Text",
+  "DataSource__c": "Text",
+  "InternalOrganization__c": "Text",
+  "KQ_account_id__c": "Text",
+  "KQ_record_id__c": "Text",
+  "account_id__c": "Text",
+  "estimated_net_worth_band__c": "Text",
+  "financial_stress_indicator__c": "Text",
+  "generated_at__c": "DateTime",
+  "household_composition__c": "Text",
+  "investment_propensity_score__c": "Number",
+  "life_stage__c": "Text",
+  "mortgage_propensity_score__c": "Number",
+  "org_id__c": "Text",
+  "prizm_lifestyle_group__c": "Text",
+  "prizm_segment_code__c": "Text",
+  "prizm_segment_name__c": "Text",
+  "profile_month__c": "Date",
+  "record_id__c": "Text",
+  "urbanicity__c": "Text",
+  "wealth_propensity_score__c": "Number"
+}

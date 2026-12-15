@@ -1,0 +1,62 @@
+{
+  "Balance_Category__c": {
+    "description": "Banded category of the held-away balance (text).",
+    "label": "Balance Category"
+  },
+  "account_type__c": {
+    "description": "Type of the held-away account at the other institution (checking, savings, investment, etc.).",
+    "label": "Account Type"
+  },
+  "balance_usd__c": {
+    "agg": "Sum",
+    "description": "Balance of the held-away account in US dollars; assets the customer holds at other institutions. Sum for totals.",
+    "direction": "Up",
+    "label": "Balance (USD)",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "held_away_account_id__c": {
+    "description": "Identifier of the held-away account. Count it distinct for number of accounts; there can be several rows per account per month.",
+    "label": "Held Away Account Id"
+  },
+  "institution_name__c": {
+    "description": "Name of the outside institution that holds the account.",
+    "label": "Institution Name"
+  },
+  "institution_type__c": {
+    "description": "Kind of outside institution (bank, brokerage, credit union, etc.).",
+    "label": "Institution Type"
+  },
+  "interest_rate_pct__c": {
+    "agg": "Average",
+    "description": "Interest rate on the held-away account in percent. Average only.",
+    "direction": "Up",
+    "label": "Interest Rate Pct"
+  },
+  "investment_risk_tier__c": {
+    "description": "Risk tier of the held-away investment account (text).",
+    "label": "Investment Risk Tier"
+  },
+  "is_active__c": {
+    "description": "True when the held-away account is active.",
+    "label": "Is Active"
+  },
+  "last_linked_date__c": {
+    "description": "Date the account was last linked through Plaid.",
+    "label": "Last Linked Date"
+  },
+  "last_transaction_date__c": {
+    "description": "Date of the most recent transaction on the held-away account.",
+    "label": "Last Transaction Date"
+  },
+  "monthly_net_flow_usd__c": {
+    "agg": "Sum",
+    "description": "Net money moved into (positive) or out of (negative) the held-away account in the month, in US dollars.",
+    "direction": "Up",
+    "label": "Monthly Net Flow (USD)",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "profile_month__c": {
+    "description": "Monthly snapshot date of the Plaid held-away data. Several rows per account per month (one per held-away account).",
+    "label": "Profile Month"
+  }
+}

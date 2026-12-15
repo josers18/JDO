@@ -60,7 +60,7 @@ def _load(folder: str, dmo: str) -> dict:
 def build_model(name: str) -> dict:
     srcs = [S.SOURCES[n] for n in S.MODELS[name]]
     objects, rels = patterns.hub_objects(), patterns.hub_relationships()
-    cdims, cmeas = [patterns.account_segment()], []
+    cdims, cmeas = [patterns.account_segment()], patterns.hub_calc_measures()
     for s in srcs:
         fields = _load("fields", s.dmo)
         objects.append(build_object(s, _load("dmo_snapshots", s.dmo), fields))

@@ -93,3 +93,7 @@ def test_apply_model_cleanup_error_does_not_mask_message(monkeypatch):
     with pytest.raises(RuntimeError, match="readback boom"):
         L.apply_model({"apiName": "M"})
     assert calls == ["GET", "POST", "GET", "DELETE"]
+
+
+def test_semantic_view_without_dimensions_is_a_grand_total():
+    assert L.semantic_view("M", [], ["M1"]) == 'SELECT * FROM SEMANTIC_VIEW("M" MEASURES M1 AS m0)'

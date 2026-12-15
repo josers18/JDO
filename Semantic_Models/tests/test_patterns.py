@@ -74,11 +74,15 @@ def test_hub_filter_and_logic():
     assert acct["filters"] == [{"fieldName": "Account.Data_Source_Object", "operator": "Equals",
                                 "value": "Account", "values": []}]
     assert acct["filterLogic"] == "1"
-    assert "filters" not in objs["Household"]
+    assert objs["Household"]["filters"] == [{"fieldName": "Household.Household_Record_Type_Id", "operator": "Equals",
+                                             "value": "012am000001mrZpAAI", "values": []}]
+    assert objs["Household"]["filterLogic"] == "1"
     assert objs["Household"]["dataObjectName"] == "ssot__Account__dlm"
     assert objs["Household_Membership"]["dataObjectName"] == "ssot__AccountContact__dlm"
-    count = next(m for m in acct["semanticMeasurements"] if m["apiName"] == "Account_Count") if acct["semanticMeasurements"] else None
-    assert count is not None and count["expression"] == "COUNTD([Account].[Account_Id])"
+    assert acct["semanticMeasurements"] == []
+    (count,) = patterns.hub_calc_measures()
+    assert count["apiName"] == "Account_Count" and count["expression"] == "COUNTD([Account].[Account_Id])"
+    assert count["aggregationType"] == "UserAgg"
     hidden = {d["apiName"] for d in acct["semanticDimensions"] if not d["isVisible"]}
     assert {"Account_Id", "Record_Type_Id", "Person_Contact_Id", "Data_Source_Object"} <= hidden
 
