@@ -2,7 +2,7 @@ name: "Cumulus Assistant Knowledge Search"
 subjectType: AGENT
 subjectName: Cumulus_Assistant
 # Pin the version: an unpinned suite keeps the version that was active when it was deployed.
-subjectVersion: v64
+subjectVersion: v66
 
 # Runs on Julie E Morris's Account (jdo-gj9q5q). No case creation here: these tests run live actions.
 testCases:
@@ -28,8 +28,8 @@ testCases:
       - name: currentObjectApiName
         value: Account
 
+  # Either topic is valid: the router sends it to GeneralFAQ or Product_Questions, and both search the articles (v66).
   - utterance: "What documents does a client need for mortgage pre-approval?"
-    expectedTopic: GeneralFAQ
     expectedActions:
       - SearchKnowledgeArticles
     expectedOutcome: "Lists the documents a client needs for mortgage pre-approval, taken from the Mortgage Pre-Approval Process article (000001391), and cites it as a source."
@@ -47,6 +47,24 @@ testCases:
       - role: agent
         topic: Product_Questions
         message: "Yes, Cumulus Bank offers commercial loans. The Business Term Loan is a fixed-rate, fully-amortizing commercial term loan for business expansion, acquisitions and working capital."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
+
+  # Turn 1 named several commercial loans. In preview, turn 2 goes GeneralFAQ -> Data360Search; the suite's router
+  # re-routes it (often to Product_Questions) whatever topic the history names, so the topic is left blank.
+  - utterance: "How can she apply?"
+    expectedActions:
+      - SearchKnowledgeArticles
+    expectedOutcome: "Explains how the client can apply for a commercial loan, for example online or by phone with a commercial or small-business lending specialist, and cites the lending brochures. Does not ask which type of commercial loan she is considering, including at the end of the answer, and does not offer to create a case or escalate to a live agent."
+    conversationHistory:
+      - role: user
+        message: "Do we offer commercial loans?"
+      - role: agent
+        topic: GeneralFAQ
+        message: "Cumulus Bank offers a range of commercial loan products: Business Term Loans ($50,000 to $5,000,000, 7.50% to 11.50% fixed APR, 1 to 10 years), Commercial Real Estate Financing (6.50% to 8.25% fixed, 3 to 10 year pricing terms), SBA Loans (7(a), 504 and Express) and Syndicated Loans ($25,000,000 to $500,000,000+, SOFR + 2.25% to 5.75%)."
     contextVariables:
       - name: currentRecordId
         value: "001am00000qvjsAAAQ"
