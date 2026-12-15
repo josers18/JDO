@@ -25,6 +25,7 @@ The Cumulus Bank Agentforce agent definition + the GenAiFunctions that drive it.
 | `classes/DC_KnowledgeSearch.cls` | `SearchKnowledgeArticles` action behind `GeneralFAQ` and `Product_Questions`: SOSL over online FAQ and KCS Knowledge articles. Test: `DC_KnowledgeSearchTest`. |
 | `objects/DC_Agent_Data_Source__mdt/` + `customMetadata/` | Allowlist of the 140 customer-ready DMOs the subagent may query. Generated, do not hand-edit. |
 | `scripts/generate_dc_agent_data_source.py` | Regenerates the allowlist records from the DataCloud_Inventory workbook. |
+| `scripts/summarize_suite_results.py` | Prints Testing Center results per case and flags any `output_validation` score below 5. |
 
 ## Agent surface
 
@@ -32,7 +33,7 @@ The Cumulus Assistant is an **AgentforceEmployeeAgent** template targeted at Cum
 
 Agent Script details live in `Cumulus_Assistant.agent` — too large to summarize here. Open the file and search for `start_agent agent_router:` for the routing logic.
 
-The bundle matches the live `Cumulus_Assistant.v63` in the storm org (`jdo-gj9q5q`), active since 2026-12-14; v62 is the rollback. The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and `reset_to_initial_node`, so every turn is routed again, and leaves `user_skills` off.
+The bundle matches the live `Cumulus_Assistant.v64` in the storm org (`jdo-gj9q5q`), active since 2026-12-15; v63 is the rollback. The `agent_router` subagent runs on `sfdc_ai__DefaultSalesforceKoaExpress` (it previously used the Einstein HyperClassifier), and the rest of the agent runs on `sfdc_ai__DefaultGPT56Luna` through a top-level `model_config`. A `config.runtime` block turns on streaming, thought chunks, citations and groundedness, and `reset_to_initial_node`, so every turn is routed again, and leaves `user_skills` off.
 
 ## Customer Data 360 subagent
 
@@ -95,7 +96,7 @@ Left out: `EAC_Documents` (empty), `KYC_Data` (unreadable chunks; `KYC_Hybrid` c
 
 ## Knowledge article search
 
-`GeneralFAQ` answers bank policy, procedure and how-to questions (disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit, power of attorney) from the org's Salesforce Knowledge articles, and ends with a Sources line of article titles and numbers. When no article answers, it hands off to `Data360Search`. `Product_Questions` tries the product brochure first, then the articles (for example how a client applies or which documents are needed), then `Data360Search`. For a question about the bank's options, services, fees or rules in general rather than one named product, such as overdraft protection options, it searches the articles as well and leads with the article answer. When the brochure answer for a named product says the figure asked for is not captured, it hands off to `Data360Search` instead of answering with the gap. For a product rate, fee or term, `Data360Search` retries `Product_Catalog` with the terms written out ("introductory", not "intro"), then searches `Bank_Documents`. Since v63, `Product_Questions` answers from the brochure whenever it already gives the figure asked for, even when the banker says to search the product catalog. `Data360Search` also searches `Bank_Documents` for an APY, credit, bonus or discount, without asking the banker first. Neither offers to escalate to a live agent.
+`GeneralFAQ` answers bank policy, procedure and how-to questions (disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit, power of attorney) from the org's Salesforce Knowledge articles, and ends with a Sources line of article titles and numbers. When no article answers, it hands off to `Data360Search`. `Product_Questions` tries the product brochure first, then the articles (for example how a client applies or which documents are needed), then `Data360Search`. For a question about the bank's options, services, fees or rules in general rather than one named product, such as overdraft protection options, it searches the articles as well and leads with the article answer. When the brochure answer for a named product says the figure asked for is not captured, it hands off to `Data360Search` instead of answering with the gap. For a product rate, fee or term, `Data360Search` retries `Product_Catalog` with the terms written out ("introductory", not "intro"), then searches `Bank_Documents`. Since v63, `Product_Questions` answers from the brochure whenever it already gives the figure asked for, even when the banker says to search the product catalog. Since v64, it keeps the brochure's standard rate or APY before any campaign rate, even when asked only for the promotional rate. `Data360Search` also searches `Bank_Documents` for an APY, credit, bonus or discount, without asking the banker first. Neither offers to escalate to a live agent.
 
 **`SearchKnowledgeArticles`** (`apex://DC_KnowledgeSearch`) takes `query` (key words) and `maxResults` (1 to 5, default 3). It returns one JSON string `{status, message, articles:[{articleNumber, title, type, question, answer, url}]}`.
 
@@ -148,7 +149,7 @@ sf agent test create --json --spec tests/Cumulus_Assistant-testing-center.yaml -
 sf agent test run --json --api-name Cumulus_Assistant_Knowledge_Search --wait 20 --result-format json --target-org jdo-gj9q5q
 ```
 
-The apply, 6-month CD and auto loan cases leave the topic open (and the apply case the actions), because either route is valid, so those four assertions always fail; judge those cases by `output_validation`. The suite has no case-creation test, because it runs live actions and could create a real Case. See `AGENTS.md` for the case list.
+The apply, 6-month CD and auto loan cases leave the topic open (and the apply case the actions), because either route is valid, so those four assertions always fail; judge those cases by `output_validation`. Testing Center counts a score of 3 or 4 out of 5 as a pass, so summarize runs with `python3 -I scripts/summarize_suite_results.py <run.json> ...`, which flags every score below 5. The suite has no case-creation test, because it runs live actions and could create a real Case. See `AGENTS.md` for the case list.
 
 ## Related
 
