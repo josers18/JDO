@@ -1,0 +1,92 @@
+{
+  "contact_name__c": {
+    "description": "Name of the contact who changed jobs.",
+    "label": "Contact Name"
+  },
+  "contact_persona__c": {
+    "description": "Buyer persona of the contact.",
+    "label": "Contact Persona"
+  },
+  "detected_date__c": {
+    "description": "Date UserGems detected the change.",
+    "label": "Detected Date"
+  },
+  "event_date__c": {
+    "description": "Date the job change happened. Use for last quarter or period filters.",
+    "label": "Event Date"
+  },
+  "event_id__c": {
+    "description": "Job change event identifier.",
+    "label": "Event Id",
+    "visible": false
+  },
+  "event_type__c": {
+    "description": "Joined, Departed or Promoted.",
+    "label": "Event Type"
+  },
+  "liquidity_event_flag__c": {
+    "description": "True if the change followed a liquidity event.",
+    "label": "Liquidity Event"
+  },
+  "new_account_id__c": {
+    "description": "Account id of the new employer.",
+    "label": "New Account Id",
+    "visible": false
+  },
+  "new_employer_name__c": {
+    "description": "Name of the contact's new employer.",
+    "label": "New Employer Name"
+  },
+  "new_employer_status__c": {
+    "description": "Customer status of the new employer.",
+    "label": "New Employer Status"
+  },
+  "new_title__c": {
+    "description": "Job title after the change.",
+    "label": "New Title"
+  },
+  "old_title__c": {
+    "description": "Job title before the change.",
+    "label": "Old Title"
+  },
+  "opportunity_score__c": {
+    "agg": "Average",
+    "description": "Sales opportunity score of the job change; higher is better. Average per event.",
+    "direction": "Up",
+    "label": "Opportunity Score",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "paired_event_id__c": {
+    "description": "Linked event id (Departed with Joined).",
+    "label": "Paired Event Id",
+    "visible": false
+  },
+  "person_account_id__c": {
+    "description": "Account id of the person.",
+    "label": "Person Account Id",
+    "visible": false
+  },
+  "profile_week__c": {
+    "description": "Week the event was profiled.",
+    "label": "Profile Week"
+  },
+  "relationship_risk_score__c": {
+    "agg": "Average",
+    "description": "Risk to the relationship from the change; lower is better. Average per event.",
+    "direction": "Up",
+    "label": "Relationship Risk Score",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "seniority__c": {
+    "description": "Seniority level of the contact.",
+    "label": "Seniority"
+  },
+  "was_champion__c": {
+    "description": "True if the contact was a champion.",
+    "label": "Was Champion"
+  },
+  "was_primary_contact__c": {
+    "description": "True if the contact was the primary contact.",
+    "label": "Was Primary Contact"
+  }
+}

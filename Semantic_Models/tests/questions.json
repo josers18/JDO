@@ -286,5 +286,116 @@
     "where": "d1 = true",
     "truth_sql": "SELECT m.dnb_rating__c, 'True', COUNT(DISTINCT m.account_id__c) FROM BT_DNB_Business_Credit__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_DNB_Business_Credit__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
     "tolerance": 0.005
+  },
+  {
+    "id": "zoominfo_latest_linkedin_followers",
+    "model": "Business_Firmographics_Signals",
+    "dims": [],
+    "measures": [
+      "Latest_Linkedin_Followers_clc"
+    ],
+    "truth_sql": "SELECT SUM(m.linkedin_followers__c) FROM BT_Zoominfo_Firmographics__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Zoominfo_Firmographics__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 143588790
+    }
+  },
+  {
+    "id": "boardex_latest_board_size",
+    "model": "Business_Firmographics_Signals",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Board_Size_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, AVG(m.board_size__c) FROM BT_Boardex__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Boardex__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Person": 1,
+      "Household": 6.15,
+      "Business": 6.36
+    }
+  },
+  {
+    "id": "boardex_latest_board_size_overall",
+    "model": "Business_Firmographics_Signals",
+    "dims": [],
+    "measures": [
+      "Latest_Board_Size_clc"
+    ],
+    "truth_sql": "SELECT AVG(m.board_size__c) FROM BT_Boardex__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Boardex__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 2.55
+    }
+  },
+  {
+    "id": "harmonic_latest_traction",
+    "model": "Business_Firmographics_Signals",
+    "dims": [],
+    "measures": [
+      "Latest_Traction_Score_clc"
+    ],
+    "truth_sql": "SELECT AVG(m.traction_score__c) FROM BT_Harmonic_Company_Signals__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Harmonic_Company_Signals__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 37.15
+    }
+  },
+  {
+    "id": "demandbase_raw_intent_avg",
+    "model": "Business_Firmographics_Signals",
+    "dims": [],
+    "measures": [
+      "AVG(Demandbase_Intent_Score)"
+    ],
+    "truth_sql": "SELECT AVG(intent_score__c) FROM BT_Demandbase_Intent_Signals__dlm",
+    "tolerance": 0.005
+  },
+  {
+    "id": "usergems_event_count_by_type",
+    "model": "Business_Firmographics_Signals",
+    "dims": [
+      "UserGems_Event_Type"
+    ],
+    "measures": [
+      "UserGems_Count_clc"
+    ],
+    "truth_sql": "SELECT event_type__c, COUNT(DISTINCT event_id__c) FROM BT_UserGems_Job_Changes__dlm GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Promoted": 2088,
+      "Joined": 2881,
+      "Departed": 4558
+    }
+  },
+  {
+    "id": "graph_edges_out_for_account",
+    "model": "Business_Firmographics_Signals",
+    "dims": [
+      "Account_Id"
+    ],
+    "measures": [
+      "GraphOut_Count_clc"
+    ],
+    "sample_sql": "SELECT src_account_id__c FROM BT_Synth_Relationship_Graph__dlm GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 5",
+    "where": "d0 IN ({ids})",
+    "truth_sql": "SELECT src_account_id__c, COUNT(DISTINCT record_id__c) FROM BT_Synth_Relationship_Graph__dlm WHERE src_account_id__c IN ({ids}) GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "graph_edges_in_for_account",
+    "model": "Business_Firmographics_Signals",
+    "dims": [
+      "Account_Id"
+    ],
+    "measures": [
+      "GraphIn_Count_clc"
+    ],
+    "sample_sql": "SELECT dst_account_id__c FROM BT_Synth_Relationship_Graph__dlm GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 5",
+    "where": "d0 IN ({ids})",
+    "truth_sql": "SELECT dst_account_id__c, COUNT(DISTINCT record_id__c) FROM BT_Synth_Relationship_Graph__dlm WHERE dst_account_id__c IN ({ids}) GROUP BY 1",
+    "tolerance": 0.005
   }
 ]

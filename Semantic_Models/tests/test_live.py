@@ -100,7 +100,7 @@ def readback_diff(want: dict, got: dict) -> list[str]:
     return bad
 
 
-@pytest.mark.parametrize("model", ["Wealth_Household_Enrichment", "Risk_Credit_Enrichment"])
+@pytest.mark.parametrize("model", ["Wealth_Household_Enrichment", "Risk_Credit_Enrichment", "Business_Firmographics_Signals"])
 def test_readback_matches_payload(model):
     import build
     want = build.build_model(model)

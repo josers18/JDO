@@ -1,0 +1,58 @@
+{
+  "employee_band__c": {
+    "description": "ZoomInfo employee-count band, e.g. 51-200. Group by it with the latest flag.",
+    "label": "Employee Band"
+  },
+  "founded_year__c": {
+    "agg": "None",
+    "description": "Year the company was founded. Do not aggregate; group or filter.",
+    "direction": "Up",
+    "label": "Founded Year"
+  },
+  "hq_country_code__c": {
+    "description": "Headquarters country code.",
+    "label": "HQ Country Code"
+  },
+  "hq_postal_code__c": {
+    "description": "Headquarters postal code.",
+    "label": "HQ Postal Code"
+  },
+  "hq_state_code__c": {
+    "description": "Headquarters state code.",
+    "label": "HQ State Code"
+  },
+  "industry_naics_code__c": {
+    "description": "NAICS industry code.",
+    "label": "Industry NAICS Code"
+  },
+  "industry_sic_code__c": {
+    "description": "SIC industry code.",
+    "label": "Industry SIC Code"
+  },
+  "last_data_refresh_date__c": {
+    "description": "When the vendor data was last refreshed.",
+    "label": "Last Data Refresh"
+  },
+  "linkedin_followers__c": {
+    "agg": "Sum",
+    "description": "LinkedIn followers of the account. Sum across accounts, never across snapshots.",
+    "direction": "Up",
+    "label": "LinkedIn Followers"
+  },
+  "profile_month__c": {
+    "description": "Month of the ZoomInfo snapshot.",
+    "label": "Profile Month"
+  },
+  "revenue_band__c": {
+    "description": "ZoomInfo revenue band. Group by it with the latest flag.",
+    "label": "Revenue Band"
+  },
+  "tech_stack_flags__c": {
+    "description": "Technology stack indicators for the account.",
+    "label": "Tech Stack Flags"
+  },
+  "website_domain__c": {
+    "description": "Company website domain.",
+    "label": "Website Domain"
+  }
+}

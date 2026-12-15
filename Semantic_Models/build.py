@@ -72,6 +72,10 @@ def build_model(name: str) -> dict:
         if flag:
             cdims.append(flag)
             cmeas += latest
+        if s.count_field:
+            cmeas.append(L.distinct_count_meas(
+                f"{s.name}_Count_clc", s.count_label, s.name, patterns.field_api(s, s.count_field),
+                f"Number of distinct {s.count_label.lower()} (raw row count; event source, no latest snapshot)."))
     return {"apiName": name, "label": name.replace("_", " "), "description": S.MODEL_DESCRIPTIONS[name],
             "dataspace": "default", "agentEnabled": True, "queryUnrelatedDataObjects": "Union",
             "businessPreferences": L.merge_business_preferences(None, patterns.coverage_lines(srcs)),

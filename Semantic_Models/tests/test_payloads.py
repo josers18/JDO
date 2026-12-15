@@ -159,3 +159,24 @@ def test_person_only_and_household_rules_in_wealth_model():
     hid = next(d for d in hh["semanticDimensions"] if d["apiName"] == "Household_Id")
     assert hid["isVisible"] and "grain" in hid["description"]
     assert "(Esri (" not in " ".join(c["label"] for c in m["semanticCalculatedMeasurements"])
+
+
+def test_event_sources_have_raw_measures_only():
+    """Event sources (Demandbase, UserGems, graph edges) keep raw measures: no latest flag, no Latest_* calcs."""
+    m = build.build_model("Business_Firmographics_Signals")
+    dims = {c["apiName"] for c in m["semanticCalculatedDimensions"]}
+    meas = {c["apiName"] for c in m["semanticCalculatedMeasurements"]}
+    events = [S.SOURCES[n] for n in S.MODELS["Business_Firmographics_Signals"] if S.SOURCES[n].event]
+    assert {s.name for s in events} == {"UserGems", "Demandbase", "GraphOut", "GraphIn"}
+    objs = {o["apiName"]: o for o in m["semanticDataObjects"]}
+    for s in events:
+        assert f"{s.name}_Is_Latest_clc" not in dims, s.name
+        assert not s.latest_metrics, s.name
+        assert f"{s.name}_Count_clc" in meas, s.name
+        for f in objs[s.name]["semanticMeasurements"]:
+            assert "(All Snapshots)" not in f["label"], f["apiName"]
+    assert not any(a.startswith("Latest_") and any(x in a for x in ("Intent", "Opportunity", "Edge")) for a in meas)
+    # graph: outbound keyed on src, inbound keyed on dst
+    rels = {r["apiName"]: r for r in m["semanticRelationships"]}
+    assert rels["Account_to_GraphOut"]["criteria"][0]["rightSemanticFieldApiName"] == "GraphOut_Src_Account_Id"
+    assert rels["Account_to_GraphIn"]["criteria"][0]["rightSemanticFieldApiName"] == "GraphIn_Dst_Account_Id"

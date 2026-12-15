@@ -26,6 +26,8 @@ class Source:
     join_field: str = "Account_Id"     # Account dimension apiName joined to `key`
     per_account_type: bool = False     # all-segment source whose values are per account type (see coverage_lines)
     latest_suffix: str = ""            # keeps Latest_<Metric>_<suffix>_clc unique when two sources share a DMO
+    count_field: str = ""              # event sources: DMO column counted (COUNTD) as <name>_Count_clc
+    count_label: str = ""              # label of that count, e.g. "Job Change Events"
 
 
 LM = LatestMetric
@@ -101,6 +103,47 @@ SOURCES: dict[str, Source] = {s.name: s for s in (
            label="Moody's", per_account_type=True,
            description="Moody's market context per account, one snapshot per day: market cap, revenue, volatility, "
                        "credit rating and outlook. Use the Latest measures for current values."),
+    Source("Zoominfo", "Business_Firmographics_Signals", "BT_Zoominfo_Firmographics__dlm",
+           "account_id__c", "profile_month__c",
+           (LM("linkedin_followers__c", "SUM"),),
+           label="ZoomInfo", per_account_type=True,
+           description="ZoomInfo firmographics per account, one snapshot per month: industry, headcount band, revenue "
+                       "band, headquarters, tech stack and LinkedIn followers. Use the Latest measures for current values."),
+    Source("Harmonic", "Business_Firmographics_Signals", "BT_Harmonic_Company_Signals__dlm",
+           "account_id__c", "profile_month__c",
+           (LM("traction_score__c", "AVG"), LM("headcount__c", "SUM"), LM("total_raised_usd__c", "SUM"),
+            LM("est_runway_months__c", "AVG"), LM("headcount_growth_6m_pct__c", "AVG"),
+            LM("open_job_postings__c", "SUM"), LM("recently_funded_flag__c", "COUNT_TRUE")),
+           applies_to=("Business",), label="Harmonic",
+           description="Harmonic company signals for startups, one snapshot per month: funding, headcount, traction "
+                       "and job postings. Mostly Business accounts, low coverage. Use the Latest measures."),
+    Source("BoardEx", "Business_Firmographics_Signals", "BT_Boardex__dlm",
+           "account_id__c", "profile_month__c",
+           (LM("board_size__c", "AVG"), LM("board_independence_pct__c", "AVG"), LM("women_board_pct__c", "AVG"),
+            LM("interlock_count__c", "AVG"), LM("ceo_tenure_years__c", "AVG"), LM("exec_turnover_flag__c", "COUNT_TRUE")),
+           label="BoardEx", per_account_type=True,
+           description="BoardEx board and governance data per account, one snapshot per month. Values are per account "
+                       "type (a person's board size differs from a business's). Use the Latest measures for current values."),
+    Source("UserGems", "Business_Firmographics_Signals", "BT_UserGems_Job_Changes__dlm",
+           "account_id__c", None, (), applies_to=("Business",), event=True, label="UserGems",
+           count_field="event_id__c", count_label="Job Change Events",
+           description="UserGems job change events: contacts who joined, departed or were promoted at an account. "
+                       "One row per event; mostly Business accounts. Filter Event Date for a period; no latest flag."),
+    Source("Demandbase", "Business_Firmographics_Signals", "BT_Demandbase_Intent_Signals__dlm",
+           "account_id__c", None, (), applies_to=("Business",), event=True, label="Demandbase",
+           count_field="record_id__c", count_label="Intent Signals",
+           description="Demandbase intent signals: one row per account, topic and week, with intent score and surge. "
+                       "Mostly Business accounts. Average Intent Score by Profile Week for trends; no latest flag."),
+    Source("GraphOut", "Business_Firmographics_Signals", "BT_Synth_Relationship_Graph__dlm",
+           "src_account_id__c", None, (), event=True, label="Graph Outbound",
+           count_field="record_id__c", count_label="Outbound Relationship Edges",
+           description="Relationship graph edges leaving an account (it is the source). One row per edge; count edges "
+                       "for an account's outbound links. Use Graph Inbound for edges arriving at the account."),
+    Source("GraphIn", "Business_Firmographics_Signals", "BT_Synth_Relationship_Graph__dlm",
+           "dst_account_id__c", None, (), event=True, label="Graph Inbound",
+           count_field="record_id__c", count_label="Inbound Relationship Edges",
+           description="Relationship graph edges arriving at an account (it is the destination). One row per edge; "
+                       "count edges for an account's inbound links. Use Graph Outbound for edges leaving it."),
 )}
 
 # model apiName -> source names, in build order
@@ -108,7 +151,8 @@ MODELS: dict[str, list[str]] = {
     "Wealth_Household_Enrichment": ["MoneyGuidePro", "PlaidHeldAway", "MSCI", "Claritas", "CoreLogic",
                                    "EsriBilling", "EsriMailing"],
     "Risk_Credit_Enrichment": ["WorldCheck", "DNB", "Moodys"],
-    "Business_Firmographics_Signals": [],
+    "Business_Firmographics_Signals": ["Zoominfo", "Harmonic", "BoardEx", "UserGems", "Demandbase",
+                                      "GraphOut", "GraphIn"],
     "Engagement_Offers_Enrichment": [],
 }
 
