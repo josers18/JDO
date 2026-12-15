@@ -9,6 +9,12 @@ RT = "012am000001"
 HOUSEHOLD_RT = ("mrZpAAI",)
 PERSON_RT = ("mrZnAAI", "mrZmAAI", "mrZlAAI")
 BUSINESS_RT = ("mrZqAAI", "mrZoAAI", "mrZkAAI", "mrZNAAY")
+PERSON_ONLY = ("Person-only source. Do not sum by household; the answer for a household is 'no household value'.")
+HOUSEHOLD_NAME_NOT_UNIQUE = "Household_Name is not unique across households; group by Household_Id, or do not group by name."
+
+
+def person_only(source) -> bool:
+    return tuple(source.applies_to) == ("Person",)
 
 
 def pascal(column: str) -> str:
@@ -52,8 +58,9 @@ def hub_objects() -> list[dict]:
     household = L.data_object(
         "Household", "Household", HUB_DMO,
         "The household account a person belongs to (Account data in the household role, household record type only).",
-        [L.dim("Household_Id", "Household Id", "ssot__Id__c", "Household account id.", visible=False),
-         L.dim("Household_Name", "Household Name", "ssot__Name__c", "Name of the household the person belongs to."),
+        [L.dim("Household_Id", "Household Id", "ssot__Id__c",
+          "Unique household account id; the household grain. Group households by this, not by Household Name."),
+         L.dim("Household_Name", "Household Name", "ssot__Name__c", "Name of the household. Not unique (many households share a surname); use Household Id for the grain."),
          L.dim("Household_Record_Type_Id", "Household Record Type Id", "ssot__RecordType__c",
                "Salesforce record type id (the Household object keeps only the household record type).", visible=False)],
         filters=[{"fieldName": "Household.Household_Record_Type_Id", "operator": "Equals",
@@ -123,10 +130,10 @@ def latest_snapshot(source: Source, fields: dict | None = None) -> tuple[dict | 
         sfx = f"_{source.latest_suffix}" if source.latest_suffix else ""
         m = L.calc_meas(
             f"Latest_{pascal(lm.field)}{sfx}_clc",
-            f"Latest {mlabel}" + (f" ({label})" if sfx else ""),
+            f"Latest {mlabel}" + (f" ({source.latest_suffix} Zip)" if sfx else ""),
             _latest_expr(lm.fn, flag_api, obj, field_api(source, lm.field)),
             f"{mlabel} using only each key's latest {label} snapshot (current value). "
-            f"{meta.get('description', '')}".strip(),
+            + (PERSON_ONLY if person_only(source) else meta.get("description", "")),
             direction=meta.get("direction") or "Up", sentiment=meta.get("sentiment"))
         measures.append(m)
     return flag, measures
@@ -148,13 +155,14 @@ def coverage_lines(sources: list[Source]) -> list[str]:
     for s in sources:
         label = s.label or s.name
         who = label if label == s.name else f"{label} ({s.name})"
-        lines.append(f"# {who}: {_segments_text(s.applies_to)}")
+        lines.append(f"# {who}: {_segments_text(s.applies_to)}" + (f" {PERSON_ONLY}" if person_only(s) else ""))
     lines += [
         "# Current vs trend: use Latest ... measures (and Is Latest ... = true) for current values; "
         "raw (All Snapshots) measures only for trends over time. Never average across snapshots for a current value.",
         "# Text fields (ratings, tiers): group by the field and filter the matching Is Latest ... flag to true.",
         "# Household path: a person reaches their household through Household Membership "
         "(Account.Person_Contact_Id = member contact, then Household Id); Household Name is the household's name.",
+        f"# {HOUSEHOLD_NAME_NOT_UNIQUE}",
         "# Account Segment: Person, Business, Household, Unclassified (CRM account with no record type), "
         "and No CRM Account (a fact row matching no CRM account, such as web or identity profiles; not a customer).",
     ]

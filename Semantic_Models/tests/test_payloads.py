@@ -125,3 +125,27 @@ def test_count_true_forms_use_boolean_fields():
     calcs = {c["apiName"]: c["expression"] for c in m["semanticCalculatedMeasurements"]}
     assert calcs["Latest_Is_Owner_clc"] == (
         "SUM(IF [CoreLogic_Is_Latest_clc] AND [CoreLogic].[CoreLogic_Is_Owner] THEN 1 ELSE 0 END)")
+
+
+def test_descriptions_fit_the_api_limit(model):
+    """The API rejects descriptions over 255 characters; it also HTML-escapes apostrophes (&#39;)."""
+    def size(s):
+        return len(s) + 4 * s.count("'")
+    items = [model] + model["semanticDataObjects"] + model["semanticCalculatedDimensions"] + model["semanticCalculatedMeasurements"]
+    items += [f for _, _, f in _all_dims_meas(model)]
+    for i in items:
+        assert size(i.get("description") or "") <= 255, i["apiName"]
+
+
+def test_person_only_and_household_rules_in_wealth_model():
+    m = build.build_model("Wealth_Household_Enrichment")
+    assert patterns.HOUSEHOLD_NAME_NOT_UNIQUE in m["businessPreferences"]
+    assert patterns.PERSON_ONLY in m["businessPreferences"]
+    calcs = {c["apiName"]: c for c in m["semanticCalculatedMeasurements"]}
+    assert patterns.PERSON_ONLY in calcs["Latest_Estimated_Property_Value_clc"]["description"]
+    corelogic = next(o for o in m["semanticDataObjects"] if o["apiName"] == "CoreLogic")
+    assert all(patterns.PERSON_ONLY in x["description"] for x in corelogic["semanticMeasurements"])
+    hh = next(o for o in m["semanticDataObjects"] if o["apiName"] == "Household")
+    hid = next(d for d in hh["semanticDimensions"] if d["apiName"] == "Household_Id")
+    assert hid["isVisible"] and "grain" in hid["description"]
+    assert "(Esri (" not in " ".join(c["label"] for c in m["semanticCalculatedMeasurements"])

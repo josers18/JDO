@@ -58,11 +58,8 @@ def test_question(q):
         assert _close(sum(_num(r[-1]) or 0 for r in got), _num(truth[0][-1]), tol)
         return
     g, t = _rows(got, ndims), _rows(truth, ndims)
-    live = {k: v for k, v in g.items() if any(x for x in v)}
-    base = {k: v for k, v in t.items() if any(x for x in v)}
-    assert set(live) == set(base), f"keys differ: semantic-only {set(live)-set(base)}, sql-only {set(base)-set(live)}"
-    for k in base:
-        for a, b in zip(live[k], base[k]):
+    for k in set(g) | set(t):  # a missing row counts as NULL; NULL and 0 compare equal
+        for a, b in zip(g.get(k, (None,) * len(q["measures"])), t.get(k, (None,) * len(q["measures"]))):
             assert _close(a, b, tol), f"{k}: semantic {a} vs sql {b}"
     for key, want in (q.get("expect") or {}).items():
         have = (g.get(tuple(key.split("|")) if ndims else ()) or (None,))[0]

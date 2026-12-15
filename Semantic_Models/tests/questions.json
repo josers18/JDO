@@ -212,5 +212,18 @@
     "truth_sql": "SELECT SUM(m.balance_usd__c) FROM BT_Plaid_Held_Away__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Plaid_Held_Away__dlm x WHERE x.account_id__c = m.account_id__c)",
     "tolerance": 0.005,
     "sum_rows": true
+  },
+  {
+    "id": "household_member_counts",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [
+      "Household_Id"
+    ],
+    "measures": [
+      "Account_Count"
+    ],
+    "where": "d0 IS NOT NULL",
+    "truth_sql": "SELECT h.ssot__Id__c, COUNT(DISTINCT p.ssot__Id__c) FROM ssot__Account__dlm p JOIN ssot__AccountContact__dlm ac ON ac.ssot__IndividualId__c = p.PersonContactId__c JOIN ssot__Account__dlm h ON h.ssot__Id__c = ac.ssot__AccountId__c AND h.ssot__RecordType__c = '012am000001mrZpAAI' WHERE p.ssot__DataSourceObjectId__c = 'Account' GROUP BY 1",
+    "tolerance": 0.005
   }
 ]

@@ -42,6 +42,8 @@ def build_object(source: Source, snapshot: dict, fields: dict) -> dict:
                 raise ValueError(f"{source.name}: Number field {col} needs agg in {AGGS}, got {agg!r}")
             if not source.event:
                 label, desc = f"{label} (All Snapshots)", f"For trends only. {desc}"
+            if patterns.person_only(source):
+                desc = f"{desc} {patterns.PERSON_ONLY}"
             m = L.meas(api, label, col, desc, agg, meta.get("direction") or "Up", meta.get("sentiment"))
             m["isVisible"] = visible
             meass.append(m)
