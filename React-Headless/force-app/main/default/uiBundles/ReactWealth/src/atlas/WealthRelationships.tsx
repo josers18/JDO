@@ -386,6 +386,7 @@ export default function Relationships({ ownerId, propose }: { ownerId: string; p
                     : 'Compare household'}
                 </button>
                 <Link className="text-button" to={`/work?work=tasks&workAccount=${encodeURIComponent(selected.id)}`}>Review commitments</Link>
+                <Link className="text-button" to="/practice?desk=Onboarding" state={{ practiceIds: [selected.id] }}>Start onboarding</Link>
                 {selected.plan && (
                   <Link className="text-button" to={`/health?reviewAccount=${selected.id}`}>
                     Open review horizon
@@ -418,6 +419,7 @@ export default function Relationships({ ownerId, propose }: { ownerId: string; p
               ))}
             </div>
           </div>
+          <Link to="/practice" state={{ practiceIds: compare.map(item => item.id) }}>Open in Advisor desk</Link>
           <button className="primary" disabled={compare.length < 2} onClick={() => setCompareOpen(true)}>
             Compare households
           </button>

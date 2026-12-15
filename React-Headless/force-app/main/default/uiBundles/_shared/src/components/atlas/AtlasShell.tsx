@@ -41,6 +41,7 @@ const nav: { path: string; label: string; icon: IconKey }[] = [
   { path: '/growth', label: 'Growth', icon: 'pulse' },
   { path: '/intelligence', label: 'Intelligence', icon: 'sparkle' },
   { path: '/health', label: 'Book health', icon: 'metrics' },
+  { path: '/practice', label: 'Advisor desk', icon: 'metrics' },
   { path: '/work', label: 'Workbench', icon: 'tasks' },
   { path: '/config', label: 'Configuration', icon: 'goal' },
 ];
@@ -218,7 +219,7 @@ export default function AtlasShell({ persona, path, search, link, navigate, work
               ? `color-mix(in srgb, ${brand.sidebar.accent} 30%, ${brand.sidebar.text ?? 'var(--m-shell-ink)'})`
               : brand.sidebar.text,
           } as CSSProperties : undefined}>
-            {nav.filter(item => item.path !== '/prospecting' || persona === 'retail').map(item => (
+            {nav.filter(item => (item.path !== '/prospecting' || persona === 'retail') && (item.path !== '/practice' || persona === 'wealth')).map(item => (
               <div key={item.path}>
                 {link(item.path, <><Icon name={item.icon} />{navTitles[persona][item.path] ?? item.label}</>,
                   path === item.path || (item.path === '/relationships' && path.startsWith('/client/')) ? 'atlas-nav-entry atlas-nav-active' : 'atlas-nav-entry')}

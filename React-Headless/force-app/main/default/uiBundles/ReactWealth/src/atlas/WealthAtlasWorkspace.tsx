@@ -1,3 +1,4 @@
+import AdvisorDesk from './AdvisorDesk';
 import { Fragment, useRef, useState, type FormEvent } from 'react';
 import AtlasToday from '@shared/components/atlas/AtlasToday';
 import type { AtlasLink } from '@shared/components/atlas/AtlasShell';
@@ -205,6 +206,8 @@ function Workspace({
             ),
           }}
         />
+      ) : path === 'practice' ? (
+        <AdvisorDesk owner={ownerId} actor={actorScope} prepare={prepare} />
       ) : path === 'relationships' ? (
         <>
           {accountId ? (

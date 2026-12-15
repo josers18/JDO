@@ -13,7 +13,7 @@ import type { WealthAtlasWorkspaceProps } from './atlas/WealthAtlasWorkspace';
 const AtlasShell = lazy(() => import('@shared/components/atlas/AtlasShell'));
 const AtlasPipeline = lazy(() => import('@shared/components/atlas/AtlasPipeline'));
 const atlasBuild = import.meta.env.MODE === 'atlas';
-const atlasPaths = ['/', '/relationships', '/pipeline', '/journey', '/growth', '/intelligence', '/health', '/work', '/config'];
+const atlasPaths = ['/', '/relationships', '/pipeline', '/journey', '/growth', '/intelligence', '/health', '/work', '/practice', '/config'];
 
 const workspaceEntry = import.meta.glob<{ default: ComponentType<WealthAtlasWorkspaceProps> }>('./atlas/*AtlasWorkspace.tsx')['./atlas/WealthAtlasWorkspace.tsx'];
 const AtlasWorkspace = workspaceEntry ? lazy(workspaceEntry) : null;
