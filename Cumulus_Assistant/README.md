@@ -141,9 +141,10 @@ The agent bundle is large (~3.7K lines) — deploys take longer than typical met
 
 The Apex tests (`DC_CustomerDataTest`, `DC_CustomerContentSearchTest`, `DC_KnowledgeSearchTest`) run with the deploy above.
 
-The Testing Center suite `Cumulus_Assistant_Knowledge_Search` tests the published agent with nine questions on Julie E Morris's Account: a credit card dispute, Regulation D limits, mortgage pre-approval documents, "How can she apply?" after a commercial loans answer, overdraft protection options, the HELOC intro rate, the OPERS 2026 investment program costs, which only `Bank_Documents` holds, the 6-month CD promotional APY and the auto loan closing credit, which only the offer PDFs in `Bank_Documents` hold. Its spec is `tests/Cumulus_Assistant-testing-center.yaml`, and the deployed definition is `aiEvaluationDefinitions/Cumulus_Assistant_Knowledge_Search.aiEvaluationDefinition-meta.xml`. Rerun it from this directory after each publish:
+The Testing Center suite `Cumulus_Assistant_Knowledge_Search` tests the published agent with nine questions on Julie E Morris's Account: a credit card dispute, Regulation D limits, mortgage pre-approval documents, "How can she apply?" after a commercial loans answer, overdraft protection options, the HELOC intro rate, the OPERS 2026 investment program costs, which only `Bank_Documents` holds, the 6-month CD promotional APY and the auto loan closing credit, which only the offer PDFs in `Bank_Documents` hold. Its spec is `tests/Cumulus_Assistant-testing-center.yaml`, and the deployed definition is `aiEvaluationDefinitions/Cumulus_Assistant_Knowledge_Search.aiEvaluationDefinition-meta.xml`. The spec pins `subjectVersion`, because an unpinned suite keeps running the version that was active when it was deployed. After each publish, bump `subjectVersion`, redeploy the suite, then rerun it from this directory:
 
 ```bash
+sf agent test create --json --spec tests/Cumulus_Assistant-testing-center.yaml --api-name Cumulus_Assistant_Knowledge_Search --force-overwrite --target-org jdo-gj9q5q
 sf agent test run --json --api-name Cumulus_Assistant_Knowledge_Search --wait 20 --result-format json --target-org jdo-gj9q5q
 ```
 
