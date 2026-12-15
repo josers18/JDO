@@ -2,7 +2,7 @@ name: "Cumulus Assistant Knowledge Search"
 subjectType: AGENT
 subjectName: Cumulus_Assistant
 # Pin the version: an unpinned suite keeps the version that was active when it was deployed.
-subjectVersion: v66
+subjectVersion: v67
 
 # Runs on Julie E Morris's Account (jdo-gj9q5q). No case creation here: these tests run live actions.
 testCases:
