@@ -53,6 +53,24 @@ testCases:
       - name: currentObjectApiName
         value: Account
 
+  # Turn 1 named several commercial loans. In preview, turn 2 goes GeneralFAQ -> Data360Search; the suite's router
+  # re-routes it (often to Product_Questions) whatever topic the history names, so the topic is left blank.
+  - utterance: "How can she apply?"
+    expectedActions:
+      - SearchKnowledgeArticles
+    expectedOutcome: "Explains how the client can apply for a commercial loan, for example online or by phone with a commercial or small-business lending specialist, and cites the lending brochures. Does not ask which type of commercial loan she is considering, including at the end of the answer, and does not offer to create a case or escalate to a live agent."
+    conversationHistory:
+      - role: user
+        message: "Do we offer commercial loans?"
+      - role: agent
+        topic: GeneralFAQ
+        message: "Cumulus Bank offers a range of commercial loan products: Business Term Loans ($50,000 to $5,000,000, 7.50% to 11.50% fixed APR, 1 to 10 years), Commercial Real Estate Financing (6.50% to 8.25% fixed, 3 to 10 year pricing terms), SBA Loans (7(a), 504 and Express) and Syndicated Loans ($25,000,000 to $500,000,000+, SOFR + 2.25% to 5.75%)."
+    contextVariables:
+      - name: currentRecordId
+        value: "001am00000qvjsAAAQ"
+      - name: currentObjectApiName
+        value: Account
+
   # General question: Product_Questions also searches the articles and leads with them (v60).
   - utterance: "What are the overdraft protection options?"
     expectedTopic: Product_Questions
