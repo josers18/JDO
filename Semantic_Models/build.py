@@ -120,10 +120,13 @@ def build_extension(base: str) -> dict:
         calcs[key] = []
         for c in got.get(key, []):
             d = spec.get("calc_descriptions", {}).get(c["apiName"])
-            if not d or c.get("isSystemDefinition") or d == _text(c.get("description")):  # system calcs cannot be overridden
+            hidden = c["apiName"] in spec.get("hidden_calcs", [])
+            changed_desc = bool(d) and d != _text(c.get("description"))
+            if c.get("isSystemDefinition") or not (hidden or changed_desc):  # system calcs cannot be overridden
                 continue
             e = {k: _text(c[k]) if k == "expression" else c[k] for k in _CALC_KEYS if k in c}
-            e.update(description=d, isVisible=c["isVisible"], overriddenProperties=["Description"],
+            e.update(description=d or _text(c.get("description")), isVisible=c["isVisible"] and not hidden,
+                     overriddenProperties=(["Description"] if changed_desc else []) + (["Visibility"] if hidden else []),
                      baseModelApiName=base, **_MARK)
             calcs[key].append(e)
     new = spec.get("new_calcs", {})  # calcs the extension adds (extensions can add calcs; probed 2026-12-15)

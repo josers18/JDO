@@ -144,7 +144,7 @@
           "description": "Event category; always Engagement in current data."
         },
         "cdp_sys_BrowserName": {
-          "description": "Browser name detected from the user agent."
+          "description": "Browser name (for example Chrome, Safari or Edge) detected from the user agent. Use for questions about browser, browser name or browser type."
         },
         "cdp_sys_BrowserRenderEngine": {
           "description": "Browser rendering engine."
@@ -162,13 +162,13 @@
           "description": "Device model."
         },
         "cdp_sys_DeviceType": {
-          "description": "Device type: Desktop, Smartphone, Tablet or Unrecognized."
+          "description": "Device type: Desktop, Smartphone, Tablet or Unrecognized. Use for questions about device, device type or device category."
         },
         "cdp_sys_IsBrowser": {
           "description": "True when the event came from a web browser."
         },
         "cdp_sys_OSFamily": {
-          "description": "Operating system family."
+          "description": "Operating system family (for example Windows, iOS, Android or macOS). Use for questions about operating system, OS or OS family."
         },
         "cdp_sys_OSVendor": {
           "description": "Operating system vendor."
@@ -412,7 +412,8 @@
   "bp_lines": [
     "# The Account object holds CRM accounts (people, businesses and households as separate rows). This model has no household roll-up: report per account and do not sum members into a household.",
     "# Join path: web Device Id to Unified Link Source Record Id, then Unified Record Id to the unified account, and the link also reaches the CRM account. Count events with the event count measure and sessions by distinct Session Id.",
-    "# Most events are anonymous page views; application status, contact request and requested amount are populated only on application and contact events."
+    "# Most events are anonymous page views; application status, contact request and requested amount are populated only on application and contact events.",
+    "# Browser or browser name questions use Browser Name (cdp_sys_BrowserName). Operating system or OS questions use OS Family (cdp_sys_OSFamily). Device or device type questions use Device Type (cdp_sys_DeviceType)."
   ],
   "calc_descriptions": {}
 }

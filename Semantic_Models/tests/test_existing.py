@@ -67,7 +67,13 @@ def test_overrides_carry_markers(base):
             if c["apiName"] not in in_base:  # new calc added by the extension, not an override
                 assert "overriddenProperties" not in c and "baseModelApiName" not in c
                 continue
-            assert c["overriddenProperties"] == ["Description"] and c["semanticOverridePolicyType"] == "Merge"
+            b = next(x for x in backup(base)[key] if x["apiName"] == c["apiName"])
+            changed = set()
+            if html.unescape(c["description"]) != html.unescape(b.get("description") or ""):
+                changed.add("Description")
+            if c["isVisible"] != b["isVisible"]:
+                changed.add("Visibility")
+            assert set(c["overriddenProperties"]) == changed and c["semanticOverridePolicyType"] == "Merge"
 
 
 @pytest.mark.parametrize("base", BASES)
@@ -135,6 +141,17 @@ def test_financial_accounts_latest_snapshot_totals():
         assert cost(m["description"]) <= 255
     base_names = {c["apiName"] for c in backup("Financial_Accounts")["semanticCalculatedMeasurements"]}
     assert not set(meas) & base_names - {"gen_ai_Loan_To_Deposit_Ratio_clc"}
+
+
+def test_financial_accounts_current_loan_to_deposit_ratio():
+    ext = build.build_extension("Financial_Accounts")
+    meas = {c["apiName"]: c for c in ext["semanticCalculatedMeasurements"]}
+    assert meas["gen_ai_Loan_To_Deposit_Ratio_clc"]["isVisible"] is False  # all-snapshot ratio is hidden
+    assert meas["gen_ai_Loan_To_Deposit_Ratio_clc"]["overriddenProperties"] == ["Description", "Visibility"]
+    m = meas["Loan_To_Deposit_Ratio_Current_clc"]
+    assert m["expression"] == ("SUM(IF [Loans_Is_Latest_clc] THEN [Loans].[Loan_Balance] END) / "
+                               "SUM(IF [Deposits_Is_Latest_clc] THEN [Deposits].[current_balance] END)")
+    assert "sentiment" not in m and cost(m["description"]) <= 255
 
 
 def test_financial_accounts_average_deposit_measure():

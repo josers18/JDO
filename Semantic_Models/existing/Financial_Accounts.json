@@ -690,6 +690,7 @@
     "Accounts_With_Low_Deposit_Balance_5000_clc": "Flag: Yes when the deposit current balance is below 5000 USD. Use it to find low-balance deposit accounts.",
     "gen_ai_Loan_To_Deposit_Ratio_clc": "Ratio of total loan amount to total deposit current balance. Higher means more lending relative to deposits (higher liquidity risk); lower means a more deposit-funded position."
   },
+  "hidden_calcs": ["gen_ai_Loan_To_Deposit_Ratio_clc"],
   "new_calcs": {
     "dimensions": [
       {
@@ -728,6 +729,13 @@
         "direction": "Up",
         "expression": "SUM(IF [Loans_Is_Latest_clc] THEN [Loans].[Loan_Balance] END)",
         "description": "Total outstanding loan balance in USD across loans in the Loans table, using each loan latest snapshot (point in time). Use for total loans or current loan balance. Higher means more debt owed."
+      },
+      {
+        "apiName": "Loan_To_Deposit_Ratio_Current_clc",
+        "label": "Current Loan To Deposit Ratio",
+        "direction": "Up",
+        "expression": "SUM(IF [Loans_Is_Latest_clc] THEN [Loans].[Loan_Balance] END) / SUM(IF [Deposits_Is_Latest_clc] THEN [Deposits].[current_balance] END)",
+        "description": "Ratio of total current loan balance to total current deposit balance, each on the latest snapshot per account. Use for loan-to-deposit ratio. Higher means more lending relative to deposits (higher liquidity risk)."
       }
     ]
   }
