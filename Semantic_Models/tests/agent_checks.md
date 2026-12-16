@@ -67,3 +67,12 @@ Each question is one the new description or BP text is meant to improve. The exp
 | Trades_Enriched | What was the total trade value by instrument for confirmed trades? | `DIMENSIONS INSTRUMENT_NAME, CURRENCY MEASURES SUM(TOTAL_TRADE) WHERE TRADE_STATUS = 'Confirmed'` | PASS. Groups by currency; the mixed-currency fix worked. |
 
 Fix round 1 baseline method (2026-12-15): the three Trades baseline questions, whose original rows came from an unordered LIMIT 20 on a 7M-row table, were re-compared as full result sets without LIMIT, Trades vs Trades_Enriched, sorted before comparing. Account_Description3 x BT_Financial_Trades_rowCount: 7019 rows, identical. Account_Id4 x Total_Trades_clc: 37027 rows, identical. Account_Name3 x BT_Financial_Trades_rowCount: 29060 rows, identical. tests/baseline.json is unchanged; no test was added.
+
+## Balance fix (Financial_Accounts_Enriched, 2026-12-15; extension adds latest-snapshot calc measures; Tableau Next MCP analyze_data)
+
+SDM vs SQL: `Total_Current_Deposit_Balance_clc` via SEMANTIC_VIEW = 4,732,857,028.34 (12.7 s); SQL (latest snapshot per account_number, SUM current_balance) = 4,732,857,028.34 (exact). `Total_Current_Loan_Balance_clc` = 17,757,131,046.49 (1.9 s); SQL over Loans by loan_id = 17,757,131,046.49 (exact).
+
+| Question | Generated query (abridged) | Verdict |
+|---|---|---|
+| What is the current total deposit balance? | `MEASURES Total_Current_Deposit_Balance_clc` -> 4,732,857,028.34 | PASS. Picks the new total measure (previously AVG 222,969). |
+| What is the average deposit balance per account? | `DIMENSIONS account_number2 MEASURES AVG/SUM/COUNT(current_balance) WHERE Deposits_Is_Latest_clc = TRUE`, then sum/count -> 213,355 | PASS. Average measure with the latest-snapshot filter; 4.7329B / 22,183 accounts = 213,355. |

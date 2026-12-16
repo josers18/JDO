@@ -126,6 +126,13 @@ def build_extension(base: str) -> dict:
             e.update(description=d, isVisible=c["isVisible"], overriddenProperties=["Description"],
                      baseModelApiName=base, **_MARK)
             calcs[key].append(e)
+    new = spec.get("new_calcs", {})  # calcs the extension adds (extensions can add calcs; probed 2026-12-15)
+    calcs["semanticCalculatedDimensions"] += [
+        L.calc_dim(d["apiName"], d["label"], d["expression"], d["dataType"], d["description"])
+        for d in new.get("dimensions", [])]
+    calcs["semanticCalculatedMeasurements"] += [
+        L.calc_meas(m["apiName"], m["label"], m["expression"], m["description"], m.get("direction", "Up"))
+        for m in new.get("measures", [])]
     bp = L.merge_business_preferences((_text(got.get("businessPreferences")) or "").rstrip("\n") or None, spec["bp_lines"])
     return {"apiName": base + EXT_SUFFIX, "label": got["label"] + " Enriched",
             "description": spec["description"], "dataspace": got["dataspace"],

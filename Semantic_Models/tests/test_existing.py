@@ -62,7 +62,11 @@ def test_overrides_carry_markers(base):
             assert set(f["overriddenProperties"]) == changed and len(f["overriddenProperties"]) == len(changed)
             assert f["semanticOverridePolicyType"] == "Merge"
     for key in ("semanticCalculatedDimensions", "semanticCalculatedMeasurements"):
+        in_base = {c["apiName"] for c in backup(base).get(key, [])}
         for c in ext[key]:
+            if c["apiName"] not in in_base:  # new calc added by the extension, not an override
+                assert "overriddenProperties" not in c and "baseModelApiName" not in c
+                continue
             assert c["overriddenProperties"] == ["Description"] and c["semanticOverridePolicyType"] == "Merge"
 
 
@@ -76,7 +80,7 @@ def test_only_overridable_properties_are_overridden(base):
             props |= set(f["overriddenProperties"])
     for key in ("semanticCalculatedDimensions", "semanticCalculatedMeasurements"):
         for c in ext[key]:
-            props |= set(c["overriddenProperties"])
+            props |= set(c.get("overriddenProperties", []))
     assert props <= L.OVERRIDABLE and props <= OVERRIDE_PROPS
 
 
@@ -116,3 +120,25 @@ def test_no_sentiment_and_descriptions_fit(base):
         texts += [c.get("description") or "" for c in ext[key]]
     for t in texts:
         assert cost(html.unescape(t)) <= 255, t
+
+
+def test_financial_accounts_latest_snapshot_totals():
+    ext = build.build_extension("Financial_Accounts")
+    meas = {c["apiName"]: c for c in ext["semanticCalculatedMeasurements"]}
+    dims = {c["apiName"]: c for c in ext["semanticCalculatedDimensions"]}
+    for name, flag in (("Total_Current_Deposit_Balance_clc", "Deposits_Is_Latest_clc"),
+                       ("Total_Current_Loan_Balance_clc", "Loans_Is_Latest_clc")):
+        m = meas[name]
+        assert m["expression"].startswith(f"SUM(IF [{flag}] THEN ") and flag in dims
+        assert "FIXED" in dims[flag]["expression"] and "sentiment" not in m
+        assert cost(m["description"]) <= 255
+    base_names = {c["apiName"] for c in backup("Financial_Accounts")["semanticCalculatedMeasurements"]}
+    assert not set(meas) & base_names - {"gen_ai_Loan_To_Deposit_Ratio_clc"}
+
+
+def test_new_calcs_leave_field_overrides_unchanged():
+    ext = build.build_extension("Financial_Accounts")
+    deposits = next(o for o in ext["semanticDataObjects"] if o["apiName"] == "Deposits")
+    cur = next(f for f in deposits["semanticMeasurements"] if f["apiName"] == "current_balance")
+    assert cur["overriddenProperties"] == ["Description"]
+    assert "Total Current Deposit Balance" in cur["description"]

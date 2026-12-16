@@ -114,7 +114,7 @@ Seconds for one semantic query per source, from the live runs in Tasks 4 to 7 (t
 
 ## Known limits
 
-- **Financial_Accounts_Enriched total balance (open, needs a user decision).** "What is the current total deposit balance?" is answered with `AVG(current_balance)` and no snapshot filter, labeled as a total. The extension text says total = SUM at the latest snapshot, but the agent keeps the field's default aggregation. Fix options: a latest-snapshot calc measure in the extension, or a default-aggregation change on the base. Neither is applied.
+- **Financial_Accounts_Enriched total balance (resolved).** The base measure averages by default and descriptions cannot change that, so the extension adds calc measures `Total_Current_Deposit_Balance_clc` and `Total_Current_Loan_Balance_clc` (latest snapshot per account or loan). The agent now picks them for totals and the average measure for per-account averages (agent_checks.md, Balance fix).
 - **Engagement offers "right now" (Ruling 10).** The agent still wraps `AVG`, does not filter Recommended Action Rank = 1 and groups by Account Name. Values are now single-offer probabilities, not means over about 12 offers, but "best offer" is guidance only.
 - **Wealth agent check 4 (MoneyGuidePro household ranking).** The agent ranks before dropping the NULL-household bucket and answers "no household stands out". The model is correct and the member-count test matches SQL; this is query shape.
 - **CoreLogic by household (Ruling 9).** CoreLogic is person-only, but relationships are model-wide, so an agent can still group it by household and sum persons. Descriptions and business preferences tell it not to; this is guidance, not a gate.

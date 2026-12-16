@@ -173,7 +173,7 @@
           "description": "Average balance over the snapshot period in USD. Higher means more funds held. Sum for a total only within one snapshot date."
         },
         "current_balance": {
-          "description": "Balance on the snapshot date in USD. Higher means more funds. Total current deposits = SUM at the latest snapshot date only; per-account average = AVG; never add across snapshots."
+          "description": "Balance on the snapshot date in USD. For total deposits use the Total Current Deposit Balance measure; this measure averages per account. Never add across snapshots."
         },
         "interest_rate": {
           "description": "Annual interest rate paid, in percent (sampled values, for example 4.75, read as percent). Average it; adding rates or returns is meaningless."
@@ -581,10 +581,10 @@
           "description": "Original loan amount in USD. Higher means a larger loan. Sum for a total only within one snapshot date."
         },
         "Loan_Balance": {
-          "description": "Outstanding loan balance in USD. Higher means more debt owed and more exposure. Sum for a total only within one snapshot date."
+          "description": "Outstanding loan balance in USD. For total loans use the Total Current Loan Balance measure; adding across snapshot dates double counts. Higher means more debt owed."
         },
         "Loan_Term": {
-          "description": "Loan term in months (per sampled data, for example 360 on mortgages). Higher means a longer loan. Average or group by term; do not sum terms."
+          "description": "Loan term in months (per sampled data, for example 360 on mortgages). Higher means a longer loan. Average it; adding rates or returns is meaningless."
         },
         "Payment_Amount": {
           "description": "Scheduled payment amount in USD."
@@ -668,7 +668,7 @@
           "description": "Outstanding loan balance in USD. Higher means more debt owed and more exposure. Sum for a total only within one snapshot date."
         },
         "Loan_Term_Months": {
-          "description": "Loan term in months (field name; sampled values such as 360 on mortgages). Higher means a longer loan. Average or group by term; do not sum terms."
+          "description": "Loan term in months (field name; sampled values such as 360 on mortgages). Higher means a longer loan. Average it; adding rates or returns is meaningless."
         },
         "Payment_Amount": {
           "description": "Scheduled payment amount in USD."
@@ -680,7 +680,7 @@
     }
   },
   "bp_lines": [
-    "# Snapshot tables (Deposits, Lines, Loans, Investments, Financial Account, Loan Account) hold one row per account per snapshot date. For current values filter to the latest Snapshot Date; for trends group by it. A total of current balances is the sum of balance at the latest snapshot date only; an average balance per account is the average at that date; adding balances across snapshot dates double counts.",
+    "# Snapshot tables (Deposits, Lines, Loans, Investments, Financial Account, Loan Account) hold one row per account per snapshot date. For current values filter to the latest Snapshot Date; for trends group by it. For total current deposits use the Total Current Deposit Balance measure and for total current loans the Total Current Loan Balance measure (latest snapshot per account); an average balance per account is AVG of current balance; adding balances across snapshot dates double counts.",
     "# The Account object holds CRM accounts (people, businesses and households as separate rows). This model has no household roll-up: report per account and do not sum members into a household.",
     "# Balances, limits and amounts are USD. Interest rates and returns look like percentages in the sampled data (4.75 reads as 4.75 percent): average them, since adding rates is meaningless.",
     "# Direction: higher balance, return and yield is better; higher loan balance, interest rate and interest accrued means more debt or cost."
@@ -688,5 +688,39 @@
   "calc_descriptions": {
     "Accounts_With_Low_Deposit_Balance_5000_clc": "Flag: Yes when the deposit current balance is below 5000 USD. Use it to find low-balance deposit accounts.",
     "gen_ai_Loan_To_Deposit_Ratio_clc": "Ratio of total loan amount to total deposit current balance. Higher means more lending relative to deposits (higher liquidity risk); lower means a more deposit-funded position."
+  },
+  "new_calcs": {
+    "dimensions": [
+      {
+        "apiName": "Deposits_Is_Latest_clc",
+        "label": "Is Latest Deposits Snapshot",
+        "dataType": "Boolean",
+        "expression": "[Deposits].[snapshot_date] = { FIXED [Deposits].[account_number2] : MAX([Deposits].[snapshot_date]) }",
+        "description": "True for each deposit account most recent snapshot. Filter to true for current deposit values."
+      },
+      {
+        "apiName": "Loans_Is_Latest_clc",
+        "label": "Is Latest Loans Snapshot",
+        "dataType": "Boolean",
+        "expression": "[Loans].[Snapshot_Date] = { FIXED [Loans].[Loan_ID] : MAX([Loans].[Snapshot_Date]) }",
+        "description": "True for each loan most recent snapshot in the Loans table. Filter to true for current loan values."
+      }
+    ],
+    "measures": [
+      {
+        "apiName": "Total_Current_Deposit_Balance_clc",
+        "label": "Total Current Deposit Balance",
+        "direction": "Up",
+        "expression": "SUM(IF [Deposits_Is_Latest_clc] THEN [Deposits].[current_balance] END)",
+        "description": "Total deposit balance in USD across all deposit accounts, using each account latest snapshot (point in time). Use for total deposits or current deposit balance. AVG of current balance is a per-account average, not a total."
+      },
+      {
+        "apiName": "Total_Current_Loan_Balance_clc",
+        "label": "Total Current Loan Balance",
+        "direction": "Up",
+        "expression": "SUM(IF [Loans_Is_Latest_clc] THEN [Loans].[Loan_Balance] END)",
+        "description": "Total outstanding loan balance in USD across loans in the Loans table, using each loan latest snapshot (point in time). Use for total loans or current loan balance. Higher means more debt owed."
+      }
+    ]
   }
 }
