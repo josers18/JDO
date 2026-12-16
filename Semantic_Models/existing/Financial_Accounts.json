@@ -1,5 +1,6 @@
 {
-  "description": "Banking relationships: CRM accounts with their deposits, financial accounts, investments, lines of credit and loans. Product tables are snapshots; use the latest snapshot for current values.",
+  "label": "Financial Account Balances",
+  "description": "Use for deposit, loan and account balance questions: current totals and per-account averages at the latest snapshot. Covers CRM accounts with deposits, financial accounts, investments, lines of credit and loans.",
   "objects": {
     "Account2": {
       "description": "CRM accounts (people and businesses) that own the financial products in this model. Joined to every product table by customer id.",

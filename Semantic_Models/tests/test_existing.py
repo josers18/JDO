@@ -152,3 +152,10 @@ def test_new_calcs_leave_field_overrides_unchanged():
     cur = next(f for f in deposits["semanticMeasurements"] if f["apiName"] == "current_balance")
     assert cur["overriddenProperties"] == ["Description"]
     assert "Total Current Deposit Balance" in cur["description"]
+
+
+def test_financial_accounts_label_and_description_own_balances():
+    ext = build.build_extension("Financial_Accounts")
+    assert ext["label"] == "Financial Account Balances"
+    assert "balance questions" in ext["description"] and cost(ext["description"]) <= 255
+    assert build.build_extension("Trades")["label"].endswith(" Enriched")
