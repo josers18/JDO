@@ -29,6 +29,7 @@
 | Snowflake_Cumulus_Common | [AGENTS](../Snowflake_Cumulus_Common/AGENTS.md) | [README](../Snowflake_Cumulus_Common/README.md) | [ROLLOUT](../Snowflake_Cumulus_Common/docs/ROLLOUT.md) — multi-org rollout runbook |
 | Snowflake Cumulus Datasets (×13) | Plan-specific AGENTS.md per dir (e.g. [Plan 1](../Snowflake_Claritas_Demographics/AGENTS.md), [Plan 8](../Snowflake_MoneyGuidePro_FinancialPlans/AGENTS.md)) | [Plan 1 README](../Snowflake_Claritas_Demographics/README.md) | [Phase A migration](../Snowflake_Cumulus_Common/docs/ROLLOUT.md) |
 | DC_PersonProfileWidget | [INDEX](../DC_PersonProfileWidget/docs/INDEX.md) | [README](../DC_PersonProfileWidget/README.md) | [artifacts](../DC_PersonProfileWidget/artifacts.md) |
+| React-Headless | [Network guide](../React-Headless/docs/ACCOUNT_RELATIONSHIP_NETWORK.md) · [Diagrams](../React-Headless/docs/NETWORK_DIAGRAMS.md) | [README](../React-Headless/README.md) | [artifacts](../React-Headless/artifacts.md) |
 | DC_BusinessProfileWidget | [INDEX](../DC_BusinessProfileWidget/docs/INDEX.md) | [README](../DC_BusinessProfileWidget/README.md) | [artifacts](../DC_BusinessProfileWidget/artifacts.md) |
 | DC_Prediction_Model_LWC | [INDEX](../DC_Prediction_Model_LWC/docs/INDEX.md) | [README](../DC_Prediction_Model_LWC/README.md) | [artifacts](../DC_Prediction_Model_LWC/artifacts.md) |
 | DC_Multiclass_Prediction_LWC | [INDEX](../DC_Multiclass_Prediction_LWC/docs/INDEX.md) | [README](../DC_Multiclass_Prediction_LWC/README.md) | [artifacts](../DC_Multiclass_Prediction_LWC/artifacts.md) |

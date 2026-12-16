@@ -7,6 +7,7 @@
 | Symptom | Likely cause | Try |
 |---------|--------------|-----|
 | Component error “Apex not allowed” or similar | **BusinessProfileWidgetController** not enabled for user | Grant Apex class access on profile or permission set ([SETUP.md](SETUP.md)). |
+| LWC1702 mentions `createElement` | Salesforce picked up a Jest file. | Deploy from the widget project root with `**/__tests__/**` in `.forceignore`. Repeat the [scoped validation](DEPLOY.md#structure-only-update). |
 | Deploy compile error | API version / org mismatch | Project uses **62.0**; resolve with developer. |
 | Error **Flow "X" is not in the Profile Widget allowlist** (or **Apex "X"**) | The Flow / invocable class isn't in `Profile_Widget_Allowed_Action__mdt` | Add a record with **Action Type** `Flow`/`Apex` and **Api Name** `X` ([SETUP.md](SETUP.md#action-allowlist)). |
 | **You do not have access to this Account.** | A mapped field or the base query isn't readable in `USER_MODE` | Check the user's object/field permissions on Account. |
@@ -59,6 +60,8 @@
 
 | Symptom | Likely cause | Try |
 |---------|--------------|-----|
+| Structure and Network counts differ | Structure uses direct CRM records. Network can also show simulated relationships and expanded paths. | Compare unique company IDs and people separately. A December 2026 check on a business Account found four companies and seven people in Structure, plus two simulated advisors in Network. |
+| Missing company or contact | Inactive relationship, record access, or a source limit | Verify the relationship is active and readable. The widget requests up to 1,000 junctions per source, 1,001 hierarchy rows and 1,000 contacts. |
 | Empty org chart | Sharing or no related accounts | Confirm user can read **AccountContactRelation** / junction objects. |
 
 ---

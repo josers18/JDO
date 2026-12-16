@@ -3234,10 +3234,10 @@ export default class BusinessProfileWidget extends NavigationMixin(LightningElem
                 iconName: 'utility:product'
             },
             {
-                label: 'Subsidiaries',
+                label: 'Related accounts',
                 val:
                     d.subsidiaries != null && d.subsidiaries !== ''
-                        ? `${d.subsidiaries} related account${Number(d.subsidiaries) === 1 ? '' : 's'}`
+                        ? String(d.subsidiaries)
                         : '',
                 cls: '',
                 iconName: 'utility:hierarchy'
@@ -3294,29 +3294,24 @@ export default class BusinessProfileWidget extends NavigationMixin(LightningElem
 
     get orgChartRootSublabel() {
         const t = (this.profileData?.accountType || '').trim();
-        return t || 'Parent entity';
+        return t || 'Current account';
     }
 
     get orgChartChildrenRows() {
-        return (this.profileData?.orgChartChildren || []).map((n, i) => {
-            const kind = (n.kind || '').toLowerCase();
-            const nodeClass =
-                kind === 'contact'
-                    ? 'wp-org-node wp-org-node--contact'
-                    : 'wp-org-node wp-org-node--account';
-            const accountId = (n.accountId || '').trim();
-            const contactId = (n.contactId || '').trim();
-            return {
-                key: 'org-' + i,
-                name: n.name || '',
-                sublabel: n.sublabel || '',
-                nodeClass,
-                accountId,
-                contactId,
-                showAccountLink: kind === 'account' && accountId.length > 0,
-                showContactLink: kind === 'contact' && contactId.length > 0
-            };
-        });
+        return (this.profileData?.orgChartChildren || [])
+            .filter(node => !this.showKeyContacts || node.kind !== 'contact')
+            .map(node => {
+                const isContact = node.kind === 'contact';
+                const recordId = node.personAccountId || node.accountId || node.contactId;
+                return {
+                    key: recordId,
+                    recordId,
+                    objectApiName: isContact && !node.personAccountId ? 'Contact' : 'Account',
+                    name: node.name,
+                    sublabel: node.sublabel,
+                    nodeClass: isContact ? 'wp-org-node wp-org-node--contact' : 'wp-org-node wp-org-node--account'
+                };
+            });
     }
 
     get orgChartShowConnectors() {
@@ -3325,17 +3320,17 @@ export default class BusinessProfileWidget extends NavigationMixin(LightningElem
 
     get structureLinkedAccountsDisplay() {
         const s = (this.profileData?.structureLinkedAccountsText || '').trim();
-        return s || 'Commercial + treasury';
+        return s || '—';
     }
 
     get structureLinkedContactsDisplay() {
         const s = (this.profileData?.structureLinkedContactsText || '').trim();
-        return s || 'RM coverage + executives';
+        return s || '—';
     }
 
     get structureReferralNetworkDisplay() {
         const s = (this.profileData?.structureReferralNetworkText || '').trim();
-        return s || 'Private wealth introductions';
+        return s || '—';
     }
 
     get keyContacts() {
@@ -3360,50 +3355,21 @@ export default class BusinessProfileWidget extends NavigationMixin(LightningElem
             const initials = ((fn[0] || '') + (ln[0] || '')).toUpperCase();
             const title = (c.title || c.Title || '').trim();
             const acr = (c.acrRole || '').trim();
-            const hay = `${title} ${acr}`.toLowerCase();
-            let badge;
-            if (hay.includes('ceo') || hay.includes('president') || hay.includes('chief executive')) {
-                badge = {
-                    label: 'Primary',
-                    cls: 'wp-contact-badge wp-cb-primary',
-                    avatarCls: 'wp-contact-av wp-contact-av--primary'
-                };
-            } else if (hay.includes('cfo') || hay.includes('finance') || hay.includes('financial officer')) {
-                badge = {
-                    label: 'Finance',
-                    cls: 'wp-contact-badge wp-cb-finance',
-                    avatarCls: 'wp-contact-av wp-contact-av--finance'
-                };
-            } else if (hay.includes('coo') || hay.includes('oper')) {
-                badge = {
-                    label: 'Ops',
-                    cls: 'wp-contact-badge wp-cb-ops',
-                    avatarCls: 'wp-contact-av wp-contact-av--ops'
-                };
-            } else if (hay.includes('counsel') || hay.includes('legal')) {
-                badge = {
-                    label: 'Legal',
-                    cls: 'wp-contact-badge wp-cb-legal',
-                    avatarCls: 'wp-contact-av wp-contact-av--legal'
-                };
-            } else {
-                badge = {
-                    label: 'Contact',
-                    cls: 'wp-contact-badge wp-cb-ops',
-                    avatarCls: 'wp-contact-av wp-contact-av--ops'
-                };
-            }
-            const contactId = (c.contactId || c.ContactId || '').trim();
+            const rank = contactSortRank(c);
+            const label = ['Primary', 'Executive', 'Finance', 'Legal', 'Ops'][rank] || 'Contact';
+            const style = ['primary', 'primary', 'finance', 'legal'][rank] || 'ops';
+            const recordId = (c.personAccountId || c.contactId || c.ContactId || '').trim();
             return {
-                key: 'kc-' + i,
+                key: recordId || 'kc-' + i,
                 initials: initials || '—',
-                fullName: `${fn} ${ln}`.trim(),
-                title: title || acr,
-                avatarClass: badge.avatarCls,
-                label: badge.label,
-                cls: badge.cls,
-                contactId,
-                showNameLink: contactId.length > 0
+                fullName: c.name || `${fn} ${ln}`.trim(),
+                title: [title, acr !== title ? acr : ''].filter(Boolean).join(' · '),
+                avatarClass: 'wp-contact-av wp-contact-av--' + style,
+                label,
+                cls: 'wp-contact-badge wp-cb-' + style,
+                recordId,
+                objectApiName: c.personAccountId ? 'Account' : 'Contact',
+                showNameLink: Boolean(recordId)
             };
         });
     }
@@ -3483,14 +3449,13 @@ export default class BusinessProfileWidget extends NavigationMixin(LightningElem
         if (n == null || n === '') {
             return '—';
         }
-        const num = Number(n);
-        return `${num} related account${num === 1 ? '' : 's'}`;
+        return String(n);
     }
 
     get structureUnifiedRelationshipFields() {
         return [
             {
-                label: 'Linked accounts',
+                label: 'Account roles',
                 val: this.structureLinkedAccountsDisplay,
                 cls: 'wp-td-accent',
                 iconName: 'standard:account'
@@ -3502,7 +3467,7 @@ export default class BusinessProfileWidget extends NavigationMixin(LightningElem
                 iconName: 'utility:people'
             },
             {
-                label: 'Subsidiaries',
+                label: 'Related accounts',
                 val: this.subsidiariesDisplay,
                 cls: '',
                 iconName: 'utility:hierarchy'

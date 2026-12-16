@@ -91,6 +91,71 @@ private class BusinessProfileWidgetControllerTest {
     }
 
     @IsTest
+    static void reciprocalCompanyRolesAreCountedOnce() {
+        Id focus = [SELECT Id FROM Account LIMIT 1].Id;
+        Account company = new Account(Name = 'Related Company');
+        insert company;
+        Id peer = company.Id;
+        Map<Id, Set<String>> roles = new Map<Id, Set<String>>();
+        Test.startTest();
+        for (Integer i = 0; i < 251; i++) {
+            BusinessProfileWidgetController.addAccountRole(roles, focus, focus, peer, 'Subsidiary');
+            BusinessProfileWidgetController.addAccountRole(roles, focus, peer, focus, 'Holding Company');
+        }
+        Test.stopTest();
+        Assert.areEqual(1, roles.size(), 'Duplicate and reciprocal records represent one company.');
+        Assert.areEqual(new Set<String>{'Subsidiary'}, roles.get(peer), 'Role is relative to the focal Account.');
+    }
+
+    @IsTest
+    static void distinctCompaniesWithTheSameNameRemainSeparate() {
+        Account focus = [SELECT Id FROM Account LIMIT 1];
+        insert new List<Account>{
+            new Account(Name = 'Same Name Inc', ParentId = focus.Id),
+            new Account(Name = 'Same Name Inc', ParentId = focus.Id)
+        };
+        Test.startTest();
+        String payload = BusinessProfileWidgetController.getProfileData(focus.Id, '{}', '', '', '', '', '', '', false, null);
+        Test.stopTest();
+        Map<String, Object> data = (Map<String, Object>) JSON.deserializeUntyped(payload);
+        List<Object> nodes = (List<Object>) data.get('orgChartChildren');
+        Assert.areEqual(2, data.get('subsidiaries'), 'Count distinct Account IDs.');
+        Assert.areEqual(2, nodes.size(), 'Both Accounts must be navigable.');
+        Assert.areNotEqual(((Map<String, Object>) nodes[0]).get('accountId'),
+            ((Map<String, Object>) nodes[1]).get('accountId'), 'The links must target different records.');
+    }
+
+    @IsTest
+    static void childSeesParentAndSiblingIsExcluded() {
+        Account parent = [SELECT Id FROM Account LIMIT 1];
+        Account child = new Account(Name = 'Focus Company', ParentId = parent.Id);
+        insert new List<Account>{child, new Account(Name = 'Sibling', ParentId = parent.Id)};
+        Test.startTest();
+        String payload = BusinessProfileWidgetController.getProfileData(child.Id, '{}', '', '', '', '', '', '', false, null);
+        Test.stopTest();
+        Map<String, Object> data = (Map<String, Object>) JSON.deserializeUntyped(payload);
+        List<Object> nodes = (List<Object>) data.get('orgChartChildren');
+        Assert.areEqual(1, nodes.size(), 'The sibling is not a direct connection.');
+        Map<String, Object> node = (Map<String, Object>) nodes[0];
+        Assert.areEqual(String.valueOf(parent.Id), node.get('accountId'), 'Parent ID');
+        Assert.areEqual('Parent company', node.get('sublabel'), 'Hierarchy label');
+    }
+
+    @IsTest
+    static void unrelatedAndSelfLinksAreIgnored() {
+        Id focus = [SELECT Id FROM Account LIMIT 1].Id;
+        List<Account> others = new List<Account>{new Account(Name = 'Unrelated A'), new Account(Name = 'Unrelated B')};
+        insert others;
+        Map<Id, Set<String>> roles = new Map<Id, Set<String>>();
+        Test.startTest();
+        BusinessProfileWidgetController.addAccountRole(roles, focus, focus, focus, 'Subsidiary');
+        BusinessProfileWidgetController.addAccountRole(roles, focus, others[0].Id, others[1].Id, null);
+        BusinessProfileWidgetController.addAccountRole(roles, focus, focus, null, 'Parent');
+        Test.stopTest();
+        Assert.isTrue(roles.isEmpty(), 'Skip self, disconnected and incomplete relationships.');
+    }
+
+    @IsTest
     static void testStructureTabKeyContactsAndOrgChartFromCrm() {
         Account acc = [SELECT Id FROM Account LIMIT 1];
         Account child = new Account(Name = 'Child Sub Inc', ParentId = acc.Id, Type = 'Customer');

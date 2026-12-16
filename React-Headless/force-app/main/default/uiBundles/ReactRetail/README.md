@@ -1,5 +1,11 @@
 # React Retail — Retail Banking Daily Book
 
+## Retail V2 relationships
+
+Open **Network** for the book, or **Network** on a record. Expand a household or referral to see how the connected owners and coverage change. **Relationship influence** combines visible eligible balances once per connected primary owner, excluding the center.
+
+[Network guide](../../../../../docs/ACCOUNT_RELATIONSHIP_NETWORK.md) · [Diagrams](../../../../../docs/NETWORK_DIAGRAMS.md) · [Build and release checks](../../../../../artifacts.md)
+
 The **Retail Banking** persona of the React-Headless cockpit suite: a retail banker's morning home + customer 360, built as a Salesforce Multi-Framework **UI Bundle** (React 19 + Vite 7 + TypeScript + Tailwind v4 / shadcn/ui). Styled with the **Cumulus Aurora** design language on a **teal** accent (`#14b8a6`), tagline *Daily Book*.
 
 Runs on **live data** — GraphQL for CRM records, the `DcBridgeRest` Apex bridge for Data Cloud, prompt-flow / Einstein for AI summaries — with a per-domain mock fallback via `src/data/dataSource.ts`.

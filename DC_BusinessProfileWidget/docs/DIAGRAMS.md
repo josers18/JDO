@@ -18,6 +18,26 @@ Each tab can be hidden with the matching **Show … tab** property.
 
 ---
 
+## Structure data
+
+```mermaid
+flowchart LR
+    H["Account parent and children"] --> A["Distinct related Account IDs"]
+    J["Active standard and FSC account links"] --> A
+    A --> R["Company roles and count"]
+    R --> Chart["Organization chart"]
+    R --> Summary["Overview and Structure"]
+    C["Active AccountContactRelation rows"] --> P["Distinct readable people"]
+    F["Direct Contacts when no junction exists"] --> P
+    P -->|Key contacts enabled| List["Key contacts"]
+    P -->|Key contacts hidden| Featured["Featured person if available"]
+    Featured --> Chart
+```
+
+- The chart merges duplicate company paths by ID. Multiple roles can describe a single company.
+- A matching Person Contact opens its Person Account. An ordinary Contact opens its own record.
+- [Network](../../React-Headless/docs/NETWORK_DIAGRAMS.md) also reads Data 360 paths. Only its direct CRM paths are comparable with Structure.
+
 ## Field source decision (conceptual)
 
 ```mermaid

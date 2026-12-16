@@ -58,3 +58,9 @@ Open an **Account** that the running user can read. Confirm tabs load and mapped
 ---
 
 [HOW_TO.md](HOW_TO.md) · [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
+
+## Structure visibility
+
+On an Account page enable **Structure**, the organization chart and Key contacts to see companies and people in separate sections. The legacy `fieldSubsidiaries` property is retained for existing pages. The controller calculates the related Account count. Check record and relationship access with the intended user.
+
+To add the separate graph, follow [Account Relationship Network placement](../../React-Headless/docs/ACCOUNT_RELATIONSHIP_NETWORK.md#add-the-component-to-a-lightning-page). The widget can run independently of the graph.

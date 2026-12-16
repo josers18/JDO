@@ -76,3 +76,10 @@ Set **Geocode billing address for map** to **false**. Supply **Field: map latitu
 ---
 
 [FLOW_GUIDE.md](FLOW_GUIDE.md) · [COMPONENT_REFERENCE.md](COMPONENT_REFERENCE.md)
+
+## Compare Structure with Network
+
+1. Use the same viewer and Account. In **Structure**, count related companies separately from key people. A company with several roles occupies one place in the chart.
+2. In [Network](../../React-Headless/docs/ACCOUNT_RELATIONSHIP_NETWORK.md#compare-network-with-the-profile-widget), choose **All paths** and **Collapse all**. Inspect direct **Company structure** and **CRM contacts** paths. Compare Salesforce IDs, including the Person Account for a verified Person Contact.
+3. Check the evidence for extra links. A simulated advisor can appear in Network. The profile chart uses direct CRM records. Expanded branches, household rollups and the influence estimate belong to Network.
+4. If a direct record is missing, inspect sharing, junction activity, the [query limits](ARCHITECTURE.md#structure-queries) and App Builder settings. With Key contacts hidden, the chart may include one featured person.

@@ -8,6 +8,70 @@
 .tools lightning-combobox {
   flex: 1 1 11rem;
 }
+[data-kind="Household"] {
+  --ink: #407a2c;
+}
+.canvas button.network-origin[data-kind="Household"] {
+  --accent: var(--ink);
+}
+.influence {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--slds-g-spacing-1, 0.25rem) var(--slds-g-spacing-3, 0.75rem);
+  padding: var(--slds-g-spacing-3, 0.75rem) var(--slds-g-spacing-4, 1rem);
+  margin-bottom: var(--slds-g-spacing-2, 0.5rem);
+  border-radius: var(--slds-g-radius-border-3, 0.75rem);
+  background: var(--slds-g-color-brand-base-95, #eef4ff);
+}
+.influence > div {
+  flex: 1 1 12rem;
+  color: var(--slds-g-color-neutral-base-20, #2e2e2e);
+  font-size: 0.875rem;
+}
+.influence strong {
+  color: var(--slds-g-color-brand-base-40, #0b5cab);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.legend summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--slds-g-color-brand-base-40, #0b5cab);
+  font-weight: 600;
+}
+.legend dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.75rem), 1fr));
+  gap: var(--slds-g-spacing-2, 0.5rem);
+  margin-top: var(--slds-g-spacing-2, 0.5rem);
+  font-variant-numeric: tabular-nums;
+}
+.legend dl > div {
+  background: color-mix(
+    in srgb,
+    var(--ink, var(--slds-g-color-border-2, #c9c9c9)) 5%,
+    var(--slds-g-color-neutral-base-100, #fff)
+  );
+  border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+  border-radius: var(--slds-g-radius-border-3, 0.75rem);
+  padding: var(--slds-g-spacing-2, 0.5rem) var(--slds-g-spacing-3, 0.75rem);
+}
+.legend dd {
+  display: flex;
+  align-items: center;
+  gap: var(--slds-g-spacing-3, 0.75rem);
+  margin-top: var(--slds-g-spacing-1, 0.25rem);
+}
+.legend strong {
+  font-size: 1.5rem;
+}
+.legend small {
+  display: block;
+  color: var(--slds-g-color-neutral-base-40, #5c5c5c);
+  font-size: 0.75rem;
+}
 .legend span {
   display: inline-flex;
   align-items: center;
@@ -113,6 +177,24 @@ line.active {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
+}
+.canvas button.node[data-valued] {
+  gap: 2px;
+  padding-bottom: 20px;
+}
+.balance-band {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 7px;
+  border-radius: 1rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .badge {
   position: absolute;

@@ -9,7 +9,7 @@ Inventory of **`force-app/main/default/`**.
 | File | Role |
 |------|------|
 | `classes/BusinessProfileWidgetController.cls` | Account profile load: SOQL + optional assembly/insight Flows, structure enrich, **`enrichActiveFinancialAccountsAndPipeline`** (open Opps with configurable **`LIMIT`** up to 2000 + FinServ Financial Account count when available), geocode, JSON result. **`getAgentforceOverviewSummary`** — separate Aura method for Overview Einstein (**Connect** dual **`Input:Account.Id`** + **`Input:Account`**, anonymous-parity path, `without sharing` Connect bridge). **`getUnifiedRelationshipsQueryJson`** — optional Overview **Unified relationships** table via **`Invocable.Action`** on **`@InvocableMethod`** Apex (same pattern as Customer Profile Widget). |
-| `classes/BusinessProfileWidgetControllerTest.cls` | 22 unit tests (`@TestVisible` seams, `HttpCalloutMock` geocode tests, allowlist and FLS-path tests). |
+| `classes/BusinessProfileWidgetControllerTest.cls` | 27 unit tests (`@TestVisible` seams, `HttpCalloutMock` geocode tests, allowlist and FLS-path tests). |
 
 Account reads check field-level security on every path hop and run in **`USER_MODE`**; fields the user can't read are skipped. Every Flow / Apex action the page names must be in the allowlist below.
 
@@ -63,3 +63,10 @@ No dedicated permission set for this widget; use the Standard profile patch abov
 ---
 
 [docs/SETUP.md](docs/SETUP.md) · [docs/DEPLOY.md](docs/DEPLOY.md)
+
+## Structure release
+
+December 15, 2026. The controller supplies related companies, contacts and roles. The component renders them and opens the appropriate Salesforce record. [Data flow](docs/DIAGRAMS.md#structure-data) · [Scope and limits](docs/ARCHITECTURE.md#structure-queries) · [Network artifacts](../React-Headless/artifacts.md)
+
+- [Controller tests](force-app/main/default/classes/BusinessProfileWidgetControllerTest.cls) passed all 27 methods in Salesforce. The [Structure Jest suite](force-app/main/default/lwc/businessProfileWidget/__tests__/structure.test.js) passed four cases covering display, record navigation, hidden contacts and empty results.
+- [`.forceignore`](.forceignore) keeps the Jest files out of Salesforce metadata. Follow the [scoped deployment](docs/DEPLOY.md#structure-only-update) to update the widget without changing the Standard profile or unrelated metadata.

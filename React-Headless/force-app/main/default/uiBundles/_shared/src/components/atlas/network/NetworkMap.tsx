@@ -1,6 +1,8 @@
-import { useRef, useState, type ReactNode, type ButtonHTMLAttributes } from 'react';
+import { useMemo, useRef, useState, useEffect, type ReactNode, type ButtonHTMLAttributes } from 'react';
+import { networkMetrics } from '@shared/data/networkMetrics';
 import { NetworkCanvas } from './NetworkCanvas';
 import { diagram, edgeKey } from './networkLayout';
+import { expansionQueue } from '@shared/data/networkStructure';
 import { expandConnection } from '@shared/data/accountNetwork';
 import {
   edgeLabel,
@@ -39,7 +41,12 @@ export function NetworkMap({
   const { root, branches } = network;
   const details = useRef<HTMLDivElement>(null);
   const map = useRef<HTMLDivElement>(null);
+  const [schedule] = useState(expansionQueue);
   const requests = useRef(new Map<string, symbol>());
+  useEffect(() => {
+    const current = requests.current;
+    return () => current.clear();
+  }, []);
   const [path, inspect] = useState<Step[]>([]);
   const [pending, setPending] = useState(new Set<string>());
   const [errors, fail] = useState(new Set<string>());
@@ -48,13 +55,24 @@ export function NetworkMap({
     const combined = [...(direct.get(branch.id) ?? []), ...branch.further];
     direct.set(branch.id, [...new Map(combined.map(step => [edgeKey(step), step])).values()]);
   }
-  const counts = new Map([...direct].map(([id, steps]) => [id, steps.length]));
+  const discover = new Set(branches.filter(b => b.edge.discover).map(b => b.id));
+  const counts = new Map(
+    [...direct].filter(([id]) => !discover.has(id)).map(([id, steps]) => [id, steps.length])
+  );
   function initial() {
     const open = new Map<string, Step[]>([[root, branches]]);
-    return { open, graph: diagram(root, open, new Map()), labels: names, customers, unavailable };
+    return {
+      open,
+      graph: diagram(root, open, new Map()),
+      labels: names,
+      customers,
+      unavailable,
+      partial: false,
+    };
   }
   const [model, setModel] = useState(initial);
   const { open, graph, labels } = model;
+  const metrics = useMemo(() => networkMetrics(root, graph, model.customers), [root, graph, model.customers]);
   const selected = path[path.length - 1]?.id;
   const routes = selected ? (graph.get(selected)?.paths ?? []) : [];
   const shown = selected ? open.get(selected) : undefined;
@@ -68,16 +86,20 @@ export function NetworkMap({
         graph: diagram(root, open, prev.graph),
         labels: more ? new Map([...prev.labels, ...more.names]) : prev.labels,
         customers: more ? new Map([...prev.customers, ...more.customers]) : prev.customers,
+        partial: prev.partial || !!more?.partial,
         unavailable: prev.unavailable || !!more?.unavailable,
       };
     });
   }
-  async function select(route: Step[]) {
+  function select(route: Step[]) {
     inspect(route);
+    void expand(route);
+  }
+  async function expand(route: Step[]) {
     const id = route[route.length - 1]?.id;
-    if (!id || open.has(id) || requests.current.has(id)) return;
+    if (!id || id.startsWith('003') || open.has(id) || requests.current.has(id)) return;
     const known = direct.get(id);
-    if (known) {
+    if (known && !discover.has(id)) {
       if (known.length) append(id, known);
       return;
     }
@@ -90,8 +112,11 @@ export function NetworkMap({
       return next;
     });
     try {
-      const result = await expandConnection({ owner, ids: [root] }, route);
-      if (requests.current.get(id) === request) append(id, result.neighbors, result);
+      await schedule(async () => {
+        if (requests.current.get(id) !== request) return;
+        const result = await expandConnection({ owner, ids: [root] }, route);
+        if (requests.current.get(id) === request) append(id, result.neighbors, result);
+      });
     } catch {
       if (requests.current.get(id) === request) fail(old => new Set(old).add(id));
     } finally {
@@ -103,7 +128,10 @@ export function NetworkMap({
   }
   function expandAll() {
     const next = new Map(open);
-    for (const [id, steps] of direct) if (steps.length) next.set(id, steps);
+    for (const [id, steps] of direct) {
+      if (discover.has(id)) void expand(graph.get(id)!.paths[0]);
+      else if (steps.length) next.set(id, steps);
+    }
     inspect([]);
     setModel({ ...model, open: next, graph: diagram(root, next, graph) });
   }
@@ -113,7 +141,8 @@ export function NetworkMap({
     if (id) next.delete(id);
     const remaining = diagram(root, next, graph);
     for (const key of next.keys()) if (!remaining.has(key)) next.delete(key);
-    for (const key of requests.current.keys()) if (!remaining.has(key)) requests.current.delete(key);
+    for (const key of requests.current.keys())
+      if (!id || key === id || !remaining.has(key)) requests.current.delete(key);
     setPending(new Set(requests.current.keys()));
     fail(old => new Set([...old].filter(key => remaining.has(key))));
     setModel({ ...model, open: next, graph: remaining });
@@ -131,11 +160,15 @@ export function NetworkMap({
         <Button
           variant="outline"
           onClick={expandAll}
-          disabled={![...direct].some(([id, steps]) => steps.length && !open.has(id))}
+          disabled={
+            ![...direct].some(
+              ([id, steps]) => (steps.length || discover.has(id)) && !pending.has(id) && !open.has(id)
+            )
+          }
         >
           Expand all
         </Button>
-        <Button variant="outline" onClick={() => collapse()} disabled={open.size === 1}>
+        <Button variant="outline" onClick={() => collapse()} disabled={open.size === 1 && !pending.size}>
           Collapse all
         </Button>
         {selected && !!shown?.length && (
@@ -149,6 +182,7 @@ export function NetworkMap({
           </Button>
         )}
       </div>
+      {model.partial && <p role="status">Some additional Salesforce relationships may be missing.</p>}
       <div className="wg-layout">
         <div
           ref={map}
@@ -158,6 +192,7 @@ export function NetworkMap({
           aria-label={'Connections of ' + labels.get(root)}
         >
           <NetworkCanvas
+            metrics={metrics}
             customers={model.customers}
             unavailable={model.unavailable}
             root={root}
@@ -203,16 +238,21 @@ export function NetworkMap({
             <div className="wg-proof">
               <strong className="wg-client" data-client={customer?.type}>
                 {labels.get(selected)} · {customer ? customerLabel(customer.type) : 'Related entity'}
+                {metrics.bands.has(selected) && ' · ' + metrics.bands.get(selected)}
               </strong>
               <p>
-                {customer
-                  ? 'Primary owner of ' +
-                    customer.count +
-                    ' open or active financial ' +
-                    (customer.count === 1 ? 'account.' : 'accounts.')
-                  : model.unavailable
-                    ? 'Customer status unavailable.'
-                    : 'Customer status unconfirmed. No visible open or active financial account lists this entity as its primary owner.'}
+                {selected.startsWith('003')
+                  ? 'Salesforce contact · customer status unconfirmed.'
+                  : customer?.type === 'Household'
+                    ? 'Groups related people in Salesforce. Expand the household to see member balances where available.'
+                    : customer
+                      ? 'Primary owner of ' +
+                        customer.count +
+                        ' open or active financial ' +
+                        (customer.count === 1 ? 'account.' : 'accounts.')
+                      : model.unavailable
+                        ? 'Customer status unavailable.'
+                        : 'Customer status unconfirmed. No visible open or active financial account lists this entity as its primary owner.'}
               </p>
             </div>
             {pending.has(selected) && <p role="status">Finding connections for {labels.get(selected)}…</p>}

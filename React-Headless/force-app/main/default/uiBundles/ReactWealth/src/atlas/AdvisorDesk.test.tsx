@@ -286,6 +286,9 @@ it('walks a CRM role to a business, collapses duplicates and preserves the focal
   mockNetwork([member, firm, firm, { ...firm, src: id, dst: id }, { ...firm, dst: hidden }]);
   await openHousehold();
   await screen.findByText('1 direct · 1 more through them');
+  expect(
+    screen.getByRole('button', { name: 'Household · Salesforce household' }).getAttribute('data-client')
+  ).toBe('Household');
   expect(screen.queryByText('Direct connection')).toBeNull();
   expect(screen.queryByRole('button', { name: /Owns Company/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: /Spouse Member/ }));
@@ -480,6 +483,8 @@ it('marks only active product owners and keeps the relationship label distinct f
     Id: 'product-' + i,
     FinServ__PrimaryOwner__c: val(c.Id),
     FinServ__Status__c: val(['Open', 'Active', 'Closed', 'Open'][i]),
+    FinServ__Balance__c: val(1245000),
+    CurrencyIsoCode: val('USD'),
   }));
   const rows = customers.slice(1).map(c => ({ ...member, kind: 'CUSTOMER_OF', dst: c.Id }));
   dc.mockResolvedValue({ rows, rowCount: rows.length, columns: [], warning: null });
@@ -505,7 +510,12 @@ it('marks only active product owners and keeps the relationship label distinct f
   ).toBe(false);
   expect(graph.textContent).not.toContain('Demo');
   expect(within(graph).getByText('Small business customer')).toBeTruthy();
+  expect(within(graph).getByText('Relationship influence')).toBeTruthy();
+  expect(within(graph).getByText('$3M–$4M')).toBeTruthy();
+  expect(within(graph).getByText('Balances from 3 of 4 visible connections')).toBeTruthy();
   const firm = within(graph).getByRole('button', { name: /Merchant Local firm/ });
+  expect(firm.querySelector('.wg-band')?.textContent).toBe('$1M–$2M');
+  expect(firm.getAttribute('aria-label')).toContain('$1M–$2M');
   fireEvent.click(firm);
   expect(screen.getByText('Primary owner of 1 open or active financial account.')).toBeTruthy();
   fireEvent.click(within(graph).getByRole('button', { name: /Merchant Former client/ }));
@@ -516,13 +526,16 @@ it('marks only active product owners and keeps the relationship label distinct f
 it('expands every direct branch and retains both paths to a shared account', async () => {
   const link = (src: string, dst: string) => ({ ...firm, kind: 'REFERRAL', src, dst });
   mockNetwork([link(id, person), link(id, business), link(person, unrelated), link(business, unrelated)]);
+  const visible = () => within(screen.getByLabelText('Visible connections by type'));
   await openHousehold();
   fireEvent.click(await screen.findByRole('button', { name: 'Expand all' }));
+  expect(visible().getByText('3')).toBeTruthy();
   expect(screen.getAllByRole('button', { name: 'Referred Other' })).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: 'Referred Other' }));
   expect(screen.getByRole('button', { name: /Via Company/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: /Via Member/ })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
+  expect(visible().getByText('2')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Referred Other' })).toBeNull();
   expect(screen.getAllByRole('button', { name: /Referred (Member|Company)/ })).toHaveLength(2);
 });

@@ -66,7 +66,8 @@ import {
 
 import { BookUniverse } from '@shared/components/atlas/network/BookUniverse';
 import { loadBook, type BookAccount } from '@shared/components/atlas/network/wealthBook';
-import { demoRole, networkFilters, reviewQuestion, type Step } from '@shared/data/networkModel';
+import { lexRecordUrl } from '@shared/data/orgEnv';
+import { crmSource, edgeVerb, edgeDetail, demoRole, networkFilters, reviewQuestion, type Step } from '@shared/data/networkModel';
 import { loadNetwork } from '@shared/data/accountNetwork';
 type Prepare = (draft: ProposalDraft) => void;
 type Desk = { scope: Scope; prepare: Prepare; store: string; select: (id: string) => void };
@@ -608,6 +609,11 @@ function Brief({ page, evidence }: { page: number; evidence: unknown }) {
   );
 }
 function HouseholdLink({ id, name }: { id: string; name: string }) {
+  if (id.startsWith('003')) return (
+    <a className={linkStyle} href={lexRecordUrl('Contact', id)} target="_blank" rel="noopener noreferrer">
+      {name} <ArrowUpRight className="shrink-0" size={17} aria-hidden />
+    </a>
+  );
   return (
     <Link className={linkStyle} to={'/relationships?client=' + id}>
       {name}
@@ -996,11 +1002,12 @@ function FocusedAccount({ account, desk }: { account: BookAccount; desk: Desk })
       label="relationship networks"
       load={() => loadNetwork({ owner: desk.scope.owner, ids: [account.id] })}
     >
-      {({ names, customers, unavailable, forFilter }) => {
+      {({ names, customers, unavailable, partial, forFilter }) => {
         const network = forFilter(filter);
         return (
           <>
             <Choices items={networkFilters} value={filter} choose={change} />
+            {partial && <p role="status">Some Salesforce relationships may be missing.</p>}
             {network.branches.length ? (
               <NetworkMap
                 customers={customers}
@@ -1032,8 +1039,8 @@ function PathEvidence({ desk, names, root, path }: NetworkProps & { root: string
         const demo = demoRole(edge.kind);
         const relation = demo
           ? 'simulated relationship · ' + demo[2]
-          : edge.kind === 'CONTACT'
-            ? 'CRM contact' + (edge.role ? ' (' + edge.role + ')' : '')
+          : crmSource(edge.kind)
+            ? crmSource(edge.kind) + ' · ' + edgeVerb(edge.kind) + edgeDetail(edge)
             : edge.kind === 'REFERRAL'
               ? 'synthetic referral'
               : 'synthetic ownership';
@@ -1053,15 +1060,14 @@ function PathEvidence({ desk, names, root, path }: NetworkProps & { root: string
         {path.map(({ edge }, i) => (
           <div key={i} className="text-[15px] leading-snug">
             <HouseholdLink id={edge.src} name={names.get(edge.src)!} />{' '}
-            {demoRole(edge.kind)?.[2] ??
-              (edge.kind === 'CONTACT' ? 'lists' : edge.kind === 'REFERRAL' ? 'referred' : 'owns')}{' '}
+            {edgeVerb(edge.kind)}{' '}
             <HouseholdLink id={edge.dst} name={names.get(edge.dst)!} />
-            {edge.kind === 'CONTACT' && edge.role && ' as ' + edge.role}
+            {edgeDetail(edge)}
             <p className={muted}>
               {demoRole(edge.kind)
                 ? 'Simulated role · Snowflake'
-                : edge.kind === 'CONTACT'
-                  ? 'Salesforce contact'
+                : crmSource(edge.kind)
+                  ? crmSource(edge.kind)
                   : 'Synthetic signal' +
                     (edge.confidence == null ? '' : ' · ' + decimal(edge.confidence) + '% confidence')}
               {edge.period && ' · ' + date(edge.period)}
@@ -1076,8 +1082,8 @@ function PathEvidence({ desk, names, root, path }: NetworkProps & { root: string
           focus: name,
           links: path.map(({ edge }) => ({
             ...edge,
-            synthetic: edge.kind !== 'CONTACT',
-            roleDescription: demoRole(edge.kind)?.[2],
+            synthetic: !crmSource(edge.kind),
+            roleDescription: edgeVerb(edge.kind),
             from: names.get(edge.src),
             to: names.get(edge.dst),
           })),

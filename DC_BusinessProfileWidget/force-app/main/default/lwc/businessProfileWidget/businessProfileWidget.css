@@ -941,7 +941,8 @@
     justify-content: center;
 }
 
-.wp-org-node--root {
+.wp-org-node.wp-org-node--root {
+    flex: 0 1 auto;
     overflow-wrap: anywhere;
     max-width: 240px;
     padding: 10px 16px;
@@ -985,9 +986,34 @@ button.wp-record-link:hover {
     opacity: 0.95;
 }
 
+.wp-org-node button.wp-record-link,
+.wp-contact-card button.wp-record-link {
+    text-decoration: none;
+    font-size: calc(12px * var(--wp-text-scale, 1));
+    line-height: 1.35;
+    overflow-wrap: break-word;
+}
+
+.wp-org-node button.wp-record-link:hover,
+.wp-contact-card button.wp-record-link:hover {
+    text-decoration: underline;
+}
+
+.wp-record-link:focus-visible {
+    outline: 2px solid var(--wp-accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+.wp-contact-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .wp-org-node-sub {
-    font-size: calc(9px * var(--wp-text-scale, 1));
-    color: var(--wp-text-secondary);
+    font-size: calc(10px * var(--wp-text-scale, 1));
+    color: var(--wp-text-primary);
+    opacity: 0.78;
     margin-top: 4px;
     line-height: 1.25;
 }
@@ -1019,10 +1045,8 @@ button.wp-record-link:hover {
 }
 
 .wp-org-tier--children {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
     gap: 8px 10px;
     width: 100%;
     max-height: 320px;
@@ -1033,9 +1057,7 @@ button.wp-record-link:hover {
 
 .wp-org-node {
     overflow-wrap: anywhere;
-    flex: 1 1 72px;
-    min-width: 72px;
-    max-width: 140px;
+    min-width: 0;
     padding: 8px 6px;
     border-radius: 6px;
     text-align: center;
@@ -1106,7 +1128,8 @@ button.wp-record-link:hover {
 .wp-contact-av--ops {
     background: var(--wp-border-soft);
     border-color: var(--wp-border-med);
-    color: var(--wp-text-secondary);
+    color: var(--wp-text-primary);
+    opacity: 0.78;
 }
 
 .wp-contact-name {
@@ -1119,7 +1142,8 @@ button.wp-record-link:hover {
 
 .wp-contact-role {
     font-size: calc(10px * var(--wp-text-scale, 1));
-    color: var(--wp-text-secondary);
+    color: var(--wp-text-primary);
+    opacity: 0.78;
 }
 
 .wp-contact-badge {
@@ -1147,7 +1171,8 @@ button.wp-record-link:hover {
 
 .wp-cb-ops {
     background: var(--wp-border-soft);
-    color: var(--wp-text-secondary);
+    color: var(--wp-text-primary);
+    opacity: 0.78;
     border: 1px solid var(--wp-border-med);
 }
 

@@ -122,7 +122,7 @@ Always capture `--json` and read `status` / `numberComponentErrors`. See `docs/D
 
 ## Tests
 
-- Vitest under each bundle's `src/`; run `npm run test -- run` for a single CI pass. As of 2026-11-11: ReactRetail 12 files / 96 tests, ReactWealth 11 / 56, ReactCommercial 8 / 39, all passing. Fixtures are real Data Cloud rows, not invented data. Apex tests: `DcBridgeRestTest`, `DcPromptRestTest`, `AiGenerateRestTest`, `CrmWriteRestTest`, `CommandCenterConfigRestTest`.
+- Run `npm run test -- run` from each persona source bundle. Run `npm run test:unit -- -- --runInBand` from the project root for Lightning. The [December 15 verification table](artifacts.md#release-verification) lists suite counts and separate Salesforce controller results. Use [the network deployment guide](docs/DEPLOYMENT_GUIDE.md#updating-the-relationship-network) for the scoped `AccountNetworkControllerTest` run. Other Apex tests include `DcBridgeRestTest`, `DcPromptRestTest`, `AiGenerateRestTest`, `CrmWriteRestTest` and `CommandCenterConfigRestTest`.
 
 # Common mistakes
 
@@ -137,6 +137,13 @@ Always capture `--json` and read `status` / `numberComponentErrors`. See `docs/D
 - **Showing CoreLogic value/equity/HELOC for renters.** Renters have null property values on the latest quarter; gate the Full 360 property card on `is_owner__c` and show "—".
 - **Assuming `PERSONAL_PRODUCT_RECOMMENDATION__dlm` exists** — only the `_INPU` feature-input DMO does; next-best-product must be derived. `Bank_Churner__dlm` keys on email/Id, not Account — use `CSAT_Snowflake__dlm` (account-joinable) for per-client signals.
 - **Switching Agentforce agents by mutating the mounted frame's `configuration`** — it only relabels the chrome. ACC's inner LWC reads `configuration` once at mount, so the running conversation stays on the original agent. Switch by **re-embedding** (`embedAgentforceClient` teardown + re-mount keyed on the agent id) with one `requestAnimationFrame` between teardown and re-embed so Lightning Out's global registry settles. The "already registered to another App" console error during re-embed is **non-fatal** — the fresh session loads regardless; don't "fix" it by abandoning re-embed.
+
+## Maintaining V2 networks
+
+- Work in the three original persona source folders and `_shared`. Refresh the three V2 outputs using the [network runbook](docs/DEPLOYMENT_GUIDE.md#updating-the-relationship-network). Keep original app outputs unchanged for a V2 release.
+- Regenerate `networkEngine.js` with `node scripts/wealth_graph/sync-network.mjs` and verify with `--check`. Edit the shared modules directly. The same visible graph drives customer counts, household rollups and influence in React and the Account LWC.
+- Compare CRM changes with [Business Profile Structure](../DC_BusinessProfileWidget/docs/HOW_TO.md#compare-structure-with-network). It uses a separate Apex reader. Keep simulated paths out of that view.
+- [Release artifacts](artifacts.md) and [network diagrams](docs/NETWORK_DIAGRAMS.md) map the source, generated files, tests and calculation.
 
 # Related docs
 

@@ -23,7 +23,7 @@ DC_BusinessProfileWidget/
 ├── force-app/main/default/
 │   ├── classes/
 │   │   ├── BusinessProfileWidgetController.cls       ← ~2,960-line controller
-│   │   └── BusinessProfileWidgetControllerTest.cls   ← 22 tests
+│   │   └── BusinessProfileWidgetControllerTest.cls   ← 27 tests
 │   └── lwc/businessProfileWidget/
 │       ├── businessProfileWidget.js                  ← ~3,620-line main bundle (THEMES inline at top)
 │       ├── businessProfileWidget.html                ← ~670-line template
@@ -50,9 +50,7 @@ sf project deploy validate --source-dir force-app \
 sf apex run test --tests BusinessProfileWidgetControllerTest \
   --result-format human --code-coverage --wait 10
 
-# Local LWC unit tests (Jest)
-npm install
-npm run test:unit
+# Run the local Structure tests using the harness in docs/DEPLOY.md
 ```
 
 **IMPORTANT:** Use `sf` (CLI v2). The `sfdx` commands are deprecated and the JDO repo guardrail will flag them.
@@ -156,11 +154,11 @@ The standard family-wide rule "every `@api` must appear in all three blocks" doe
 sf apex run test --tests BusinessProfileWidgetControllerTest \
   --result-format human --code-coverage --wait 10
 
-# LWC Jest (no harness for businessProfileWidget currently — manual smoke tests on a record page)
-npm run test:unit
 ```
 
-22 Apex test methods: end-to-end `getProfileData` paths (legacy SOQL, explicit Account fields, blank mappings, structure tab, pipeline, malformed mappings, bad record Id, blocked flow), the unified-relationships guards, plus direct unit tests through `@TestVisible` seams — `decVal` 0.7 round-trip, `validateAccountFieldPath`, `geocodeCacheKey`, the allowlist, and `applyGeocodeIfNeeded` with an `HttpCalloutMock` (hit short-circuits; miss stops at the callout budget). `getProfileData` skips geocoding under `Test.isRunningTest()`, so geocode tests call `applyGeocodeIfNeeded` directly.
+Use the [local Jest procedure](docs/DEPLOY.md#local-structure-tests) for the four Structure tests. Keep `__tests__` out of deploys via `.forceignore`. The [CRM comparison](docs/HOW_TO.md#compare-structure-with-network) covers record navigation, duplicate roles and Person Accounts.
+
+27 Apex test methods: end-to-end `getProfileData` paths (legacy SOQL, explicit Account fields, blank mappings, structure tab, pipeline, malformed mappings, bad record Id, blocked flow), the unified-relationships guards, plus direct unit tests through `@TestVisible` seams — `decVal` 0.7 round-trip, `validateAccountFieldPath`, `geocodeCacheKey`, the allowlist, and `applyGeocodeIfNeeded` with an `HttpCalloutMock` (hit short-circuits; miss stops at the callout budget). `getProfileData` skips geocoding under `Test.isRunningTest()`, so geocode tests call `applyGeocodeIfNeeded` directly.
 
 When adding a new helper:
 - Mark `@TestVisible private static` so direct unit coverage is possible.

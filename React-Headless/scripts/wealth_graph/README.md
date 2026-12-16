@@ -48,3 +48,9 @@ Open **Network** in Commercial or Retail V2, or **Advisor desk → WealthGraph**
 The two-neighbor minimum applies to the seed roster. CRM visibility, active role checks and the selected filter can reduce the number shown. Customer colors come from open or active financial accounts. No seed flag or confidence score establishes customer status.
 
 The local `sync-network.mjs` script generates the shared Lightning graph logic. It makes no Snowflake calls or writes.
+
+## What the seed changes
+
+Seed rows supply scenario paths only. To verify a cohort, inspect the source in **All paths**. Compare **Company structure** and **CRM contacts** with Salesforce separately. Reseeding cannot grant CRM access, change household record types, confirm a customer or supply financial balances.
+
+The graph computes [relationship influence](../../docs/NETWORK_DIAGRAMS.md#relationship-influence) from eligible Salesforce products at display time. The December 15 KPI update required no additional Snowflake writes. See the [artifact inventory](../../artifacts.md) for the generated Lightning module and V2 outputs.

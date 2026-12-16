@@ -15,6 +15,7 @@ flowchart TB
         Q[DC_Query_to_Table_LWC]
         C[DC_PersonProfileWidget]
         B[DC_BusinessProfileWidget]
+        RH["React-Headless"]
         W[Web_Engagements_RT_Timeline]
         H[Customer_Hydration]
         D[Customer_Documents]
@@ -28,6 +29,7 @@ flowchart TB
     CA --> |GenAiFunction promptResponse typed c__markdownResponse| MR
     Q --> |ConnectApi.CdpQuery| SF
     C --> |SOQL + Flow + optional Einstein Overview + Insight| SF
+    RH -->|Atlas V2 and Account Network LWC| SF
     B --> |Account field map + Flow + optional Overview Agentforce + Insight| SF
     W --> |Data Graph callout + parallel CRM SOQL| SF
     H --> |Bulk API 2.0 + Apex post-load + Data Cloud REST| SF
@@ -37,6 +39,10 @@ flowchart TB
     SNOW --> |Direct_Access federate / zero-copy| DC[(Salesforce Data Cloud<br/>13 DLO/DMO pairs)]
     DC --> SF
 ```
+
+
+- [Network data flow and influence](../React-Headless/docs/NETWORK_DIAGRAMS.md) covers both React and Lightning.
+- [Business Profile Structure](../DC_BusinessProfileWidget/docs/DIAGRAMS.md#structure-data) covers direct CRM links on the same Account.
 
 ## Naming vs App Builder labels
 
@@ -49,6 +55,7 @@ flowchart TB
 | `aiAuthoringBundles/Cumulus_Assistant` | Cumulus Assistant (Agentforce agent bundle, employee assistant template) |
 | `dcQueryToTableLwc` | DC Query to Table |
 | `customerProfileWidget` | Customer Profile Widget |
+| `accountRelationshipNetwork` | [Account Relationship Network](../React-Headless/docs/ACCOUNT_RELATIONSHIP_NETWORK.md) |
 | `businessProfileWidget` | Business Profile Widget |
 | `webEngagementData` | Real Time Digital Engagements |
 | `customer_hydration` (Python) | Customer Hydration CLI |

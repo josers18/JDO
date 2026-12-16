@@ -3,6 +3,10 @@
   container-type: inline-size;
   min-width: 0;
 }
+.wg-book [data-kind='Households'],
+.wg-detail [data-client='Household'] {
+  --wg-ink: #407a2c;
+}
 .wg-book [data-kind='People'] {
   --wg-ink: var(--series-third);
 }
@@ -196,6 +200,7 @@
 .wg-accounts small,
 .wg-node small,
 .wg-hub small {
+  text-align: center;
   max-width: 100%;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -310,9 +315,34 @@
   z-index: 1;
 }
 .wg-hub {
-  background: var(--next-move);
+  background: var(--wg-ink, var(--next-move));
   color: white;
   border: 0;
+}
+.wg-node[data-valued] {
+  gap: 2px;
+  padding-bottom: 19px;
+}
+.wg-node[data-valued] span,
+.wg-node[data-valued] small {
+  line-height: 1.15;
+}
+.wg-node .wg-band {
+  display: block;
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 7px;
+  border-radius: 12px;
+  background: var(--m-paper);
+  border: 1px solid var(--wg-ink);
+  color: var(--tone-heading);
+  width: max-content;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .wg-node b {
   position: absolute;
@@ -355,9 +385,6 @@
 }
 .wg-proof strong {
   font-weight: 500;
-}
-.wg-legend span:not([data-client]):not([role]) {
-  color: var(--tone-accent);
 }
 .wg-evidence:focus-visible {
   outline: 2px solid var(--next-move);
@@ -422,16 +449,71 @@
 }
 
 .wg-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px 16px;
-  align-items: center;
-  margin: 2px 0 10px;
+  margin: 4px 0 12px;
   color: var(--tone-heading);
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.wg-influence {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 12px 16px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--tone-pale);
+  color: var(--next-move);
+}
+.wg-influence > div {
+  flex: 1 1 205px;
+  color: var(--tone-heading);
+  font-size: 15px;
+}
+.wg-influence strong {
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.wg-legend summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--next-move);
+  font-weight: 500;
+}
+.wg-legend p {
+  margin: 6px 0;
+  max-width: 76ch;
+}
+.wg-legend dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.wg-legend dl > div {
+  border: 1px solid var(--tone-wash);
+  background: color-mix(in srgb, var(--wg-ink, var(--tone-border)) 5%, var(--m-paper));
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.wg-legend dd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 5px 0 0;
 }
 .wg-legend strong {
+  font-size: 26px;
   font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.wg-legend b {
+  font-weight: 500;
+}
+.wg-legend small {
+  display: block;
+  font-size: 12px;
+  color: var(--tone-accent);
 }
 .wg-legend span,
 .wg-client {

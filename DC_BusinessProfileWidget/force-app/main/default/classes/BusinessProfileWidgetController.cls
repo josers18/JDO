@@ -2146,200 +2146,125 @@ public with sharing class BusinessProfileWidgetController {
         r.structureReferralNetworkText = '';
     }
 
-    private class JunctionPair {
-        String anchorLookup;
-        String otherLookup;
+    private static final Set<String> CHILD_ROLES = new Set<String>{'subsidiary', 'child', 'child company'};
+    private static final Set<String> PARENT_ROLES = new Set<String>{'holding company', 'parent', 'parent company'};
+
+    // Normalize both directions relative to the open Account. A role on the
+    // opposite endpoint must never be presented as the role of this peer.
+    @TestVisible
+    private static void addAccountRole(
+        Map<Id, Set<String>> roles, Id focus, Id source, Id target, String rawRole
+    ) {
+        Boolean outgoing = source == focus;
+        Id peer = outgoing ? target : source;
+        if ((!outgoing && target != focus) || peer == null || peer == focus) {
+            return;
+        }
+        if (!roles.containsKey(peer)) {
+            roles.put(peer, new Set<String>());
+        }
+        String role = String.isBlank(rawRole) ? '' : rawRole.trim();
+        if (CHILD_ROLES.contains(role.toLowerCase())) {
+            roles.get(peer).add(outgoing ? 'Subsidiary' : 'Parent company');
+        } else if (PARENT_ROLES.contains(role.toLowerCase())) {
+            roles.get(peer).add(outgoing ? 'Parent company' : 'Subsidiary');
+        } else if (outgoing && String.isNotBlank(role)) {
+            roles.get(peer).add(role);
+        }
     }
 
-    private static JunctionPair resolveAccountJunctionPair(Schema.DescribeSObjectResult od) {
-        List<String> refs = new List<String>();
-        for (Schema.SObjectField sf : od.fields.getMap().values()) {
-            Schema.DescribeFieldResult fr = sf.getDescribe();
-            if (!fr.isAccessible()) {
+    // Standard and FSC role fields can be lookups. Only select a name when
+    // the viewer can read both the role lookup and its referenced object.
+    private static String junctionRolePath(Map<String, Schema.SObjectField> fields) {
+        for (String name : new List<String>{
+            'FinServ__Role__c', 'PartyRoleRelationId', 'FinServ__RelationshipType__c',
+            'RelationshipType__c', 'RelationshipType', 'Role__c', 'Role'
+        }) {
+            if (!fields.containsKey(name)) {
                 continue;
             }
-            if (fr.getType() != Schema.DisplayType.REFERENCE || fr.getReferenceTo().isEmpty()) {
+            Schema.DescribeFieldResult field = fields.get(name).getDescribe();
+            if (!field.isAccessible()) {
                 continue;
             }
-            if (fr.getReferenceTo()[0] != Account.SObjectType) {
-                continue;
+            Schema.DisplayType t = field.getType();
+            if (t == Schema.DisplayType.STRING || t == Schema.DisplayType.PICKLIST || t == Schema.DisplayType.TEXTAREA) {
+                return field.getName();
             }
-            refs.add(fr.getName());
-        }
-        if (refs.size() < 2) {
-            return null;
-        }
-        JunctionPair j = new JunctionPair();
-        String anchor = null;
-        for (String name : refs) {
-            if (name.equalsIgnoreCase('AccountId')) {
-                anchor = name;
-            }
-        }
-        j.anchorLookup = anchor != null ? anchor : refs[0];
-        j.otherLookup = null;
-        for (String name : refs) {
-            if (name != j.anchorLookup) {
-                j.otherLookup = name;
-                break;
-            }
-        }
-        return j.otherLookup == null ? null : j;
-    }
-
-    private static String resolveJunctionRoleField(Schema.DescribeSObjectResult od) {
-        List<String> tryNames = new List<String>{
-            'FinServ__RelationshipType__c',
-            'RelationshipType__c',
-            'RelationshipType',
-            'FinServ__Role__c',
-            'Role__c',
-            'Role'
-        };
-        Map<String, Schema.SObjectField> fm = od.fields.getMap();
-        for (String name : tryNames) {
-            if (!fm.containsKey(name)) {
-                continue;
-            }
-            Schema.DescribeFieldResult fr = fm.get(name).getDescribe();
-            if (!fr.isAccessible()) {
-                continue;
-            }
-            Schema.DisplayType t = fr.getType();
-            if (t == Schema.DisplayType.STRING ||
-                t == Schema.DisplayType.PICKLIST ||
-                t == Schema.DisplayType.TEXTAREA) {
-                return name;
+            if (t == Schema.DisplayType.REFERENCE && field.getReferenceTo().size() == 1 &&
+                String.isNotBlank(field.getRelationshipName())) {
+                Schema.DescribeSObjectResult ref = field.getReferenceTo()[0].getDescribe();
+                Schema.SObjectField label = ref.fields.getMap().get('Name');
+                if (ref.isAccessible() && label != null && label.getDescribe().isAccessible()) {
+                    return field.getRelationshipName() + '.Name';
+                }
             }
         }
         return null;
     }
 
-    private static void appendNodesFromJunctionRows(
-        List<SObject> rows,
-        Id accountId,
-        JunctionPair jp,
-        Boolean anchorMatchesCurrent,
-        String roleField,
-        List<Map<String, String>> nodes
-    ) {
-        Set<Id> relIds = new Set<Id>();
-        for (SObject row : rows) {
-            Id rel = anchorMatchesCurrent ? (Id) row.get(jp.otherLookup) : (Id) row.get(jp.anchorLookup);
-            if (rel != null && rel != accountId) {
-                relIds.add(rel);
+    private static void collectJunctionRoles(Id accountId, Schema.SObjectType token, Boolean fsc, Map<Id, Set<String>> roles) {
+        if (token == null || !token.getDescribe().isAccessible()) {
+            return;
+        }
+        Map<String, Schema.SObjectField> fields = token.getDescribe().fields.getMap();
+        String source = fsc ? 'FinServ__Account__c' : 'AccountId';
+        String target = fsc ? 'FinServ__RelatedAccount__c' : 'RelatedAccountId';
+        String active = fsc ? 'FinServ__Active__c' : 'IsActive';
+        for (String fieldName : new List<String>{ source, target, active }) {
+            if (!fields.containsKey(fieldName) || !fields.get(fieldName).getDescribe().isAccessible()) {
+                return;
             }
         }
-        Map<Id, Account> amap = new Map<Id, Account>();
-        if (!relIds.isEmpty()) {
-            try {
-                amap.putAll([SELECT Id, Name, Type FROM Account WHERE Id IN :relIds WITH USER_MODE]);
-            } catch (Exception e) {
-            }
-        }
-        for (SObject row : rows) {
-            Id rel = anchorMatchesCurrent ? (Id) row.get(jp.otherLookup) : (Id) row.get(jp.anchorLookup);
-            if (rel == null || rel == accountId) {
-                continue;
-            }
-            Account a = amap.get(rel);
-            if (a == null) {
-                continue;
-            }
-            String roleVal = null;
-            if (String.isNotBlank(roleField)) {
-                Object rv = row.get(roleField);
-                roleVal = rv == null ? null : String.valueOf(rv);
-            }
-            String sub = String.isNotBlank(roleVal) ? roleVal : (String.isNotBlank(a.Type) ? a.Type : 'Related account');
-            Map<String, String> m = new Map<String, String>();
-            m.put('kind', 'account');
-            m.put('name', a.Name != null ? a.Name : 'Account');
-            m.put('sublabel', sub);
-            m.put('accountId', String.valueOf(rel));
-            nodes.add(m);
-        }
-    }
-
-    private static void appendAccountAccountJunctionNodes(Id accountId, List<Map<String, String>> nodes) {
-        List<String> cands = new List<String>{ 'AccountAccountRelation', 'FinServ__AccountAccountRelation__c' };
-        for (String objApi : cands) {
-            if (!Schema.getGlobalDescribe().containsKey(objApi)) {
-                continue;
-            }
-            Schema.DescribeSObjectResult od = Schema.getGlobalDescribe().get(objApi).getDescribe();
-            if (!od.isAccessible()) {
-                continue;
-            }
-            JunctionPair jp = resolveAccountJunctionPair(od);
-            if (jp == null) {
-                continue;
-            }
-            String roleF = resolveJunctionRoleField(od);
-            String selBase = 'SELECT ' + jp.anchorLookup + ', ' + jp.otherLookup;
-            if (String.isNotBlank(roleF)) {
-                selBase += ', ' + roleF;
-            }
-            try {
-                String q1 = selBase + ' FROM ' + objApi + ' WHERE ' + jp.anchorLookup + ' = :accountId LIMIT 200';
-                List<SObject> rows1 = Database.queryWithBinds(
-                    q1,
-                    new Map<String, Object>{ 'accountId' => accountId },
-                    AccessLevel.USER_MODE
-                );
-                appendNodesFromJunctionRows(rows1, accountId, jp, true, roleF, nodes);
-            } catch (Exception e) {
-            }
-            try {
-                String q2 = selBase + ' FROM ' + objApi + ' WHERE ' + jp.otherLookup + ' = :accountId LIMIT 200';
-                List<SObject> rows2 = Database.queryWithBinds(
-                    q2,
-                    new Map<String, Object>{ 'accountId' => accountId },
-                    AccessLevel.USER_MODE
-                );
-                appendNodesFromJunctionRows(rows2, accountId, jp, false, roleF, nodes);
-            } catch (Exception e) {
-            }
-        }
-    }
-
-    /**
-     * One org-chart node per Account–Account junction row (same related account can appear multiple times with different roles),
-     * then ParentId subsidiaries not already linked via junction.
-     */
-    private static List<Map<String, String>> loadOrgChartRelatedAccountNodes(Id accountId) {
-        List<Map<String, String>> nodes = new List<Map<String, String>>();
-        Set<Id> junctionAccountIds = new Set<Id>();
-        appendAccountAccountJunctionNodes(accountId, nodes);
-        for (Map<String, String> n : nodes) {
-            String aid = n.get('accountId');
-            if (String.isNotBlank(aid)) {
-                try {
-                    junctionAccountIds.add(Id.valueOf(aid.trim()));
-                } catch (Exception e) {
-                }
-            }
-        }
+        String rolePath = junctionRolePath(fields);
+        String query = 'SELECT ' + source + ', ' + target +
+            (rolePath == null ? '' : ', ' + rolePath) + ' FROM ' + token.getDescribe().getName() +
+            ' WHERE ' + active + ' = true AND (' + source + ' = :accountId OR ' + target + ' = :accountId)' +
+            ' ORDER BY Id LIMIT 1000';
         try {
-            for (Account c : [
-                SELECT Id, Name, Type
-                FROM Account
-                WHERE ParentId = :accountId
-                WITH USER_MODE
-                ORDER BY Name
-                LIMIT 100
-            ]) {
-                if (junctionAccountIds.contains(c.Id)) {
-                    continue;
-                }
-                Map<String, String> m = new Map<String, String>();
-                m.put('kind', 'account');
-                m.put('name', c.Name != null ? c.Name : 'Account');
-                m.put('sublabel', String.isNotBlank(c.Type) ? c.Type : 'Subsidiary');
-                m.put('accountId', String.valueOf(c.Id));
-                nodes.add(m);
+            for (SObject link : Database.queryWithBinds(
+                query, new Map<String, Object>{'accountId' => accountId}, AccessLevel.USER_MODE
+            )) {
+                String role = rolePath == null ? null : stringVal(getFieldValueByPath(link, rolePath));
+                addAccountRole(roles, accountId, (Id) link.get(source), (Id) link.get(target), role);
             }
-        } catch (Exception e) {
+        } catch (QueryException e) {
+            System.debug(LoggingLevel.WARN, 'Account relationship source unavailable: ' + e.getMessage());
+        }
+    }
+
+    /** One visible company per Account ID, including both sides of the hierarchy. */
+    private static List<Map<String, String>> loadOrgChartRelatedAccountNodes(Id accountId) {
+        Map<Id, Set<String>> roles = new Map<Id, Set<String>>();
+        Map<String, Schema.SObjectType> types = Schema.getGlobalDescribe();
+        collectJunctionRoles(accountId, types.get('AccountAccountRelation'), false, roles);
+        collectJunctionRoles(accountId, types.get('FinServ__AccountAccountRelation__c'), true, roles);
+        if (Account.ParentId.getDescribe().isAccessible()) {
+            for (Account member : [
+                SELECT Id, ParentId FROM Account
+                WHERE Id = :accountId OR ParentId = :accountId
+                WITH USER_MODE ORDER BY Id LIMIT 1001
+            ]) {
+                if (member.ParentId != null) {
+                    addAccountRole(roles, accountId, member.ParentId, member.Id, 'Subsidiary');
+                }
+            }
+        }
+        List<Map<String, String>> nodes = new List<Map<String, String>>();
+        Set<Id> peers = roles.keySet();
+        if (!peers.isEmpty()) {
+            for (Account peer : [
+                SELECT Id, Name FROM Account WHERE Id IN :peers WITH USER_MODE ORDER BY Name, Id
+            ]) {
+                List<String> labels = new List<String>(roles.get(peer.Id));
+                labels.sort();
+                nodes.add(new Map<String, String>{
+                    'kind' => 'account',
+                    'accountId' => String.valueOf(peer.Id),
+                    'name' => peer.Name,
+                    'sublabel' => labels.isEmpty() ? 'Related account' : String.join(labels, ' · ')
+                });
+            }
         }
         return nodes;
     }
@@ -2366,77 +2291,89 @@ public with sharing class BusinessProfileWidgetController {
         return nodes.size() + ' related account' + (nodes.size() == 1 ? '' : 's');
     }
 
+    private static String contactRelationQuery(Schema.SObjectType acrType) {
+        Map<String, Schema.SObjectField> fields = acrType.getDescribe().fields.getMap();
+        Boolean primary = fields.containsKey('IsPrimary') && fields.get('IsPrimary').getDescribe().isAccessible();
+        Boolean roles = fields.containsKey('Roles') && fields.get('Roles').getDescribe().isAccessible();
+        Boolean title = Contact.Title.getDescribe().isAccessible();
+        Map<String, Schema.SObjectField> accountFields = Account.SObjectType
+            .getDescribe(SObjectDescribeOptions.DEFERRED).fields.getMap();
+        Boolean personAccounts = accountFields.containsKey('PersonContactId') &&
+            accountFields.get('PersonContactId').getDescribe().isAccessible() &&
+            Contact.AccountId.getDescribe().isAccessible();
+        return 'SELECT ContactId, Contact.FirstName, Contact.LastName, Contact.Name' +
+            (title ? ', Contact.Title' : '') + (roles ? ', Roles' : '') + (primary ? ', IsPrimary' : '') +
+            (personAccounts ? ', Contact.Account.Id, Contact.Account.Name, Contact.Account.PersonContactId' : '') +
+            ' FROM AccountContactRelation WHERE AccountId = :accountId AND IsActive = true' +
+            ' ORDER BY Contact.LastName, Contact.FirstName, ContactId LIMIT 1000';
+    }
+
+    private static Map<String, String> profileContact(Id accountId, SObject link) {
+        Id cid = (Id) link.get('ContactId');
+        SObject con = (SObject) populatedValue(link, 'Contact');
+        if (cid == null || con == null) {
+            return null;
+        }
+        SObject owner = (SObject) populatedValue(con, 'Account');
+        Id personId = (Id) populatedValue(owner, 'PersonContactId') == cid
+            ? (Id) populatedValue(owner, 'Id') : null;
+        if (personId == accountId) {
+            return null;
+        }
+        return new Map<String, String>{
+            'contactId' => String.valueOf(cid),
+            'personAccountId' => stringVal(personId),
+            'name' => stringVal(populatedValue(personId == null ? con : owner, 'Name')),
+            'firstName' => stringVal(populatedValue(con, 'FirstName')),
+            'lastName' => stringVal(populatedValue(con, 'LastName')),
+            'title' => stringVal(populatedValue(con, 'Title')),
+            'acrRole' => stringVal(populatedValue(link, 'Roles')),
+            'isPrimary' => populatedValue(link, 'IsPrimary') == true ? 'true' : 'false'
+        };
+    }
+
     private static List<Map<String, String>> loadKeyContactsForAccount(Id accountId) {
         List<Map<String, String>> rows = new List<Map<String, String>>();
-        Set<Id> seen = new Set<Id>();
-
-        if (Schema.getGlobalDescribe().containsKey('AccountContactRelation')) {
-            Schema.SObjectType acrT = Schema.getGlobalDescribe().get('AccountContactRelation');
-            if (acrT.getDescribe().isAccessible()) {
-                try {
-                    Map<String, Schema.SObjectField> acrFm = acrT.getDescribe().fields.getMap();
-                    Boolean hasIsPrimary = acrFm.containsKey('IsPrimary') && acrFm.get('IsPrimary').getDescribe().isAccessible();
-                    String soql =
-                        'SELECT ContactId, Roles, Contact.FirstName, Contact.LastName, Contact.Title' +
-                        (hasIsPrimary ? ', IsPrimary' : '') +
-                        ' FROM AccountContactRelation WHERE AccountId = :accountId AND IsActive = true ' +
-                        'ORDER BY Contact.LastName, Contact.FirstName LIMIT 40';
-                    for (SObject row : Database.queryWithBinds(
-                        soql,
-                        new Map<String, Object>{ 'accountId' => accountId },
-                        AccessLevel.USER_MODE
-                    )) {
-                        Id cid = (Id) row.get('ContactId');
-                        if (cid == null || seen.contains(cid)) {
-                            continue;
-                        }
-                        seen.add(cid);
-                        SObject con = row.getSObject('Contact');
-                        if (con == null) {
-                            continue;
-                        }
-                        Map<String, String> m = new Map<String, String>();
-                        m.put('contactId', String.valueOf(cid));
-                        m.put('firstName', (String) con.get('FirstName'));
-                        m.put('lastName', (String) con.get('LastName'));
-                        m.put('title', (String) con.get('Title'));
-                        m.put('acrRole', (String) row.get('Roles'));
-                        if (hasIsPrimary) {
-                            Object ip = row.get('IsPrimary');
-                            m.put('isPrimary', ip == true ? 'true' : 'false');
-                        } else {
-                            m.put('isPrimary', 'false');
-                        }
-                        rows.add(m);
+        Schema.SObjectType acrType = Schema.getGlobalDescribe().get('AccountContactRelation');
+        if (acrType != null) {
+            if (!acrType.getDescribe().isAccessible()) {
+                return rows;
+            }
+            String query = contactRelationQuery(acrType);
+            Set<Id> seen = new Set<Id>();
+            try {
+                Map<String, Object> binds = new Map<String, Object>{'accountId' => accountId};
+                List<SObject> links = Database.queryWithBinds(query, binds, AccessLevel.USER_MODE);
+                for (SObject link : links) {
+                    Map<String, String> contact = profileContact(accountId, link);
+                    if (contact != null && seen.add((Id) contact.get('contactId'))) {
+                        rows.add(contact);
                     }
-                } catch (Exception e) {
-                    rows.clear();
-                    seen.clear();
                 }
+                // An inactive junction must not be revived by the direct-contact fallback.
+                if (!links.isEmpty() || !Database.queryWithBinds(
+                    'SELECT Id FROM AccountContactRelation WHERE AccountId = :accountId LIMIT 1',
+                    binds, AccessLevel.USER_MODE
+                ).isEmpty()) {
+                    return rows;
+                }
+            } catch (QueryException e) {
+                System.debug(LoggingLevel.WARN, 'Account contact relationships unavailable: ' + e.getMessage());
+                return rows;
             }
         }
-
-        if (rows.isEmpty()) {
-            try {
-                for (Contact c : [
-                    SELECT Id, FirstName, LastName, Title
-                    FROM Contact
-                    WHERE AccountId = :accountId
-                    WITH USER_MODE
-                    ORDER BY LastName, FirstName
-                    LIMIT 40
-                ]) {
-                    Map<String, String> m = new Map<String, String>();
-                    m.put('contactId', String.valueOf(c.Id));
-                    m.put('firstName', c.FirstName);
-                    m.put('lastName', c.LastName);
-                    m.put('title', c.Title);
-                    m.put('acrRole', '');
-                    m.put('isPrimary', 'false');
-                    rows.add(m);
-                }
-            } catch (Exception e) {
+        try {
+            for (Contact c : [
+                SELECT Id, Name, FirstName, LastName, Title FROM Contact WHERE AccountId = :accountId
+                WITH USER_MODE ORDER BY LastName, FirstName, Id LIMIT 1000
+            ]) {
+                rows.add(new Map<String, String>{
+                    'contactId' => String.valueOf(c.Id), 'name' => c.Name, 'firstName' => c.FirstName,
+                    'lastName' => c.LastName, 'title' => c.Title, 'acrRole' => '', 'isPrimary' => 'false'
+                });
             }
+        } catch (QueryException e) {
+            System.debug(LoggingLevel.WARN, 'Direct contacts unavailable: ' + e.getMessage());
         }
         return rows;
     }
@@ -2447,7 +2384,8 @@ public with sharing class BusinessProfileWidgetController {
         String fn = c.get('firstName');
         String ln = c.get('lastName');
         String name = ((fn != null ? fn : '') + ' ' + (ln != null ? ln : '')).trim();
-        n.put('name', String.isNotBlank(name) ? name : 'Contact');
+        n.put('name', String.isNotBlank(c.get('name')) ? c.get('name') : name);
+        n.put('personAccountId', c.get('personAccountId'));
         String t = c.get('title');
         String ar = c.get('acrRole');
         String sub = String.isNotBlank(t) ? t : (String.isNotBlank(ar) ? ar : 'Key contact');
@@ -2486,7 +2424,7 @@ public with sharing class BusinessProfileWidgetController {
             center = contactOrgNodeFromRow(contacts[0]);
         }
 
-        // Every related-account node (one per junction row + ParentId children); UI wraps.
+        // Keep the featured contact for pages that hide the separate Key contacts section.
         List<Map<String, String>> row = new List<Map<String, String>>();
         for (Map<String, String> an : accountNodes) {
             row.add(new Map<String, String>(an));

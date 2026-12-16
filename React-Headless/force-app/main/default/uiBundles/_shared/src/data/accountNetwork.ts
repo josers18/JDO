@@ -1,3 +1,6 @@
+import { executeGraphQL } from './graphqlClient';
+import { structureQuery } from './networkStructureQuery';
+import { structureFor, mergeStructure, type StructureData } from './networkStructure';
 import {
   isAccount,
   predicate,
@@ -8,6 +11,7 @@ import {
   stringField as str,
   type RecordNode,
 } from './networkSource';
+import { networkProfiles } from './networkMetrics';
 import { demoRoles } from './networkRoles';
 import {
   filters,
@@ -16,11 +20,9 @@ import {
   steps,
   uniqueLinks,
   canTraverse,
-  customerType,
   branchesFor,
   type Candidate,
   type Connection,
-  type Customers,
   type Network,
   type Step,
 } from './networkModel';
@@ -87,29 +89,38 @@ async function lookup(object: 'Account' | 'AccountContactRelation', ids: string[
 
 // A CRM account, client category or simulated CUSTOMER_OF edge alone doesn't
 // establish a banking relationship. Confirm an open product under sharing/FLS.
-async function activeOwners(ids: string[]) {
-  const owners = new Map<string, number>();
+async function activeProducts(ids: string[]) {
+  const products: RecordNode[] = [];
   for (let i = 0; i < ids.length; i += 50) {
     const holdings = await records(
       'FinServ__FinancialAccount__c',
       'FinServ__PrimaryOwner__c:{in:' +
         JSON.stringify(ids.slice(i, i + 50)) +
         '},FinServ__Status__c:{in:["Open","Active"]}',
-      'FinServ__PrimaryOwner__c FinServ__Status__c'
+      'FinServ__PrimaryOwner__c FinServ__Status__c FinServ__Balance__c CurrencyIsoCode'
     );
-    for (const h of holdings) {
-      const owner = str(h, 'FinServ__PrimaryOwner__c');
-      if (owner && /^(Open|Active)$/i.test(str(h, 'FinServ__Status__c')))
-        owners.set(owner, (owners.get(owner) ?? 0) + 1);
-    }
+    products.push(...holdings);
   }
-  return owners;
+  return products;
 }
 
 async function readLinks(scope: Scope, center?: string) {
   const rows = await candidates(scope, center);
-  const ids = [...new Set([...scope.ids, ...rows.flatMap(r => [r.src, r.dst]).filter(isAccount)])];
-  const [accounts, contacts, owners] = await Promise.all([
+  const rootId = scope.ids[0];
+  const id = center ?? rootId;
+  const structure = structureFor(
+    id,
+    await executeGraphQL<StructureData>(structureQuery, { id }).catch(() => undefined)
+  );
+  const ids = [
+    ...new Set([
+      rootId,
+      id,
+      ...rows.flatMap(r => [r.src, r.dst]).filter(isAccount),
+      ...[...structure.names.keys()].filter(isAccount),
+    ]),
+  ];
+  const [accounts, contacts, products] = await Promise.all([
     lookup(
       'Account',
       ids,
@@ -123,12 +134,9 @@ async function readLinks(scope: Scope, center?: string) {
       ),
       'AccountId ContactId IsActive Roles StartDate'
     ),
-    activeOwners(ids).catch(() => null),
+    activeProducts(ids).catch(() => null),
   ]);
-  const customers: Customers = new Map();
-  for (const [id, count] of owners ?? [])
-    if (accounts.has(id))
-      customers.set(id, { type: customerType(str(accounts.get(id), 'FinServ__ClientCategory__c')), count });
+  const customers = networkProfiles(accounts.values(), products ?? []);
   const names = new Map<string, string>();
   for (const [id, row] of accounts) if (str(row, 'Name')) names.set(id, str(row, 'Name'));
   const edges: Connection[] = [];
@@ -174,26 +182,42 @@ async function readLinks(scope: Scope, center?: string) {
     )
       edges.push({ src, dst, kind, confidence, period });
   }
-  return { names, edges, customers, unavailable: owners === null };
+  const visible =
+    names.has(rootId) &&
+    names.has(id) &&
+    (scope.owner === undefined || str(accounts.get(rootId), 'OwnerId') === scope.owner);
+  const extra = visible
+    ? structure.edges.filter(e => [e.src, e.dst].every(peer => names.has(peer) || peer.startsWith('003')))
+    : [];
+  for (const edge of extra)
+    if (edge.dst.startsWith('003')) names.set(edge.dst, structure.names.get(edge.dst)!);
+  return {
+    names,
+    edges: mergeStructure(id, edges, extra),
+    customers,
+    unavailable: products === null,
+    partial: structure.partial,
+  };
 }
 
 export async function expandConnection(scope: Scope, path: Step[]) {
   const center = path[path.length - 1]?.id;
-  if (!center || !isAccount(center) || path.length < 2) throw Error('Missing network path');
-  const { names, edges, customers, unavailable } = await readLinks(scope, center);
+  if (!center || !isAccount(center) || path.length < 1) throw Error('Missing network path');
+  const { names, edges, customers, unavailable, partial } = await readLinks(scope, center);
   const neighbors = steps(center, uniqueLinks(edges)).filter(
     step => canTraverse(center, step) && step.id !== scope.ids[0] && !path.some(p => p.id === step.id)
   );
-  return { neighbors, names, customers, unavailable };
+  return { neighbors, names, customers, unavailable, partial };
 }
 
 export async function loadNetwork(scope: Scope) {
-  const { names, edges, customers, unavailable } = await readLinks(scope);
+  const { names, edges, customers, unavailable, partial } = await readLinks(scope);
   const root = scope.ids[0];
   return {
     names,
     customers,
     unavailable,
+    partial,
     forFilter(filter: string): Network {
       const kinds = filters.get(filter);
       if (!kinds) throw Error('Unknown relationship filter');

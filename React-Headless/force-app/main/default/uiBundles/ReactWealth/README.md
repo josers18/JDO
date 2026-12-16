@@ -1,5 +1,11 @@
 # React Wealth — Wealth Management Advisory Desk
 
+## Wealth V2 relationships
+
+Open **Advisor desk → WealthGraph** for the book, or **Network** on a record. Expand a green household to see member ranges. Household totals can overlap customer groups. **Relationship influence** combines visible eligible balances once per connected primary owner, excluding the center.
+
+[Network guide](../../../../../docs/ACCOUNT_RELATIONSHIP_NETWORK.md) · [Diagrams](../../../../../docs/NETWORK_DIAGRAMS.md) · [Build and release checks](../../../../../artifacts.md)
+
 The **Wealth Management** persona of the React-Headless cockpit suite: a wealth advisor's advisory desk + customer 360, built as a Salesforce Multi-Framework **UI Bundle** (React 19 + Vite 7 + TypeScript + Tailwind v4 / shadcn/ui). Styled with the **Cumulus Aurora** design language on a **gold** accent (`#d4af37`), tagline *Advisory Desk*.
 
 Runs on **live data** — GraphQL for CRM records, the `DcBridgeRest` Apex bridge for Data Cloud, prompt-flow / Einstein for AI summaries — with a per-domain mock fallback via `src/data/dataSource.ts`.

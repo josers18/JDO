@@ -6,8 +6,16 @@ import {
   branchesFor,
   canTraverse,
   customerLabel,
-  customerType,
-  demoRole,
+  networkProfiles,
+  networkMetrics,
+  balanceGuide,
+  crmSource,
+  edgeVerb,
+  edgeDetail,
+  expansionQueue,
+  structureQuery,
+  structureFor,
+  mergeStructure,
   diagram,
   edgeKey,
   edgeLabel,
@@ -34,16 +42,37 @@ const icons = {
   EXECUTIVE_AT: "user",
   BUSINESS_OWNER: "company",
   REFERRAL: "adduser",
+  SUBSIDIARY: "hierarchy",
+  RELATED_ACCOUNT: "company",
   CONTACT: "contact"
 };
-const products = gql`
+const productsQuery = gql`
   query NetworkProducts($ids: [ID!]!) {
     uiapi {
       query {
+        accounts: Account(first: 1000, where: { Id: { in: $ids } }) {
+          pageInfo {
+            hasNextPage
+          }
+          edges {
+            node {
+              Id
+              RecordType @optional {
+                Id
+                DeveloperName @optional {
+                  value
+                }
+              }
+              FinServ__ClientCategory__c @optional {
+                value
+              }
+            }
+          }
+        }
         holdings: FinServ__FinancialAccount__c(
           first: 1000
           where: { FinServ__PrimaryOwner__c: { in: $ids }, FinServ__Status__c: { in: ["Open", "Active"] } }
-        ) {
+        ) @optional {
           pageInfo {
             hasNextPage
           }
@@ -56,11 +85,11 @@ const products = gql`
               FinServ__Status__c @optional {
                 value
               }
-              FinServ__PrimaryOwner__r @optional {
-                Id
-                FinServ__ClientCategory__c @optional {
-                  value
-                }
+              FinServ__Balance__c @optional {
+                value
+              }
+              CurrencyIsoCode @optional {
+                value
               }
             }
           }
@@ -89,6 +118,11 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
   message;
   generation = 0;
   initialEdges = [];
+  structureVariables;
+  structureWarning;
+  structureRequests = [];
+  schedule = expansionQueue();
+  discover = new Set();
   names = {};
   filter = "All paths";
   direct = new Map();
@@ -114,6 +148,7 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
   disconnectedCallback() {
     window.removeEventListener("resize", this.measureFrame);
     this.generation++;
+    this.clearStructure();
     this.pending.clear();
     this.observer?.disconnect();
     this.frame = undefined;
@@ -141,8 +176,52 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
     this.measureFrame();
   }
 
+  // Each wire subscription has a single set of variables. Serialize CRM
+  // requests while allowing the Data 360 reads to proceed independently.
+  readStructure(id) {
+    return new Promise((resolve) => {
+      this.structureRequests.push({ id, resolve });
+      if (this.structureRequests.length === 1) this.structureVariables = { id };
+    });
+  }
+  clearStructure() {
+    this.structureVariables = undefined;
+    for (const request of this.structureRequests.splice(0)) request.resolve(structureFor(request.id));
+  }
+  @wire(graphql, { query: structureQuery, variables: "$structureVariables" })
+  receiveStructure({ data, errors }) {
+    const request = this.structureRequests[0];
+    if (!request || (!data && !errors?.length)) return;
+    const focus = data?.uiapi?.query?.focus?.edges[0]?.node?.Id;
+    if (focus && focus !== request.id && !(request.id.length === 15 && focus.startsWith(request.id))) return;
+    const structure = structureFor(focus || request.id, data);
+    structure.partial ||= !!errors?.length;
+    this.structureRequests.shift();
+    request.resolve(structure);
+    const next = this.structureRequests[0];
+    this.structureVariables = next ? { id: next.id } : undefined;
+  }
+  async readNetwork(recordId, directOnly) {
+    const [result, structure] = await Promise.all([
+      network({ recordId, directOnly }),
+      this.readStructure(recordId)
+    ]);
+    return {
+      root: result.root,
+      names: { ...Object.fromEntries(structure.names), ...result.names },
+      edges: mergeStructure(result.root || recordId, result.edges, structure.edges),
+      partial: structure.partial
+    };
+  }
+  refreshProducts() {
+    this.productVariables = {
+      ids: Object.keys(this.names).filter((id) => !id.startsWith("003"))
+    };
+  }
   async load() {
     const generation = ++this.generation;
+    this.clearStructure();
+    this.structureWarning = false;
     this.pending.clear();
     this.drag = undefined;
     this.error = undefined;
@@ -154,11 +233,12 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
     this.loading = Boolean(this.recordId);
     if (!this.recordId) return;
     try {
-      const result = await network({ recordId: this.recordId, directOnly: false });
+      const result = await this.readNetwork(this.recordId, false);
       if (generation !== this.generation) return;
       this.root = result.root;
       this.names = result.names;
       this.initialEdges = result.edges;
+      this.structureWarning = result.partial;
       this.filterOptions = networkFilters
         .filter(
           (key) => key === "All paths" || branchesFor(this.root, this.initialEdges, filters.get(key)).length
@@ -166,7 +246,7 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
         .map((key) => ({ value: key, label: key }));
       this.filter = "All paths";
       this.rebuild();
-      this.productVariables = { ids: Object.keys(this.names) };
+      this.refreshProducts();
     } catch (e) {
       if (generation === this.generation) this.error = e.body?.message || "Unable to load this network.";
     } finally {
@@ -174,21 +254,21 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
     }
   }
 
-  @wire(graphql, { query: products, variables: "$productVariables" })
+  @wire(graphql, { query: productsQuery, variables: "$productVariables" })
   receiveProducts({ data, errors }) {
     if (!this.productVariables || (!data && !errors)) return;
-    const holdings = data?.uiapi?.query?.holdings;
-    const verified = new Map();
-    let partial = !!errors?.length || !holdings || holdings.pageInfo.hasNextPage;
-    for (const { node } of holdings?.edges ?? []) {
-      const id = node.FinServ__PrimaryOwner__c?.value;
-      if (!id || !this.names[id] || !["Open", "Active"].includes(node.FinServ__Status__c?.value)) {
-        partial = true;
-        continue;
-      }
-      verified.set(id, customerType(node.FinServ__PrimaryOwner__r?.FinServ__ClientCategory__c?.value));
-    }
-    this.customers = verified;
+    const { accounts, holdings } = data?.uiapi?.query || {};
+    const products = (holdings?.edges || []).map(({ node }) => node);
+    const partial =
+      !!errors?.length ||
+      !accounts ||
+      accounts.pageInfo.hasNextPage ||
+      !holdings ||
+      holdings.pageInfo.hasNextPage ||
+      products.some((node) => !node.FinServ__PrimaryOwner__c?.value || !node.FinServ__Status__c?.value);
+    const records = (accounts?.edges || []).map(({ node }) => node).filter((node) => this.names[node.Id]);
+    this.customers = networkProfiles(records, products, partial);
+    this.refreshMetrics();
     this.productWarning = partial ? "Some customer information is unavailable." : undefined;
   }
 
@@ -200,6 +280,7 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
   rebuild() {
     const branches = branchesFor(this.root, this.initialEdges, filters.get(this.filter));
     this.direct = new Map();
+    this.discover = new Set(branches.filter((branch) => branch.edge.discover).map((branch) => branch.id));
     for (const branch of branches) {
       const combined = [...(this.direct.get(branch.id) || []), ...branch.further];
       this.direct.set(branch.id, [...new Map(combined.map((step) => [edgeKey(step), step])).values()]);
@@ -208,6 +289,7 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
     this.collapseAll();
   }
   collapseAll() {
+    this.clearStructure();
     this.pending = new Set();
     this.drag = undefined;
     this.selected = undefined;
@@ -216,11 +298,16 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
     this.arrange();
   }
   expandAll() {
-    for (const [id, children] of this.direct) if (children.length) this.open.set(id, children);
+    for (const [id, children] of this.direct) {
+      if (this.discover.has(id)) this.expand(id, this.graph.get(id).paths[0]);
+      else if (children.length) this.open.set(id, children);
+    }
     this.redraw();
   }
   get cannotExpand() {
-    return ![...this.direct].some(([id, steps]) => steps.length && !this.open.has(id));
+    return ![...this.direct].some(
+      ([id, steps]) => (steps.length || this.discover.has(id)) && !this.open.has(id) && !this.pending.has(id)
+    );
   }
   get cannotCollapse() {
     return this.open.size <= 1 && !this.pending.size;
@@ -230,6 +317,7 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
   }
   redraw(previous = this.graph) {
     this.graph = diagram(this.root, this.open, previous);
+    this.refreshMetrics();
     this.open = new Map(this.open);
     this.fit();
   }
@@ -241,17 +329,10 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
       this.names[this.root] + " · " + this.direct.size + " direct · " + (this.graph.size - 1) + " visible"
     );
   }
-  get legend() {
-    return [
-      ...new Set(
-        [...this.graph.keys()]
-          .filter((id) => id !== this.root)
-          .map((id) => this.customers.get(id))
-          .filter(Boolean)
-      )
-    ]
-      .sort()
-      .map((type) => ({ type, label: customerLabel(type) }));
+  balanceGuide = balanceGuide;
+  metrics = networkMetrics(this.root, this.graph, this.customers);
+  refreshMetrics() {
+    this.metrics = networkMetrics(this.root, this.graph, this.customers);
   }
   get paths() {
     return this.graph.get(this.selected)?.paths ?? [];
@@ -279,24 +360,21 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
     this.routeIndex = Number(event.detail.value);
   }
   get detailTitle() {
-    const type = this.customers.get(this.selected);
+    const type = this.customers.get(this.selected)?.type;
+    const band = this.metrics.bands.get(this.selected);
     return (
       this.names[this.selected] +
       " · " +
-      (type ? customerLabel(type) : "Related entity · customer status unconfirmed")
+      (type ? customerLabel(type) : "Related entity · customer status unconfirmed") +
+      (band ? " · " + band : "")
     );
   }
   get proof() {
     return this.selectedPath.map((step) => {
       const e = step.edge;
-      const verb =
-        demoRole(e.kind)?.[2] ||
-        (e.kind === "REFERRAL" ? "referred" : e.kind === "BUSINESS_OWNER" ? "owns" : "lists");
-      const text = [this.names[e.src], verb, this.names[e.dst], e.role && "as " + e.role]
-        .filter(Boolean)
-        .join(" ");
+      const text = [this.names[e.src], edgeVerb(e.kind), this.names[e.dst]].join(" ") + edgeDetail(e);
       const source = [
-        e.kind === "CONTACT" ? "Salesforce contact" : "Simulated relationship · Snowflake",
+        crmSource(e.kind) || "Simulated relationship · Snowflake",
         e.confidence != null && Number(e.confidence).toFixed(2) + "% confidence",
         e.period
       ]
@@ -311,7 +389,11 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
   openRecord() {
     this[NavigationMixin.Navigate]({
       type: "standard__recordPage",
-      attributes: { recordId: this.selected, objectApiName: "Account", actionName: "view" }
+      attributes: {
+        recordId: this.selected,
+        objectApiName: this.selected.startsWith("003") ? "Contact" : "Account",
+        actionName: "view"
+      }
     });
   }
   closeDetails() {
@@ -323,24 +405,30 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
     this.selected = id === this.root ? undefined : id;
     this.routeIndex = 0;
     this.message = undefined;
-    if (this.open.has(id) || this.pending.has(id)) return;
+    await this.expand(id, this.selectedPath);
+  }
+  async expand(id, path) {
+    if (id.startsWith("003") || this.open.has(id) || this.pending.has(id)) return;
     let children = this.direct.get(id);
-    if (!children) {
-      const path = this.selectedPath;
+    if (!children || this.discover.has(id)) {
       const pending = this.pending;
       pending.add(id);
       this.message = "Loading connections…";
       try {
-        const more = await network({ recordId: id, directOnly: true });
-        if (!pending.has(id) || this.pending !== pending) return;
+        const more = await this.schedule(async () => {
+          if (this.pending !== pending || !pending.has(id)) return undefined;
+          return this.readNetwork(id, true);
+        });
+        if (!more || !pending.has(id) || this.pending !== pending) return;
         children = branchesFor(id, more.edges).filter(
           (step) => step.id !== this.root && !path.some((p) => p.id === step.id) && canTraverse(id, step)
         );
         this.names = { ...this.names, ...more.names };
-        this.productVariables = { ids: Object.keys(this.names) };
-        if (this.selected === id) this.message = undefined;
+        this.structureWarning ||= more.partial;
+        this.refreshProducts();
+        if (this.selected === id || pending.size === 1) this.message = undefined;
       } catch {
-        if (pending.has(id) && this.pending === pending && this.selected === id)
+        if (pending.has(id) && this.pending === pending)
           this.message = "Unable to load connections. Select this node to retry.";
         return;
       } finally {
@@ -348,7 +436,7 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
       }
     }
     if (!children.length && this.selected === id) this.message = "No further visible connections.";
-    if (children.length) {
+    if (children.length || this.discover.has(id)) {
       this.open.set(id, children);
       this.redraw();
     }
@@ -360,17 +448,23 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
       const step = paths[0][paths[0].length - 1];
       const role = step ? edgeLabel(step) : "";
       const name = this.names[id];
-      const customer = this.customers.get(id);
-      const count = this.direct.get(id)?.length;
-      const badge = !this.open.has(id) && step && (count ? "+" + count : count === undefined ? "+" : "");
+      const customer = this.customers.get(id)?.type;
+      const band = this.metrics.bands.get(id);
+      const count = this.discover.has(id) ? undefined : this.direct.get(id)?.length;
+      const badge =
+        !id.startsWith("003") &&
+        !this.open.has(id) &&
+        step &&
+        (count ? "+" + count : count === undefined ? "+" : "");
       return {
         id,
         name,
         role,
         customer,
+        band,
         badge,
         pressed: id === this.selected,
-        title: [name, role, customer ? customerLabel(customer) : "Customer status unconfirmed"]
+        title: [name, role, customer ? customerLabel(customer) : "Customer status unconfirmed", band]
           .filter(Boolean)
           .join(" · "),
         icon: "utility:" + (step ? icons[step.edge.kind] || "link" : "hierarchy"),
@@ -423,7 +517,11 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
     const scale = Math.min(3, Math.max(0.04, zoom * factor));
     const cx = this.width / 2,
       cy = this.height / 2;
-    this.view = { x: cx + ((x - cx) * scale) / zoom, y: cy + ((y - cy) * scale) / zoom, zoom: scale };
+    this.view = {
+      x: cx + ((x - cx) * scale) / zoom,
+      y: cy + ((y - cy) * scale) / zoom,
+      zoom: scale
+    };
   }
   startDrag(event) {
     if (event.button !== 0) return;
@@ -449,8 +547,14 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
     if (!this.suppressClick && Math.hypot(dx, dy) < 4) return;
     this.suppressClick = true;
     if (d.id) {
-      const point = { x: d.point.x + dx / d.view.zoom, y: d.point.y + dy / d.view.zoom };
-      this.graph = new Map(this.graph).set(d.id, { ...this.graph.get(d.id), point });
+      const point = {
+        x: d.point.x + dx / d.view.zoom,
+        y: d.point.y + dy / d.view.zoom
+      };
+      this.graph = new Map(this.graph).set(d.id, {
+        ...this.graph.get(d.id),
+        point
+      });
       this.view = d.view;
     } else this.view = { ...d.view, x: d.view.x + dx, y: d.view.y + dy };
   }

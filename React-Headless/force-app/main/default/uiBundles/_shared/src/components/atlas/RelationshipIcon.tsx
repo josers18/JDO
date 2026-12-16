@@ -12,6 +12,7 @@ import {
   Network,
   Package,
   Scale,
+  Waypoints,
   ShieldCheck,
   Store,
   Truck,
@@ -24,10 +25,12 @@ import {
 } from 'lucide-react';
 import type { DemoKind } from '../../data/networkRoles';
 
-type Kind = DemoKind | 'REFERRAL' | 'BUSINESS_OWNER' | 'CONTACT' | 'FOCUS';
+type Kind = DemoKind | 'REFERRAL' | 'BUSINESS_OWNER' | 'CONTACT' | 'SUBSIDIARY' | 'RELATED_ACCOUNT' | 'FOCUS';
 
 const icons: Record<Kind, LucideIcon> = {
   FOCUS: Network,
+  SUBSIDIARY: Network,
+  RELATED_ACCOUNT: Waypoints,
   CONTACT: ContactRound,
   REFERRAL: UserRoundPlus,
   BUSINESS_OWNER: Building2,

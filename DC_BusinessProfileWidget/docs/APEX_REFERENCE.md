@@ -89,10 +89,13 @@ Throws **`AuraHandledException`** on failure.
 
 ## Main result type
 
-**`BusinessProfileResult`** — serialized to JSON for the LWC. Includes company overview fields, credit/bureau-style metrics, structure (key contacts, org chart children), map coordinates, `predictionLabel`, `recommendationsJson`, subsidiaries count, and:
+**`BusinessProfileResult`** — serialized to JSON for the LWC. Includes company overview fields, credit/bureau-style metrics, structure (key contacts, org chart children), map coordinates, `predictionLabel`, `recommendationsJson`, related account count, and the following fields.
 
 | Member | Notes |
 |--------|--------|
+| **`subsidiaries`** | Legacy field name for the distinct visible related Account count used on Overview and Structure. Includes parent, children and active standard or Financial Services Cloud Account relationships. |
+| **`orgChartChildren`** | One entry per Account ID. Reciprocal Subsidiary and Holding Company rows collapse into one link. When Key contacts is hidden, the chart also displays the featured person. |
+| **`keyContacts`** | Active Account Contact Relations with job title and CRM role. A matching Person Contact ID supplies `personAccountId` for navigation. Other entries use `contactId`. Direct Contacts are a fallback when no junctions exist. |
 | **`pipelineOpenOpportunities`** | `List<PipelineOpportunityRow>` — open **Opportunity** rows for this Account (`id`, `name`, `stageName`, `amount`). Populated in **`enrichActiveFinancialAccountsAndPipeline`** when Opportunity fields are accessible. Row count follows **`pipelineOpportunityLimit`** on **`getProfileData`** (see parameter table above). |
 | **`activeProducts`** | May be set from **`COUNT()`** of active **`FinServ__FinancialAccount__c`** rows for the Account when that object and an Account lookup field resolve; otherwise from field mapping as before. |
 | **`activeProductsReflectsFinancialAccounts`** | `true` when **`activeProducts`** came from the live Financial Account query (not field-mapping only). |

@@ -66,3 +66,16 @@ sequenceDiagram
 ---
 
 [FLOW_GUIDE.md](FLOW_GUIDE.md) · [APEX_REFERENCE.md](APEX_REFERENCE.md)
+
+## Structure queries
+
+`enrichStructureTabData` reads CRM relationships independently of the Overview invocable. Queries run in user mode. [Structure data diagram](DIAGRAMS.md#structure-data)
+
+| Source | Behavior and limits |
+| --- | --- |
+| `Account.ParentId` | Read the focal record and children with a 1,001-row limit. Include the readable parent. |
+| `AccountAccountRelation` and `FinServ__AccountAccountRelation__c` | Read up to 1,000 active rows from each available junction, in either direction. Merge roles per related Account ID and exclude the focal record. The legacy `subsidiaries` count covers the resulting readable companies. |
+| `AccountContactRelation` | Read up to 1,000 active links. Deduplicate by Contact ID. Check the Person Contact ID before linking a person to a Person Account. |
+| `Contact.AccountId` | Up to 1,000 direct Contacts when the junction is absent or has no rows for the Account. Inactive-only links or unreadable junctions do not trigger fallback. |
+
+Counts describe the records returned within these limits. Large structures can exceed them. The graph uses an independent reader, so use the [comparison checklist](HOW_TO.md#compare-structure-with-network) when diagnosing a difference.

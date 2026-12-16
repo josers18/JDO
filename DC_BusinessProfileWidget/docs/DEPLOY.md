@@ -51,3 +51,35 @@ This package does **not** ship a permission set. Grant **Apex class access** to 
 ---
 
 [SETUP.md](SETUP.md) · [README.md](../README.md)
+
+## Structure-only update
+
+For an existing installation, run from `DC_BusinessProfileWidget`. Replace `my-org` with the verified target. Keep `.forceignore` so `__tests__` stays local.
+
+```bash
+sf project deploy start --dry-run \
+  --source-dir force-app/main/default/classes/BusinessProfileWidgetController.cls \
+  --source-dir force-app/main/default/classes/BusinessProfileWidgetControllerTest.cls \
+  --source-dir force-app/main/default/lwc/businessProfileWidget \
+  --test-level RunSpecifiedTests --tests BusinessProfileWidgetControllerTest \
+  --target-org my-org --wait 15 --json
+```
+
+Check for `Succeeded` and zero component errors. Remove `--dry-run` to publish the same scope. If Salesforce reports zero tests, run `sf apex run test --class-names BusinessProfileWidgetControllerTest --target-org my-org --wait 10 --json` separately. [Compare the direct CRM links](HOW_TO.md#compare-structure-with-network) after deployment.
+
+## Local Structure tests
+
+Use the installed Jest dependencies from the sibling React-Headless project. Run this in a Bash shell from the widget root. It creates a temporary test project and leaves the Salesforce source tree unchanged.
+
+```bash
+set -e
+harness=$(mktemp -d "${TMPDIR:-/tmp}/profile-tests.XXXXXXXX")
+mkdir -p "$harness/force-app/main/default/lwc"
+cp sfdx-project.json "$harness/"
+cp -R force-app/main/default/lwc/businessProfileWidget "$harness/force-app/main/default/lwc/"
+ln -s "$PWD/../React-Headless/node_modules" "$harness/node_modules"
+echo "module.exports = require('@salesforce/sfdx-lwc-jest/config').jestConfig" > "$harness/jest.config.js"
+(cd "$harness" && node_modules/.bin/jest --runInBand)
+```
+
+Jest checks rendering and navigation. Verify layout in Lightning as well. The test DOM can warn about unsupported stylesheet syntax.

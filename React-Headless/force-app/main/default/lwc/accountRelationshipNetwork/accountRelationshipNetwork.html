@@ -1,6 +1,7 @@
 <template>
   <lightning-card title={heading} icon-name="standard:account">
     <div class="slds-p-horizontal_medium">
+      <p lwc:if={structureWarning} role="status">Some Salesforce relationships may be missing.</p>
       <template lwc:if={loading}>
         <div class="slds-is-relative slds-p-around_large">
           <lightning-spinner size="small" alternative-text="Loading account connections"></lightning-spinner>
@@ -59,9 +60,31 @@
             ></lightning-button-icon>
           </lightning-button-group>
         </div>
-        <div class="tools legend slds-text-body_small">
-          <span for:each={legend} for:item="item" key={item.type} data-kind={item.type}>{item.label}</span>
-          <span>Related entity · customer status unconfirmed</span>
+        <div class="legend slds-text-body_small" role="group" aria-label="Visible connections by type">
+          <div class="influence" aria-live="polite" aria-atomic="true">
+            <lightning-icon icon-name="utility:hierarchy" size="small" alternative-text=""></lightning-icon>
+            <div>
+              <b>Relationship influence</b>
+              <small>{metrics.influence.coverage}</small>
+            </div>
+            <strong>{metrics.influence.range}</strong>
+          </div>
+          <details>
+            <summary>Combined balances · USD</summary>
+            <p>{balanceGuide}</p>
+          </details>
+          <dl>
+            <div for:each={metrics.buckets} for:item="item" key={item.type} data-kind={item.type}>
+              <dt><span>{item.label}</span></dt>
+              <dd>
+                <strong>{item.count}</strong>
+                <div>
+                  <b>{item.range}</b>
+                  <small>{item.note}<template lwc:if={item.coverage}> · {item.coverage}</template></small>
+                </div>
+              </dd>
+            </div>
+          </dl>
         </div>
         <p class="slds-text-color_weak slds-m-vertical_x-small">
           Select a connection to explore it. Drag a node to move it or drag the background to pan.
@@ -96,6 +119,7 @@
               type="button"
               class={node.css}
               data-id={node.id}
+              data-valued={node.band}
               data-kind={node.customer}
               style={node.style}
               title={node.title}
@@ -106,6 +130,7 @@
               <lightning-icon icon-name={node.icon} size="x-small" variant={node.variant}></lightning-icon>
               <small lwc:if={node.role}>{node.role}</small>
               <strong>{node.name}</strong>
+              <span lwc:if={node.band} class="balance-band">{node.band}</span>
               <span lwc:if={node.badge} class="badge">{node.badge}</span>
             </button>
           </div>

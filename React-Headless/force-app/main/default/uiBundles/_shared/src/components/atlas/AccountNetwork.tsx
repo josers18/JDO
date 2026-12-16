@@ -1,7 +1,8 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { loadNetwork } from '../../data/accountNetwork';
-import { demoRole, networkFilters, reviewQuestion } from '../../data/networkModel';
+import { lexRecordUrl } from '../../data/orgEnv';
+import { crmSource, edgeVerb, edgeDetail, networkFilters, reviewQuestion } from '../../data/networkModel';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { NetworkMap, type Evidence } from './network/NetworkMap';
 import './accountNetwork.css';
@@ -35,29 +36,31 @@ function Connections({ id, name, owner, persona, Link }: NetworkProps) {
       </p>
     );
   const network = data.forFilter(filter);
-  const recordLink = (account: string, label: string) => (
-    <Link
-      to={
-        persona === 'wealth'
-          ? '/relationships?client=' + account + '&tab=network'
-          : '/client/' + account + '?tab=network'
-      }
-    >
-      {label} <ArrowUpRight size={14} aria-hidden />
-    </Link>
-  );
+  const recordLink = (account: string, label: string) =>
+    account.startsWith('003') ? (
+      <a href={lexRecordUrl('Contact', account)} target="_blank" rel="noopener noreferrer">
+        {label} <ArrowUpRight size={14} aria-hidden />
+      </a>
+    ) : (
+      <Link
+        to={
+          persona === 'wealth'
+            ? '/relationships?client=' + account + '&tab=network'
+            : '/client/' + account + '?tab=network'
+        }
+      >
+        {label} <ArrowUpRight size={14} aria-hidden />
+      </Link>
+    );
   const evidence = ({ names, path }: Evidence) => (
     <>
       <h3>{path.length === 1 ? 'Direct connection' : path.length + '-step path'}</h3>
       {path.map(({ edge: e }) => (
         <div key={[e.src, e.kind, e.dst].join('/')}>
-          {recordLink(e.src, names.get(e.src)!)}{' '}
-          {demoRole(e.kind)?.[2] ??
-            (e.kind === 'CONTACT' ? 'lists' : e.kind === 'REFERRAL' ? 'referred' : 'owns')}{' '}
-          {recordLink(e.dst, names.get(e.dst)!)}
-          {e.role && ' as ' + e.role}
+          {recordLink(e.src, names.get(e.src)!)} {edgeVerb(e.kind)} {recordLink(e.dst, names.get(e.dst)!)}
+          {edgeDetail(e)}
           <p>
-            {e.kind === 'CONTACT' ? 'Salesforce contact' : 'Simulated relationship · Snowflake'}
+            {crmSource(e.kind) ?? 'Simulated relationship · Snowflake'}
             {e.confidence != null &&
               ' · ' +
                 Number(e.confidence).toLocaleString('en-US', { maximumFractionDigits: 2 }) +
@@ -80,6 +83,7 @@ function Connections({ id, name, owner, persona, Link }: NetworkProps) {
             </button>
           ))}
       </div>
+      {data.partial && <p role="status">Some Salesforce relationships may be missing.</p>}
       {network.branches.length ? (
         <NetworkMap
           key={filter}

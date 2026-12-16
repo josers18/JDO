@@ -53,6 +53,8 @@ Bankers start from their selected book or an individual account. Book clusters g
 
 The [network](docs/ACCOUNT_RELATIONSHIP_NETWORK.md) distinguishes a verified banking relationship from a role in a simulated scenario. A commercial buyer, merchant or employer can appear without evidence of a bank product. Simulated connections require verification before any outreach. The native Lightning version supports record-level exploration without a React app.
 
+**Relationship influence** answers how much visible balance the selected account’s connections represent. The range changes with expanded branches and filters. Coverage gives the number of contributing owners out of all visible connections. A household can summarize those same owners. Adding the household range to customer ranges would count balances twice. Use the [worked example](docs/NETWORK_DIAGRAMS.md#relationship-influence) when explaining the estimate. It conveys neither authority over funds nor consent to contact anyone.
+
 ## Brand Commitments
 
 - Fictional bank: **Cumulus Financial Services**. Product surface names in use: "Command Center", "Priority Queue", "Recommended Actions", "Portfolio Pulse", "Daily brief".

@@ -15,6 +15,7 @@ Overview: **[README.md](../README.md)**
 | Document | Audience | Contents |
 |----------|----------|----------|
 | [FLOW_GUIDE.md](FLOW_GUIDE.md) | Flow builders | `flow:` tokens, assembly vs Insight |
+| [Compare Structure with Network](HOW_TO.md#compare-structure-with-network) | Admins and testers | Match direct CRM links and diagnose extra paths |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Technical readers | Sequence and merge order |
 | [COMPONENT_REFERENCE.md](COMPONENT_REFERENCE.md) | App Builder admins | All `@api` properties |
 | [APEX_REFERENCE.md](APEX_REFERENCE.md) | Developers | `getProfileData`, `getAgentforceOverviewSummary`, `generateSummary` |

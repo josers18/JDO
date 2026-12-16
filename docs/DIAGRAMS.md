@@ -13,6 +13,7 @@ flowchart LR
         QT[Query to Table]
         PP[Person Profile Widget]
         BP[Business Profile Widget]
+        RH["React-Headless"]
         WE[Web Engagements RT Timeline]
     end
     subgraph content [Generated content assets]
@@ -25,10 +26,15 @@ flowchart LR
     AF -->|Flow| ORG
     QT -->|CdpQuery Apex| ORG
     PP -->|HTTP NC + SOQL + Flow| ORG
+    RH -->|Atlas V2 and Account Network LWC| ORG
     BP -->|SOQL + Flow + optional Einstein| ORG
     WE -->|Data Graph callout + parallel CRM SOQL| ORG
     CD -->|ReportLab| PDF
 ```
+
+
+- [Network data flow and influence](../React-Headless/docs/NETWORK_DIAGRAMS.md) covers both React and Lightning.
+- [Business Profile Structure](../DC_BusinessProfileWidget/docs/DIAGRAMS.md#structure-data) covers direct CRM links on the same Account.
 
 ## Flow-driven components (pattern)
 

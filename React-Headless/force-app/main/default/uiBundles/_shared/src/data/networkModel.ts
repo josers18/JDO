@@ -1,7 +1,31 @@
 import { demoRoles, networkPrompt } from './networkRoles';
-type Kind = 'REFERRAL' | 'BUSINESS_OWNER' | 'CONTACT' | keyof typeof demoRoles;
+type CompanyKind = 'SUBSIDIARY' | 'RELATED_ACCOUNT';
+type Kind = CompanyKind | 'REFERRAL' | 'BUSINESS_OWNER' | 'CONTACT' | keyof typeof demoRoles;
+export function isCompany(kind: Kind): kind is CompanyKind {
+  return kind === 'SUBSIDIARY' || kind === 'RELATED_ACCOUNT';
+}
+export function crmSource(kind: Kind) {
+  if (isCompany(kind)) return 'Salesforce account structure';
+  if (kind === 'CONTACT') return 'Salesforce contact';
+  return undefined;
+}
+export function edgeVerb(kind: Kind) {
+  if (kind === 'SUBSIDIARY') return 'is the parent company of';
+  if (kind === 'RELATED_ACCOUNT') return 'lists';
+  return (
+    demoRole(kind)?.[2] ?? (kind === 'REFERRAL' ? 'referred' : kind === 'BUSINESS_OWNER' ? 'owns' : 'lists')
+  );
+}
+export function edgeDetail(edge: Connection) {
+  return (
+    (edge.role ? ' as ' + edge.role : edge.kind === 'RELATED_ACCOUNT' ? ' as a related account' : '') +
+    (edge.title && edge.title !== edge.role ? ' · ' + edge.title : '')
+  );
+}
 export function demoRole(kind: Kind) {
-  return kind === 'REFERRAL' || kind === 'BUSINESS_OWNER' || kind === 'CONTACT' ? undefined : demoRoles[kind];
+  return isCompany(kind) || kind === 'REFERRAL' || kind === 'BUSINESS_OWNER' || kind === 'CONTACT'
+    ? undefined
+    : demoRoles[kind];
 }
 export const filters = new Map<string, Kind[]>([
   ['All paths', []],
@@ -13,6 +37,7 @@ export const filters = new Map<string, Kind[]>([
   ['Trade', ['CUSTOMER_OF', 'SUPPLIES', 'LOGISTICS_FOR', 'SERVICE_FOR']],
   ['Referrals', ['REFERRAL']],
   ['Business owners', ['BUSINESS_OWNER']],
+  ['Company structure', ['SUBSIDIARY', 'RELATED_ACCOUNT']],
   ['CRM contacts', ['CONTACT']],
 ]);
 export const networkFilters = [...filters.keys()];
@@ -28,6 +53,8 @@ export type Candidate = {
 };
 export type Connection = Pick<Candidate, 'src' | 'dst' | 'period' | 'kind' | 'confidence'> & {
   role?: string;
+  title?: string;
+  discover?: boolean;
 };
 export type Step = { id: string; edge: Connection };
 export type Branch = Step & { further: Step[] };
@@ -57,7 +84,11 @@ export function uniqueLinks(edges: Connection[]) {
   for (const edge of edges) {
     if (edge.src === edge.dst) continue;
     const key = [edge.src, edge.dst, edge.kind].join('/');
-    if ((distinct.get(key)?.period ?? '') <= (edge.period ?? '')) distinct.set(key, edge);
+    const previous = distinct.get(key);
+    if (previous && edge.kind === 'RELATED_ACCOUNT') {
+      const roles = new Set([...(previous.role?.split(' · ') ?? []), edge.role].filter(Boolean));
+      if (roles.size) distinct.set(key, { ...previous, role: [...roles].sort().join(' · ') });
+    } else if (!previous || (previous.period ?? '') <= (edge.period ?? '')) distinct.set(key, edge);
   }
   return [...distinct.values()].sort(
     (a, b) =>
@@ -101,8 +132,10 @@ function priority(branch: Branch) {
 }
 
 export type CustomerType = 'Retail' | 'Wealth' | 'Commercial' | 'Small business' | 'Other customer';
-export type Customers = Map<string, { type: CustomerType; count: number }>;
-export function customerLabel(type: CustomerType) {
+export type NetworkType = CustomerType | 'Household';
+export type Customers = Map<string, { type: NetworkType; count: number; balance?: number }>;
+export function customerLabel(type: NetworkType) {
+  if (type === 'Household') return 'Salesforce household';
   return type === 'Other customer' ? 'Bank customer' : type + ' customer';
 }
 
@@ -128,7 +161,10 @@ export function edgeLabel({ edge, id }: Step) {
   const outgoing = id === edge.dst;
   const demo = demoRole(edge.kind);
   if (demo) return demo[outgoing ? 0 : 1];
-  if (edge.kind === 'CONTACT') return outgoing ? edge.role || 'CRM contact' : 'Linked account';
+  if (edge.kind === 'SUBSIDIARY') return outgoing ? 'Subsidiary' : 'Parent company';
+  if (edge.kind === 'RELATED_ACCOUNT') return outgoing && edge.role ? edge.role : 'Related account';
+  if (edge.kind === 'CONTACT')
+    return outgoing ? (id.startsWith('003') && edge.title) || edge.role || 'CRM contact' : 'Linked account';
   if (edge.kind === 'BUSINESS_OWNER') return outgoing ? 'Owns' : 'Owned by';
   return outgoing ? 'Referred' : 'Referred by';
 }
@@ -136,6 +172,7 @@ export function edgeLabel({ edge, id }: Step) {
 export function reviewQuestion(path: Step[]) {
   for (const step of path) {
     const { kind, dst } = step.edge;
+    if (isCompany(kind)) return 'Confirm the company structure and who can act for each account.';
     if (kind !== 'REFERRAL' && kind !== 'CONTACT' && kind !== 'BUSINESS_OWNER')
       return networkPrompt(kind, step.id === dst);
   }

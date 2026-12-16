@@ -167,7 +167,7 @@
                 description="Use Owner.Name for the relationship owner, or map OwnerId / a User Id (005…); Apex resolves User Id to the user’s display name." />
             <property name="fieldActiveProducts" type="String" label="Field: active product count" default="activeProductCount" />
             <property name="fieldSubsidiaries" type="String" label="Field: subsidiary count (legacy)" default="subsidiaryCount"
-                description="Unused: Subsidiaries on Overview is the count of related accounts (same as Structure). This property remains for existing Lightning page bindings." />
+                description="Unused: Overview and Structure count distinct visible related Accounts. This property remains for existing Lightning page bindings." />
             <property name="fieldLastInteraction" type="String" label="Field: last interaction date" default="lastInteractionDate" />
             <property name="fieldWalletCapture" type="String" label="Field: last used channel" default=""
                 description="Account field API name for Overview (text or picklist). If blank, Apex tries common names and any field whose label matches “Last used channel”. Picklist values are shown as labels (same as the record page)." />

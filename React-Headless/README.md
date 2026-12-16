@@ -26,9 +26,11 @@ It now hosts a three-persona banking cockpit suite — **React Retail**, **React
 | Commercial | [Network](https://storm-16a17dc388fbe6--c.demo.my.salesforce.app/app/c__ReactCommercialV2/network) | Companies → select an account → Network |
 | Retail | [Network](https://storm-16a17dc388fbe6--c.demo.my.salesforce.app/app/c__ReactRetailV2/network) | Relationships → select a customer → Network |
 
-Select an account to see direct connections. Open a branch to trace a path and inspect its source. The same graph is available for standard Salesforce Account pages as **Account Relationship Network** in Lightning App Builder.
+Select an account to see direct connections. Filter by [company structure or CRM contacts](docs/ACCOUNT_RELATIONSHIP_NETWORK.md#compare-network-with-the-profile-widget), or open a branch to trace a path and inspect its source. The same graph is available for standard Salesforce Account pages as **Account Relationship Network** in Lightning App Builder.
 
-See the [network guide](docs/ACCOUNT_RELATIONSHIP_NETWORK.md) for controls, customer colors, permissions and page placement. The [deployment guide](docs/DEPLOYMENT_GUIDE.md#updating-the-relationship-network) covers builds and verification. The [Snowflake runbook](scripts/wealth_graph/README.md) records the synthetic cohorts.
+See the [network guide](docs/ACCOUNT_RELATIONSHIP_NETWORK.md) for controls, household and customer colors, connection counts, relationship influence, combined balance ranges, individual node labels, permissions and page placement. The [deployment guide](docs/DEPLOYMENT_GUIDE.md#updating-the-relationship-network) covers builds and verification. The [Snowflake runbook](scripts/wealth_graph/README.md) records the synthetic cohorts.
+
+[Network diagrams](docs/NETWORK_DIAGRAMS.md) · [Release artifacts and test results](artifacts.md) · [Business Profile Structure](../DC_BusinessProfileWidget/docs/HOW_TO.md#compare-structure-with-network)
 
 ## Prerequisites
 

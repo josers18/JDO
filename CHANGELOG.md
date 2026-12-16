@@ -7,7 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 <div align="center">
 
 [![Salesforce DX](https://img.shields.io/badge/Salesforce-DX-00A1E0?style=for-the-badge&logo=salesforce&logoColor=white)](https://developer.salesforce.com/developer-centers/salesforce-dx)
-[![Updated](https://img.shields.io/badge/Updated-Nov_11_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
+[![Updated](https://img.shields.io/badge/Updated-Dec_15_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
 [![Theme System](https://img.shields.io/badge/Theme_System-Cookbook-7F56D9?style=for-the-badge)](docs/THEME_CATALOG.md)
 [![Packages](https://img.shields.io/badge/DX_Packages-9-0176D3?style=for-the-badge)](README.md#projects)
 [![Commits](https://img.shields.io/badge/Commits-700%2B-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/josers18/JDO/commits/main)
@@ -20,6 +20,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 ---
 
 ## What's new this month
+
+> **December 2026** — [Atlas V2 and Lightning](React-Headless/artifacts.md) now show the combined balance range of visible connected owners. [Business Profile Structure](DC_BusinessProfileWidget/docs/HOW_TO.md#compare-structure-with-network) aligns the direct CRM company and contact paths.
 
 > **November 2026** — The React-Headless cockpits dropped their last invented numbers: the signed-in user drives identity, confidence scores and prep-sheet defaults are gone (#158), the cross-sell white-space grid is fully real and creates Opportunities (#159), CRM KPI sparklines are computed in Data 360 (#160), and offer scores carry a 6-month history with a "score moved" trend (#162, re-scored after the Plaid November rally in #163). Wealth's trading pulse now buckets by calendar week, so it reaches the latest trade (#166). The Cumulus family grew to 16 datasets with Plans 14–16 (Demandbase intent, UserGems job changes, Harmonic company signals) feeding new priority-queue signals (#153–#157). **Financial_Trades_Generation** hardened the trade history with migrations 003–011: config backfills, removal of 4.2M retry duplicates and the old `TRD-` rows, and backfills for 2026-06-29, 07-01, 09-28 and 10-12.
 
@@ -34,6 +36,8 @@ Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [
 - **Cumulus_Assistant QueryCustomerData table card** (PR [#237](https://github.com/josers18/JDO/pull/237)): `DC_QueryTable`, its test, the `c__dcQueryTableCard` type and the `dcQueryTableCard` widget were removed from the repo, so answers are written as briefings rather than tables. On 2026-12-11 they were also deleted from `jdo-gj9q5q`, together with agent versions v42–v49, which referenced them. See `Cumulus_Assistant/AGENTS.md`.
 
 ### Added
+
+- **December 15 · Account relationship networks** — WealthGraph and the Commercial and Retail V2 book and record views share a graph with the native Account LWC. [Relationship influence](React-Headless/docs/NETWORK_DIAGRAMS.md#relationship-influence) combines visible primary-owner balances, with coverage, category totals and node bands. The Business Profile chart consolidates company roles and opens the matching Contact or Person Account. [Release and test inventory](React-Headless/artifacts.md).
 
 - **Cumulus_Assistant Data 360 search**: a new `Data360Search` subagent ("Search Bank Documents") and a `SearchCustomerContent` action (`DC_CustomerContentSearch`) answer from 8 Data 360 search indexes: client conversation summaries, meeting notes and CSAT comments (limited to the client in scope), KYC forms, product sheets, brochures, uploaded bank documents and 10-Q filings. Sources are allowlisted in the new `DC_Agent_Search_Source__mdt`; the agent picks a source and never writes the SQL. `CustomerData360` uses the same action for what was said about a client. See `Cumulus_Assistant/README.md`.
 - **AFD360_Utilities Document AI upload** (PR [#224](https://github.com/josers18/JDO/pull/224)) — the Connect API form gets an **Attach document** picker for operations with a `files` body (extract data, detect schema, generate schema). The file is base64-encoded on send and shortened in the approval preview and Wire; `/api/connect` accepts 20 MB bodies. `idpConfigurationIdOrName` gains a **Choose from org** picker. Extraction output (an HTML-escaped JSON string of typed nodes) now opens in **Readable** as a field list with confidence scores (`shared/documentAi.ts`). Run Document AI process takes no file; it reads the configuration's source DMO.

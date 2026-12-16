@@ -60,7 +60,7 @@ Each **`field*`** property is sent in **`fieldMappingsJson`** as a logical key (
 | `fieldLoanBalance`, `fieldLoanLimit`, `fieldLoanUtilization`, `fieldDepositYtd`, `fieldInvestmentBalance`, `fieldInterestExpense` | Account path or **`flow:Var`** (same pattern); liquidity waterfall **Int. expense** reads `interestExpense` from the result. **`flow:` requires Profile assembly Flow API name** on the component; Flow variables must be **Available for output** (see [FLOW_GUIDE.md](FLOW_GUIDE.md) troubleshooting). An orange hint may appear under the waterfall when configuration blocks Apex from reading Flow outputs. Default for **Field: interest expense** is blank (falls back to demo `interestExpense` SOQL). **`[Deprecated] Interest expense (legacy)`** is still honored when the primary field is blank **or** still the demo token `interestExpense` while legacy holds **`flow:Var`**. |
 | `fieldAgentforceSummary` | `''` — Overview **Agentforce summary** (above **Company**): Account long text or **`flow:Var`** from **assembly** Flow when **Agentforce summary: prompt template ID** is blank. When the prompt template is set and generation succeeds, that text **replaces** this mapping. Blank **field** still shows the section when the prompt template is configured. |
 | `fieldCustomerSince`, `fieldPrimaryRm`, `fieldActiveProducts` | demo API names; **`activeProducts`** may be **overwritten** by a live **Financial Account** count when FinServ is present (see **Live CRM enrichments**) |
-| `fieldSubsidiaries` | legacy binding; Overview subsidiary count comes from related-account graph |
+| `fieldSubsidiaries` | Legacy binding. Overview and Structure count distinct readable related Accounts. |
 | `fieldLastInteraction` | `lastInteractionDate` |
 | `fieldWalletCapture` | `''` (blank → Apex tries common “last used channel” fields + label match) |
 
@@ -116,7 +116,7 @@ Apex **`enrichActiveFinancialAccountsAndPipeline`** runs after structure enrichm
 | `showUnifiedRelationships` | `true` | When **false**, hides the **Overview** invocable **Unified relationships** **table** even if **Unified relationships: Apex class API name** is set. Does **not** affect the **Structure** tab block also titled **Unified relationships** (static field rows). |
 | `agentforceSummarySectionLabel` | Agentforce summary | Overview section title above **Company**. |
 | `unifiedRelationshipsSectionLabel` | Unified relationships | Section title for the **Overview** **scrollable table** (below **Relationship**). |
-| `showOrgChart`, `showKeyContacts` | `true` | Structure tab |
+| `showOrgChart`, `showKeyContacts` | `true` | Structure lists companies and people separately. If Key contacts is hidden, the organization chart includes a featured person when available. |
 | `showBranchProximity` | `true` | Location |
 | `showAiActions` | `true` | Insight recommendation bars |
 
@@ -131,7 +131,7 @@ Apex **`enrichActiveFinancialAccountsAndPipeline`** runs after structure enrichm
 | **Overview — Unified relationships (table)** | Optional **below Relationship** when **Unified relationships: Apex class API name** is set: JSON (or plain text) from **`getUnifiedRelationshipsQueryJson`** / **`Invocable.Action`**, same parsing rules as Customer Profile (`wp-unified-rel-*` classes). Distinct from **Structure → Unified relationships** (CRM field rows). |
 | **Pipeline** | Three columns per row: **stage** (left) · **opportunity name** (center, link to record) · **amount** (right). The Pipeline inset card is **scrollable** (`max-height` + overflow) when there are many rows. |
 | **Credit — Facilities** | Same **icon + field row** pattern inside an inset card (not a plain two-column table). |
-| **Structure — Unified relationships** | Same **icon + field row** pattern for linked accounts, contacts, subsidiaries, referral network. |
+| **Structure — Unified relationships** | Shows account roles, linked contacts, the distinct related Account count and referral information. Unavailable values display a dash. |
 
 ---
 

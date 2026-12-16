@@ -17,6 +17,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 ## [December 2026]
 
+### 2026-12-15 — Relationship influence and CRM alignment
+
+- Added **Relationship influence**, coverage, customer group totals and per-node USD bands across the three V2 apps and the native Account graph. Green household nodes show member rollups. Shared members count once toward influence.
+- Aligned direct CRM company and people paths with the [Business Profile widget](../DC_BusinessProfileWidget/README.md). The two views consolidate reciprocal links, retain relationship roles and distinguish ordinary Contacts from Person Accounts.
+- Published the updated graph and verified expansion and collapse in all four surfaces. See [release evidence](artifacts.md#release-verification) and [calculation diagrams](docs/NETWORK_DIAGRAMS.md).
+
 ### 2026-12-15 — Account relationship networks
 
 - Added **Network** to Retail and Commercial V2 and expanded **Advisor desk → WealthGraph**. Large books group accounts by initial and support search. All three record-level Network tabs open on the selected account.

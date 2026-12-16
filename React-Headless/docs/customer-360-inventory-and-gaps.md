@@ -4,7 +4,7 @@
 
 All three Atlas V2 record pages now expose an interactive **Network** tab. A separate [Lightning component](ACCOUNT_RELATIONSHIP_NETWORK.md) provides the record graph on standard Account pages. The historical inventory below reflects its original capture date. Its row counts use different sources and time periods from the [December seed counts](../scripts/wealth_graph/README.md).
 
-The current graph reads `BT_Synth_Relationship_Graph__dlm` and active Account Contact Relations, then checks record access in Salesforce. Verification of synthetic roles, consent and legal authority remain open data needs.
+The [current graph](NETWORK_DIAGRAMS.md) combines Data 360 paths with Salesforce hierarchy, account relationships and active contact links. It checks record access and uses qualifying visible USD product balances for relationship influence. Missing currencies, inaccessible balances and ordinary Contacts limit coverage. Verification of synthetic roles, consent and legal authority remain open data needs.
 
 ## Original inventory
 

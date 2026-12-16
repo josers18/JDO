@@ -15,6 +15,7 @@ Content-generation projects use their own artifact inventories for generated PDF
 | Cumulus_Assistant | [../Cumulus_Assistant/AGENTS.md](../Cumulus_Assistant/AGENTS.md) · [README](../Cumulus_Assistant/README.md) |
 | DC_Query_to_Table_LWC | [../DC_Query_to_Table_LWC/artifacts.md](../DC_Query_to_Table_LWC/artifacts.md) |
 | DC_PersonProfileWidget | [../DC_PersonProfileWidget/artifacts.md](../DC_PersonProfileWidget/artifacts.md) |
+| React-Headless | [V2 and Lightning network inventory and release checks](../React-Headless/artifacts.md) |
 | DC_BusinessProfileWidget | [../DC_BusinessProfileWidget/artifacts.md](../DC_BusinessProfileWidget/artifacts.md) |
 | Web_Engagements_RT_Timeline | [../Web_Engagements_RT_Timeline/artifacts.md](../Web_Engagements_RT_Timeline/artifacts.md) |
 | Snowflake_Cumulus_Common | [../Snowflake_Cumulus_Common/AGENTS.md](../Snowflake_Cumulus_Common/AGENTS.md) · [ROLLOUT](../Snowflake_Cumulus_Common/docs/ROLLOUT.md) |

@@ -82,6 +82,8 @@ The Today pilot reads open tasks due through today, open opportunities and open 
 
 ## Updating the relationship network
 
+Review the [release inventory](../artifacts.md) for the generated files and regression checks. Changes to the Business Profile **Structure** tab use the [separate widget procedure](../../DC_BusinessProfileWidget/docs/DEPLOY.md#structure-only-update). Neither package requires rerunning the Snowflake seed to calculate the KPI.
+
 For existing V2 applications, rebuild all three bundles after shared graph changes. First-time installations also need the application, launcher, tab and permission set from the preceding section. The native Lightning component can be deployed independently with its Apex classes and permission set.
 
 From the React-Headless root, install the project and persona dependencies if missing. Run the following checks before releasing.
@@ -121,7 +123,7 @@ sf apex run test --class-names AccountNetworkControllerTest \
   --target-org jdo-oe0sdd --code-coverage --wait 5 --json
 ```
 
-Open each [book and record view](ACCOUNT_RELATIONSHIP_NETWORK.md#where-to-open-it) in the Salesforce App Domain. Confirm that expanding a branch retains the focal account, **Collapse all** restores the direct count, and the browser loads the current asset filenames. Check customer labels and underlying evidence with a representative viewer. Use the [Lightning placement steps](ACCOUNT_RELATIONSHIP_NETWORK.md#add-the-component-to-a-lightning-page) separately. No Snowflake insert is required for a UI update.
+Open each [book and record view](ACCOUNT_RELATIONSHIP_NETWORK.md#where-to-open-it) in the Salesforce App Domain. Confirm that expanding a branch retains the focal account, **Collapse all** restores the direct count, and the browser loads the current asset filenames. Check customer labels and underlying evidence with a representative viewer. Verify that green households remain distinct from bank customers, the counts sum to the visible connections after filtering and expansion, and expanding a household updates its member balance range. Confirm that the group total reflects combined balances before rounding and each valued node shows its individual range. For a category with multiple owners, compare their individual node bands with the combined card. Verify that **Relationship influence** counts each visible owner once across all groups and that its coverage and range return to their original values after **Collapse all**. Check the [profile comparison](ACCOUNT_RELATIONSHIP_NETWORK.md#compare-network-with-the-profile-widget) on the native component and in each V2 app. Check that the same company appears once, a regular Contact opens its Contact record, and a Person Account opens its Account record. Use the [Lightning placement steps](ACCOUNT_RELATIONSHIP_NETWORK.md#add-the-component-to-a-lightning-page) separately. No Snowflake insert is required for a UI update.
 
 For rollback, redeploy the previous V2 assets and compatible controller and component versions from the release history. On a newly configured Lightning page, restore the prior page assignment before withdrawing component access.
 

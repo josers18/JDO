@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { Maximize, Minus, Plus, RotateCcw } from 'lucide-react';
+import { Maximize, Minus, Network, Plus, RotateCcw } from 'lucide-react';
 import { RelationshipIcon } from '@shared/components/atlas/RelationshipIcon';
+import { type networkMetrics, balanceGuide } from '@shared/data/networkMetrics';
 import { customerLabel, edgeLabel, type Customers, type Step } from '@shared/data/networkModel';
 import { edgeKey, fitGraph, type Point, type Diagram, type View } from './networkLayout';
 
 type Props = {
+  metrics: ReturnType<typeof networkMetrics>;
   customers: Customers;
   unavailable: boolean;
   root: string;
@@ -21,6 +23,7 @@ type Props = {
 type Drag = { pointer: number; start: Point; id?: string; from: Point; view: View; dragged: boolean };
 
 export function NetworkCanvas({
+  metrics,
   customers,
   unavailable,
   root,
@@ -108,23 +111,40 @@ export function NetworkCanvas({
   }
   return (
     <>
-      <div className="wg-legend" aria-label="Customer types">
-        {[
-          ...new Set(
-            [...graph.keys()].flatMap(id =>
-              id !== root && customers.has(id) ? [customers.get(id)!.type] : []
-            )
-          ),
-        ]
-          .sort()
-          .map(type => (
-            <span key={type} data-client={type}>
-              {customerLabel(type)}
-            </span>
+      <section className="wg-legend" aria-label="Visible connections by type">
+        <div className="wg-influence" aria-live="polite" aria-atomic="true">
+          <Network size={20} aria-hidden />
+          <div>
+            <b>Relationship influence</b>
+            <small>{metrics.influence.coverage}</small>
+          </div>
+          <strong>{metrics.influence.range}</strong>
+        </div>
+        <details>
+          <summary>Combined balances · USD</summary>
+          <p>{balanceGuide}</p>
+        </details>
+        <dl>
+          {metrics.buckets.map(item => (
+            <div key={item.type} data-client={item.type}>
+              <dt>
+                <span>{item.label}</span>
+              </dt>
+              <dd>
+                <strong>{item.count}</strong>
+                <div>
+                  <b>{item.range}</b>
+                  <small>
+                    {item.note}
+                    {item.coverage && ' · ' + item.coverage}
+                  </small>
+                </div>
+              </dd>
+            </div>
           ))}
-        <span>Related entity · customer status unconfirmed</span>
-        {unavailable && <span role="status">Some customer data is unavailable.</span>}
-      </div>
+        </dl>
+        {unavailable && <p role="status">Some customer data is unavailable.</p>}
+      </section>
       <div className="wg-toolbar">
         <span>
           {preview ? (
@@ -203,10 +223,12 @@ export function NetworkCanvas({
             const step = route[route.length - 1];
             const label = names.get(id)!;
             const role = step ? edgeLabel(step) : '';
-            const customer = id === root ? undefined : customers.get(id);
+            const profile = customers.get(id);
+            const customer = id !== root || profile?.type === 'Household' ? profile : undefined;
             const type = customer ? customerLabel(customer.type) : '';
             const status =
               type || (step ? 'Related entity · customer status unconfirmed' : 'Selected account');
+            const band = metrics.bands.get(id);
             const count = counts.get(id);
             const expanded = open.has(id);
             return (
@@ -215,6 +237,7 @@ export function NetworkCanvas({
                 type="button"
                 className={id === root ? 'wg-hub' : 'wg-node'}
                 data-account={id}
+                data-valued={band ? true : undefined}
                 data-kind={step?.edge.kind}
                 data-client={customer?.type}
                 data-path={route.length > 0 && highlight.has(edgeKey(step))}
@@ -226,16 +249,18 @@ export function NetworkCanvas({
                   (role ? role + ' ' : '') +
                   label +
                   (type ? ' · ' + type : '') +
+                  (band ? ' · ' + band : '') +
                   (count ? ' · ' + count + ' further connections' : '')
                 }
-                title={[role, label, status, 'Arrow keys move this node'].filter(Boolean).join(' · ')}
+                title={[role, label, status, band, 'Arrow keys move this node'].filter(Boolean).join(' · ')}
                 onPointerEnter={e => {
-                  if (e.pointerType === 'mouse') show([label, role, status].filter(Boolean).join(' · '));
+                  if (e.pointerType === 'mouse')
+                    show([label, role, status, band].filter(Boolean).join(' · '));
                 }}
                 onPointerLeave={() => show('')}
                 onFocus={e => {
                   if (e.currentTarget.matches(':focus-visible'))
-                    show([label, role, status].filter(Boolean).join(' · '));
+                    show([label, role, status, band].filter(Boolean).join(' · '));
                 }}
                 onBlur={() => show('')}
                 onKeyDown={e => {
@@ -256,9 +281,10 @@ export function NetworkCanvas({
                 <RelationshipIcon kind={step?.edge.kind ?? 'FOCUS'} role={role} />
                 {role && <small>{role}</small>}
                 <span>{label}</span>
+                {band && <span className="wg-band">{band}</span>}
                 {pending.has(id) ? (
                   <b>…</b>
-                ) : !expanded && count !== 0 && id !== root ? (
+                ) : !expanded && count !== 0 && id !== root && !id.startsWith('003') ? (
                   <b>+{count}</b>
                 ) : null}
               </button>
