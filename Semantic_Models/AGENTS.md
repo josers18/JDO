@@ -20,6 +20,8 @@ Context for AI coding agents working on the **Data Cloud semantic data models** 
 - Synonyms and rules go in `businessPreferences` as `#` lines, merged into existing text, never replacing it.
 - Probe models are named `ZZ_*` and must be deleted in a `finally`; `list_models()` must show none afterwards.
 - Existing models are never written; extend them with `existing/<Base>.json` and `<Base>_Enriched`. Extensions replace `businessPreferences`, so copy the base text and append.
-- Descriptions are capped at 255 characters (apostrophes count +4). Wrap raw measures in `AVG`/`SUM` in `SEMANTIC_VIEW`; use `COUNTD` calcs for distinct counts.
+- Descriptions are capped at 255 characters (apostrophes count +4); a cloned model over the cap fails with `data value too large`. Wrap raw measures in `AVG`/`SUM` in `SEMANTIC_VIEW`; use `COUNTD` calcs for distinct counts.
+- A direct relationship between two objects that already join through a third fails with `Cyclic relationship detected`. Reach the data through the existing path.
+- `GET` returns calc expressions HTML-encoded; run `html.unescape` on each `expression` before POSTing a cloned model.
 - `payloads/` is generated and git-ignored; `backups/` is committed.
 - Never print access tokens.
