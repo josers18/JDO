@@ -136,7 +136,7 @@ def build_extension(base: str) -> dict:
     bp = L.merge_business_preferences((_text(got.get("businessPreferences")) or "").rstrip("\n") or None, spec["bp_lines"])
     return {"apiName": base + EXT_SUFFIX, "label": spec.get("label") or got["label"] + " Enriched",
             "description": spec["description"], "dataspace": got["dataspace"],
-            "agentEnabled": got["agentEnabled"], "queryUnrelatedDataObjects": got["queryUnrelatedDataObjects"],
+            "agentEnabled": spec.get("agentEnabled", got["agentEnabled"]), "queryUnrelatedDataObjects": got["queryUnrelatedDataObjects"],
             "businessPreferences": bp, "baseModels": [{"apiName": base}],
             "semanticDataObjects": objects, "semanticRelationships": [], **calcs}
 

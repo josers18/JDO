@@ -78,3 +78,13 @@ SDM vs SQL: `Total_Current_Deposit_Balance_clc` via SEMANTIC_VIEW = 4,732,857,02
 | What is the average deposit balance per account? | `DIMENSIONS account_number2 MEASURES AVG/SUM/COUNT(current_balance) WHERE Deposits_Is_Latest_clc = TRUE`, then sum/count -> 213,355 | PASS. Average measure with the latest-snapshot filter; 4.7329B / 22,183 accounts = 213,355. |
 
 Average measure (added later the same day): `Average_Current_Deposit_Balance_clc` = AVG at each account's latest snapshot. SEMANTIC_VIEW = 213,355.14 (4.0 s); SQL over Deposits__dlm, latest snapshot per account_number__c = 213,355.138 over 22,183 accounts (match). Named `Financial_Accounts_Enriched`, the agent picks the new measure and answers 213,355.14. With no model named, the average question still gets the "Multiple data sources closely match" prompt (Enriched vs base, twice), even with `agentEnabled=false` on the base. Model selection is not fixed by the measure. Relabeling the extension "Financial Account Balances" with a balance-first description (applied, verify ok) did not fix it either: the prompt now lists "Financial Account Balances" vs "Financial Accounts", twice. The total question still resolves to the extension (4,732,857,028.34).
+
+## agentEnabled on Trades, Web and CSAT extensions (2026-12-15; no model named)
+
+`agentEnabled=true` set on `Trades_Enriched`, `Web_Engagements_Enriched` and `CSAT_NPS_Model_Enriched` via a spec override (`existing/<Base>.json` `"agentEnabled": true`); bases stay `false` and match their backups.
+
+| Question | Model picked | Verdict |
+|---|---|---|
+| What was the total trade value by instrument for confirmed trades? | `Trades_Enriched` | PASS. Filters Confirmed, groups by instrument and currency. |
+| How many web sessions led to a submitted application? | `Marketing_Intelligence_Base_Semantic_Model_00Dam00000Uo32q` | FAIL (wrong model). Answers 314,048 by counting sessions without requiring a submission; the extension answered 12 when named. |
+| Which accounts have the lowest average CSAT? | none: "Multiple data sources closely match" (`CSAT_NPS_Model_Extended_9fe`, `CSAT_NPS_Model`, `CSAT_NPS_Model_Enriched`) | PROMPT. The base is listed although its `agentEnabled` is false, so the flag does not gate candidacy. |

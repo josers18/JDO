@@ -100,8 +100,9 @@ def ext_bp(base):
 
 
 @pytest.mark.parametrize("base", BASES)
-def test_base_agent_enabled_mirrored(base):
-    assert build.build_extension(base)["agentEnabled"] == backup(base)["agentEnabled"]
+def test_agent_enabled_mirrors_base_unless_spec_overrides(base):
+    want = {"Trades": True, "Web_Engagements": True, "CSAT_NPS_Model": True}.get(base, backup(base)["agentEnabled"])
+    assert build.build_extension(base)["agentEnabled"] is want
 
 
 @pytest.mark.parametrize("base", BASES)

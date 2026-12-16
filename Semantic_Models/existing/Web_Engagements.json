@@ -1,4 +1,5 @@
 {
+  "agentEnabled": true,
   "description": "Web engagement events (page views, applications, contact requests) linked to accounts through identity resolution: device id to unified link to CRM account.",
   "objects": {
     "Account6": {

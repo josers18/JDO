@@ -1,4 +1,5 @@
 {
+  "agentEnabled": true,
   "description": "Securities trades (buys and sells) per CRM account with instrument, quantity, price, fees and total trade value in the trade currency. Linked to accounts by account id.",
   "objects": {
     "Account3": {
