@@ -47,7 +47,39 @@ Verify / classify (`PUT analytics-interactions/1a5…`), same shape as the Aura 
  "classification":{"analyticsUtteranceId":"1pM…","status":"Verified","classificationReason":[],"expectedResult":""}}
 ```
 
+**Re-classifying a question that already has an interaction** (e.g. NeedsValidation → Verified after the UI ran it): the PUT above fails with "Analytics interaction X is associated with classification Y. The same interaction id should be reused…" unless the body sets **`classification.analyticsInteractionId`** to the existing `1YC…` id (from `analytics-full-interactions/{apiName}`). Putting `id` or `analyticsInteractionId` on the `interaction` object does not help.
+
 Response `{analyticsClassification:{analyticsInteractionId:"1YC…", id:"1a5…", status:"Verified", …}}`. The server does **not** check that `agentInteractionData` belongs to the question: the probe reused another question's data and it was accepted. Build it from a real agent run if you want a meaningful Verified record.
+
+## Running the agent on a question (getting a real answer)
+
+REST `POST analytics-utterances` never runs the agent. To get a real `agentInteractionData`, open the question in the UI:
+
+```
+https://<lightning-host>/tableau/q-a-calibration/questions?agentId=<0Xx…>&utteranceApiName=<apiName>
+```
+
+Opening it runs the agent (about 15–25 s) through the **Agent API**, with an SFAP JWT from Aura `getSFAPLightningJwtService`:
+
+- `POST https://api.salesforce.com/einstein/ai-agent/v1/agents/{agentId}/sessions`
+- `POST …/sessions/{sessionId}/messages/stream`. This is SSE with events `PROGRESS_INDICATOR`, `INFORM`, `END_OF_TURN`. The `INFORM` event's `message.result[0].value` has `answer`, `answerArtifacts` and `visualizationMetadata`.
+
+The first classification after the run creates the interaction (`targetEntityId` = model apiName, `targetEntityState` = `QACalibration`). `ERR_CONNECTION_CLOSED` on the stream ("Something went wrong") was a transient proxy reset; reload.
+
+Created apiNames do **not** always start with `X`. The server prefixes `X` only when the UUID starts with a digit (`X3b7b…` vs `d04a6a5a_…`).
+
+### Bulk verify through the UI (Playwright)
+
+This worked for 60 questions with 4–5 concurrent tabs (`page.context().newPage()`):
+
+1. Listen for the `messages/stream` response and read its body. Retry the page on `requestfailed`.
+2. Parse `INFORM` → `answer`. Skip the question if the answer is empty or contains failure phrasing ("unfortunately", "couldn't", "not available", "skipped", "something went wrong"). Those need a human look, not a Verified stamp.
+3. Wait about 7 s more. The classification cards stay `aria-disabled="true"` until the answer finishes rendering.
+4. Click `.classification-card[aria-disabled="false"]` filtered by text `This example will be saved`, which is the Verified card.
+5. Click the button `Mark as Verified` in the confirm panel. The status badge becomes Verified.
+6. Confirm afterwards with `analytics-full-interactions` (`pagination.totalByClassification`).
+
+`browser_run_code_unsafe` runs longer than 120 s move to the background. The result arrives as a task notification, and there is no output file to poll.
 
 ## Aura transport
 
@@ -146,7 +178,7 @@ Response `returnValue:null`. Removes the utterance together with its interaction
 
 ## Gotchas
 
-- **Locked models block calibration.** A model with `lockedActions: {"EDIT":["EDIT_LOCKED"]}` (`isLocked: true`) disables Verify/Inaccurate ("You do not have permissions to classify this question or to calibrate the semantic model"), even for an admin with `TableauEinsteinAdmin`. Check `GET /ssot/semantic/models` for `isLocked` and test on an unlocked, agent-enabled model.
+- **Locked models block calibration.** A model with `lockedActions: {"EDIT":["EDIT_LOCKED"]}` (`isLocked: true`) disables Verify/Inaccurate ("You do not have permissions to classify this question or to calibrate the semantic model"), even for an admin with `TableauEinsteinAdmin`. Check `GET /ssot/semantic/models` for `isLocked` and test on an unlocked, agent-enabled model. Whether REST `PUT analytics-interactions` also respects the lock was deliberately **not** tested; treat the lock as intentional and get it lifted rather than going around it.
 - Verifying a question needs the agent to have actually answered it (`answerStatus: SUCCESS` in `agentInteractionData`).
 - UI automation: the datagrid row checkbox is covered by the cell, so click the **gridcell** (not the checkbox); Delete is an icon button outside the accessibility snapshot, target it with `button:has-text("Delete")`.
 - Clean up test data in order: suite → question. Verify the count returns to baseline via `analytics-full-interactions?limit=1`. Questions delete over REST (`DELETE analytics-utterances?ids=<apiName>`); suites only via the Aura `deleteRegressionTestSuites`.
