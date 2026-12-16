@@ -19,6 +19,7 @@ Trigger broadly — better to load the reference and skip than to miss a trigger
 - Asks "how do I POST to..." anything analytics-related on a Salesforce org
 - Wants to inspect what assets / models exist in an org
 - Asks to attach a **Flexipage**, **DLO**, **DMO**, **Calculated Insight**, or another asset to a workspace
+- Mentions **Q&A Calibration**, the Tableau Next **testing center**, calibration questions, or **batch regression test suites** for an Analytics agent
 
 ## Core principles
 
@@ -97,6 +98,7 @@ The detailed schemas are too big for SKILL.md. Read references on demand:
 | Looking up an enum value (mark types, aggregations, table calcs, sort orders) | `references/enums.md` |
 | Resolving a polymorphic filter / color / range type | `references/polymorphism.md` |
 | **Reading or composing a real Visualization payload** | `references/empirical-payloads.md` (this is the most important one — has actual GET responses) |
+| Q&A Calibration: test questions, Verified/Inaccurate, regression suites (`/ssot/tableau/analytics-*` routes + Aura actions) | `references/qa-calibration.md` |
 
 ## Bundled scripts — use these instead of reinventing
 

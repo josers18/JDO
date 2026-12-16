@@ -270,3 +270,12 @@ Errors:
    POST /services/data/v65.0/semantic-engine/gateway
         body: SemanticQueryRequest
 ```
+
+## Gotchas (empirical)
+
+- **A second direct relationship between two objects that already join through a third fails.** Adding `Account → Fraud_Pattern_Flagged_Txns` on the model that already has `Account → Financial_Account_Transaction → Fraud_Pattern_Flagged_Txns` returns `Cyclic relationship detected between semantic data objects`. `POST /ssot/semantic/models/{m}/relationships` is the sub-endpoint that rejects it. Replacing the existing link was not tested and is a model-wide change, so check the other questions on the model before doing it.
+- **`GET` returns calc expressions HTML-encoded** (`&amp;`, `&quot;`, `&#39;`, `&gt;`). A model you clone from a GET payload fails on POST with `Formula validation failure: Syntax Error ... at: '&#39;'`. Run `html.unescape` on every `expression` before the POST.
+- **Descriptions over 255 characters fail on create.** A cloned model with a long description on one of its objects fails with `Description: data value too large`. The error names the objects in the batch, not the one at fault. Count apostrophes as 5 characters each, since they are stored as `&#39;`. The failure was seen on object descriptions; field and calc descriptions were not tested.
+- **Field descriptions alone may not change how the agent maps a business term to a field.** In `Web_Engagements` the agent kept saying there was no browser, OS or device field after the field descriptions were added. A `businessPreferences` line that names the term and the field fixed it:
+  `# Browser or browser name questions use Browser Name (cdp_sys_BrowserName). Operating system or OS questions use OS Family (cdp_sys_OSFamily). Device or device type questions use Device Type (cdp_sys_DeviceType).`
+  Add that line to the extension's `bp_lines`, then re-apply and re-run the questions.
