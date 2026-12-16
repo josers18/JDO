@@ -173,7 +173,7 @@
           "description": "Average balance over the snapshot period in USD. Higher means more funds held. Sum for a total only within one snapshot date."
         },
         "current_balance": {
-          "description": "Balance on the snapshot date in USD. For total deposits use the Total Current Deposit Balance measure; this measure averages per account. Never add across snapshots."
+          "description": "Balance on the snapshot date in USD. For total deposits use the Total Current Deposit Balance measure; for the average per account use Average Current Deposit Balance. Never add across snapshots."
         },
         "interest_rate": {
           "description": "Annual interest rate paid, in percent (sampled values, for example 4.75, read as percent). Average it; adding rates or returns is meaningless."
@@ -680,7 +680,7 @@
     }
   },
   "bp_lines": [
-    "# Snapshot tables (Deposits, Lines, Loans, Investments, Financial Account, Loan Account) hold one row per account per snapshot date. For current values filter to the latest Snapshot Date; for trends group by it. For total current deposits use the Total Current Deposit Balance measure and for total current loans the Total Current Loan Balance measure (latest snapshot per account); an average balance per account is AVG of current balance; adding balances across snapshot dates double counts.",
+    "# Snapshot tables (Deposits, Lines, Loans, Investments, Financial Account, Loan Account) hold one row per account per snapshot date. For current values filter to the latest Snapshot Date; for trends group by it. For total current deposits use the Total Current Deposit Balance measure and for total current loans the Total Current Loan Balance measure (latest snapshot per account); for the average deposit balance per account use the Average Current Deposit Balance measure; adding balances across snapshot dates double counts.",
     "# The Account object holds CRM accounts (people, businesses and households as separate rows). This model has no household roll-up: report per account and do not sum members into a household.",
     "# Balances, limits and amounts are USD. Interest rates and returns look like percentages in the sampled data (4.75 reads as 4.75 percent): average them, since adding rates is meaningless.",
     "# Direction: higher balance, return and yield is better; higher loan balance, interest rate and interest accrued means more debt or cost."
@@ -713,6 +713,13 @@
         "direction": "Up",
         "expression": "SUM(IF [Deposits_Is_Latest_clc] THEN [Deposits].[current_balance] END)",
         "description": "Total deposit balance in USD across all deposit accounts, using each account latest snapshot (point in time). Use for total deposits or current deposit balance. AVG of current balance is a per-account average, not a total."
+      },
+      {
+        "apiName": "Average_Current_Deposit_Balance_clc",
+        "label": "Average Current Deposit Balance",
+        "direction": "Up",
+        "expression": "AVG(IF [Deposits_Is_Latest_clc] THEN [Deposits].[current_balance] END)",
+        "description": "Average deposit balance in USD per deposit account, using each account latest snapshot (point in time). Use for the average or typical deposit balance per account. Not a total; for the total use Total Current Deposit Balance."
       },
       {
         "apiName": "Total_Current_Loan_Balance_clc",

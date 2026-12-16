@@ -76,3 +76,5 @@ SDM vs SQL: `Total_Current_Deposit_Balance_clc` via SEMANTIC_VIEW = 4,732,857,02
 |---|---|---|
 | What is the current total deposit balance? | `MEASURES Total_Current_Deposit_Balance_clc` -> 4,732,857,028.34 | PASS. Picks the new total measure (previously AVG 222,969). |
 | What is the average deposit balance per account? | `DIMENSIONS account_number2 MEASURES AVG/SUM/COUNT(current_balance) WHERE Deposits_Is_Latest_clc = TRUE`, then sum/count -> 213,355 | PASS. Average measure with the latest-snapshot filter; 4.7329B / 22,183 accounts = 213,355. |
+
+Average measure (added later the same day): `Average_Current_Deposit_Balance_clc` = AVG at each account's latest snapshot. SEMANTIC_VIEW = 213,355.14 (4.0 s); SQL over Deposits__dlm, latest snapshot per account_number__c = 213,355.138 over 22,183 accounts (match). Named `Financial_Accounts_Enriched`, the agent picks the new measure and answers 213,355.14. With no model named, the average question still gets the "Multiple data sources closely match" prompt (Enriched vs base, twice), even with `agentEnabled=false` on the base. Model selection is not fixed by the measure.

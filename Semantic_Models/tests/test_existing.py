@@ -136,6 +136,16 @@ def test_financial_accounts_latest_snapshot_totals():
     assert not set(meas) & base_names - {"gen_ai_Loan_To_Deposit_Ratio_clc"}
 
 
+def test_financial_accounts_average_deposit_measure():
+    ext = build.build_extension("Financial_Accounts")
+    meas = {c["apiName"]: c for c in ext["semanticCalculatedMeasurements"]}
+    m = meas["Average_Current_Deposit_Balance_clc"]
+    assert m["expression"] == "AVG(IF [Deposits_Is_Latest_clc] THEN [Deposits].[current_balance] END)"
+    assert "sentiment" not in m and cost(m["description"]) <= 255
+    assert "Average_Current_Deposit_Balance_clc" not in {
+        c["apiName"] for c in backup("Financial_Accounts")["semanticCalculatedMeasurements"]}
+
+
 def test_new_calcs_leave_field_overrides_unchanged():
     ext = build.build_extension("Financial_Accounts")
     deposits = next(o for o in ext["semanticDataObjects"] if o["apiName"] == "Deposits")
