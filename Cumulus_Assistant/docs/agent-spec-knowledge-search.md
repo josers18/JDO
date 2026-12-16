@@ -267,3 +267,58 @@ The suite was first deployed while v60 was active (when the overdraft case was a
     - Four answers scored 4 because the judge marked down extra detail: HELOC in `287xGAA`, Regulation D in `289ZGAQ`, and the apply case in `28BBGAY` and `28CnGAI`.
   - **Topic assertions:** apart from the four blank-expectation false negatives, the only failure was in `287xGAA`, where the mortgage case went to `Product_Questions` instead of `GeneralFAQ`. Its answer still scored 5, and the router is unchanged in v64.
 - `scripts/summarize_suite_results.py` prints these runs and flags each score below 5 with the judge's explanation.
+
+## Update: always search the articles for documents and processes (2026-12-15, v65 not used, shipped as v66)
+
+- **Problem:** in a v64 suite run, the mortgage pre-approval case went to `Product_Questions`. Its reply gave only the brochure's general document list and did not search the articles, so article 000001391 was not cited.
+- **v65 (published, do not activate):** `Product_Questions` always called `SearchKnowledgeArticles` for how a client applies, which documents are needed or how a process works, and led with the article. In suite run `4KBam00000028HdGAI`, the commercial loan apply case scored 2: the reply said the articles did not cover applying and asked which loan type.
+- **Change in v66 (`Product_Questions` instructions only):** the rule covers only which documents are needed or how a process works. When an article covers the question, the reply leads with it and cites the title and article number. When no article covers it, the reply answers from the brochure and does not mention the articles. The reply does not ask which product the banker means when the question or conversation already names one:
+  > If the question is which documents are needed or how a process works, always call SearchKnowledgeArticles with the key words of the question, even when the action's answer already covers it. If an article covers it, lead with the article's answer and cite it as title and article number, then add details from the action's answer only where they add to the article. If no article covers it, answer from the action's answer and do not mention the articles. Do not ask which product the banker means when the question or the conversation already names one.
+- **Suite:** the mortgage case no longer sets `expectedTopic`, because both `GeneralFAQ` and `Product_Questions` search the articles. The suite now has five expected topic and action assertion failures.
+- **Authoring previews (live actions, validate passed):**
+  - Mortgage: 3 of 3 previews went to `Product_Questions`, searched the articles and cited 000001391.
+  - HELOC: the answer gave 6.99%.
+  - CD: 4.25% came before 4.45%.
+  - Single-turn Business Term Loan apply: no reply asked which product. 1 of 3 replies opened by saying the articles do not cover it.
+  - Two-turn apply ("Do we offer commercial loans?" then "How can she apply?"): it went `GeneralFAQ` → `Data360Search`, which did not change in v66. 1 of 2 previews asked which type of commercial loan.
+- **Published v66 (active 2026-12-15).** v64 is the rollback. The suite is pinned to `subjectVersion: v66`.
+- **Three pinned runs** (`4KBam00000028JFGAY`, `28KrGAI`, `28MTGAY`): `output_validation` passed 27 of 27.
+  - **Mortgage:** scored 5 in all three runs. It went to `GeneralFAQ`, called `SearchKnowledgeArticles` and cited 000001391.
+  - **Apply:** scored 5 in all three runs. Two went to `Product_Questions`, one to `Data360Search`.
+  - **Scores below 5 in `28MTGAY`:**
+    - The overdraft answer scored 4 because the judge marked down extra detail and an offer to compare fees.
+    - The CD answer scored 3, but the judge was wrong. The answer gave 4.25% and 4.35% first, and described the campaign in the past tense ("offered", "was set").
+  - **Topic and action assertions:** the five expected failures were the only ones.
+- **Tenth suite case (2026-12-15):** "How can she apply?" after a turn-1 answer that lists several commercial loans. In preview, this turn goes `GeneralFAQ` → `Data360Search`, and 2 of 6 v66 previews ended by asking which type of commercial loan. The suite's router re-routes the turn whatever topic the history names, so the case leaves the topic blank and expects only `SearchKnowledgeArticles`. In v66 run `4KBam00000028PhGAI`, it went to `Product_Questions`, which also ended by asking about a loan type ("Does she have a specific loan type or business need in mind?"); it scored 4. v66's no-clarification rule in `Product_Questions` covers only a single named product.
+
+## Update: no "which product or type" question when one is named (2026-12-15, shipped as v67)
+
+- **Problem:** in v66, 2 of 6 two-turn apply previews ("Do we offer commercial loans?" then "How can she apply?") went `GeneralFAQ` → `Data360Search` and ended by asking which type of commercial loan. In v66 suite run `4KBam00000028PhGAI`, `Product_Questions` ended the tenth case with "Does she have a specific loan type or business need in mind?". v66's rule covered only a single named product.
+- **Change in v67:** `Product_Questions` and `Data360Search` both get the same rule. In `Product_Questions` it replaces the v66 sentence:
+  > When the question or the conversation already names a product or a kind of product, such as commercial loans, answer for it and do not ask which product or type the banker means, including at the end of your answer. If the answer differs by product, say so in the answer.
+- **Authoring previews (live actions, validate passed):**
+  - Two-turn apply: 4 of 5 went `GeneralFAQ` → `Data360Search`, and none asked which type. In the fifth, the router answered alone with no subagent and asked which type of commercial loan; no rule covers that path.
+  - Single-turn apply ("How can a client apply for a commercial loan?"): 3 of 3 went to `GeneralFAQ`, 2 then to `Data360Search`. None asked which type.
+  - HELOC 6.99%, CD 4.25%/4.35% before 4.45% in the past tense, mortgage cites 000001391, overdraft cites 000001376.
+- **Published v67 (active 2026-12-15).** v66 is the rollback. The suite is pinned to `subjectVersion: v67`.
+- **Three pinned runs** (`4KBam00000028RJGAY`, `28SvGAI`, `28UXGAY`): `output_validation` passed 30 of 30. Topic and action assertions failed only on the six expected cases.
+  - **Scores of 3, checked against the answers:**
+    - Run 2, CD (case 9): judge error. The answer gave 4.25% and 4.35% first and described the campaign in the past tense ("offered", "applied").
+    - Run 2, apply (case 5): judge error in substance. The answer gave the Commercial Desk phone number and client portal and asked no question; the judge wanted the brochures cited.
+    - Run 1, apply (case 5): real. `Product_Questions` ended with "Which commercial loan type is she considering—term loan, commercial real estate, equipment, or SBA?"
+  - **Score of 4 with the same question:** run 1, case 4 ended with "Which type of commercial financing is she considering?"
+  - HELOC scored 4 in run 1 for extra detail; it gave 6.99%. Everything else scored 5.
+- **Against the done bar:** v67 does not fully pass. The apply cases routed to `Product_Questions` still ended with a type question in 2 of 6 case runs (1 in 3), so case 5 has a real 3. There is no HELOC, CD, mortgage or overdraft regression, and v67 is no worse than v66 on the apply cases. The likely source, not yet confirmed with a trace, is the brochure prompt's "Always end with a brief, friendly closing line inviting follow-up questions", which the model turns into a which-type question that `Product_Questions` repeats.
+
+## Update: end Product_Questions replies with the brochure's closing line (2026-12-15, shipped as v68)
+
+- **Problem:** in the v67 suite runs, `Product_Questions` ended 2 of 6 apply answers with a which-type question ("Which commercial loan type is she considering?"), so case 5 scored a real 3. The brochure prompt is not the source: 12 direct calls to `Product_Feature_Brochure` version 21 with apply questions returned no question at all, each ending with a closing line such as "Feel free to reach out with any additional questions". `Product_Questions` added the question after the brochure answer, so prompt version 22 was not written.
+- **Change in v68 (`Product_Questions` instructions only):** a new line after the v67 rule:
+  > End your reply with the action's closing line, the sentence that invites follow-up questions. Never end your reply with a question, and do not add a question after that closing line.
+- **Authoring previews (live actions, validate passed):** all 7 replies routed to `Product_Questions` (two-turn and single-turn apply, HELOC, CD, mortgage, overdraft) ended with the brochure's closing line and no question. HELOC gave 6.99%, CD gave 4.25% before 4.45%, mortgage cited 000001391 and overdraft cited 000001376.
+- **Published v68 (active 2026-12-15).** v67 is the rollback. The suite is pinned to `subjectVersion: v68`.
+- **Three pinned runs** (`4KBam00000028W9GAI`, `28XlGAI`, `28ZNGAY`): `output_validation` passed 30 of 30, with 29 scores of 5. The CD case scored 4 once: the judge wanted the answer to say outright that the promotion has ended. Topic and action assertions failed only on the six expected cases. Neither apply case ended with a question in any run; case 4 went to `Product_Questions` and case 5 to `Data360Search` in all three.
+- **Against the done bar:** v68 passes. Every case scored at least 4 in all three runs, there were no scores of 3 or below to check, and there was no HELOC, CD, mortgage or overdraft regression.
+- **Known behavior, not a new version:**
+  - When the router answers the two-turn apply case alone with no subagent (2 of 3 commercial-loan previews in v68, 1 of 5 in v67), its reply can end with an offer such as "Would you like me to help you draft an email to a client with this information?" or "Would you like me to search our knowledge articles for application steps?". No subagent rule covers the router's own replies, and the suite never routed this case to the router alone.
+  - `Data360Search` ended 1 of 4 v68 preview replies with an offer ("Would you like the required document checklist?"). It is an offer, not a which-type question.

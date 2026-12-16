@@ -1,0 +1,684 @@
+[
+ {
+  "model": "Financial_Accounts",
+  "dims": [
+   "Accounts_With_Low_Deposit_Balance_5000_clc"
+  ],
+  "measures": [
+   "gen_ai_Loan_To_Deposit_Ratio_clc"
+  ],
+  "rows": [
+   [
+    false,
+    4.55
+   ],
+   [
+    true,
+    25.59
+   ],
+   [
+    null,
+    null
+   ]
+  ]
+ },
+ {
+  "model": "Financial_Accounts",
+  "dims": [
+   "gen_ai_Accounts_With_Annual_Revenue_Under_100K_clc"
+  ],
+  "measures": [
+   "gen_ai_Loan_To_Deposit_Ratio_clc"
+  ],
+  "rows": [
+   [
+    false,
+    4.49
+   ],
+   [
+    true,
+    null
+   ],
+   [
+    null,
+    6.17
+   ]
+  ]
+ },
+ {
+  "model": "Financial_Accounts",
+  "dims": [
+   "gen_ai_Accounts_With_Last_Deposit_Over_60_Days_clc"
+  ],
+  "measures": [
+   "gen_ai_Loan_To_Deposit_Ratio_clc"
+  ],
+  "rows": [
+   [
+    false,
+    58.1
+   ],
+   [
+    true,
+    4.75
+   ],
+   [
+    null,
+    null
+   ]
+  ]
+ },
+ {
+  "model": "Transactions",
+  "dims": [],
+  "measures": [
+   "View_Test_lv_rowCount"
+  ],
+  "rows": [
+   [
+    3134370.0
+   ]
+  ]
+ },
+ {
+  "model": "Transactions",
+  "dims": [
+   "Account_Description"
+  ],
+  "measures": [],
+  "rows": [
+   [
+    "Retiree wealth client, age 70, investable assets ~$3,168,439. Complexity tier: simple."
+   ],
+   [
+    "Small business in Healthcare, 16 employees, $3,232,500 annual revenue, 2 years in business (owner age ~53)."
+   ],
+   [
+    "Small business in Construction, 13 employees, $2,720,500 annual revenue, 11 years in business (owner age ~37)."
+   ],
+   [
+    "Commercial banking client in Manufacturing, 382 employees, $38,233,000 annual revenue, 41 years in business. Treasury complexity: standard."
+   ],
+   [
+    "Small business in Retail Trade, 5 employees, $533,600 annual revenue, 3 years in business (owner age ~64)."
+   ],
+   [
+    "Pre Retiree wealth client, age 61, investable assets ~$826,827. Complexity tier: mid."
+   ],
+   [
+    "Small business in Healthcare, 5 employees, $529,700 annual revenue, 8 years in business (owner age ~51)."
+   ],
+   [
+    "Small business in Construction, 5 employees, $250,000 annual revenue, 4 years in business (owner age ~30)."
+   ],
+   [
+    "Household group for the Gentry family. Members: 5."
+   ],
+   [
+    "Small business in Retail Trade, 5 employees, $855,000 annual revenue, 6 years in business (owner age ~63)."
+   ],
+   [
+    "Retiree wealth client, age 68, investable assets ~$4,575,753. Complexity tier: simple."
+   ],
+   [
+    "Small business in Restaurant, 5 employees, $472,600 annual revenue, 1 years in business (owner age ~31)."
+   ],
+   [
+    "Retiree wealth client, age 70, investable assets ~$877,414. Complexity tier: simple."
+   ],
+   [
+    "Small business in Real Estate, 5 employees, $1,024,300 annual revenue, 8 years in business (owner age ~56)."
+   ],
+   [
+    "Small business in Construction, 5 employees, $738,200 annual revenue, 8 years in business (owner age ~45)."
+   ],
+   [
+    "Retiree wealth client, age 70, investable assets ~$1,088,146. Complexity tier: complex."
+   ],
+   [
+    "Small business in Professional Services, 8 employees, $1,664,700 annual revenue, 20 years in business (owner age ~44)."
+   ],
+   [
+    "Pre Retiree wealth client, age 56, investable assets ~$2,001,675. Complexity tier: simple."
+   ],
+   [
+    "Small business in Retail Trade, 5 employees, $1,091,600 annual revenue, 18 years in business (owner age ~31)."
+   ],
+   [
+    "Retiree wealth client, age 73, investable assets ~$2,442,627. Complexity tier: simple."
+   ]
+  ]
+ },
+ {
+  "model": "Transactions",
+  "dims": [
+   "Account_Id"
+  ],
+  "measures": [],
+  "rows": [
+   [
+    "001am00002AYP8OAAX"
+   ],
+   [
+    "001am00002AYOSbAAP"
+   ],
+   [
+    "001am00002AAA4qAAH"
+   ],
+   [
+    "001am00002AA9sQAAT"
+   ],
+   [
+    "001am00002AYPgEAAX"
+   ],
+   [
+    "001am00002AYRWQAA5"
+   ],
+   [
+    "001am00002AAA2CAAX"
+   ],
+   [
+    "001am00002AAAJHAA5"
+   ],
+   [
+    "001am00002AA9ucAAD"
+   ],
+   [
+    "001am00002AA8ihAAD"
+   ],
+   [
+    "001am00002A9jE3AAJ"
+   ],
+   [
+    "001am00002A9gbIAAR"
+   ],
+   [
+    "001am00002A9ffPAAR"
+   ],
+   [
+    "001am00002AAB60AAH"
+   ],
+   [
+    "001am00002A9fRzAAJ"
+   ],
+   [
+    "001am00002AYRT0AAP"
+   ],
+   [
+    "001am00002AAARZAA5"
+   ],
+   [
+    "001am00002AYQNcAAP"
+   ],
+   [
+    "001am00002AYRhBAAX"
+   ],
+   [
+    "001am00002A9hKQAAZ"
+   ]
+  ]
+ },
+ {
+  "model": "Trades",
+  "dims": [
+   "Account_Description3"
+  ],
+  "measures": [
+   "BT_Financial_Trades_rowCount"
+  ],
+  "rows": [
+   [
+    "Household group for the Bowman family. Members: 5.",
+    900.0
+   ],
+   [
+    "Pre Retiree wealth client, age 60, investable assets ~$1,399,347. Complexity tier: mid.",
+    126.0
+   ],
+   [
+    "Small business in Restaurant, 5 employees, $682,200 annual revenue, 16 years in business (owner age ~64).",
+    360.0
+   ],
+   [
+    "Accumulator wealth client, age 52, investable assets ~$952,820. Complexity tier: simple.",
+    257.0
+   ],
+   [
+    "Small business in Restaurant, 5 employees, $472,600 annual revenue, 1 years in business (owner age ~31).",
+    180.0
+   ],
+   [
+    "Retiree wealth client, age 70, investable assets ~$877,414. Complexity tier: simple.",
+    252.0
+   ],
+   [
+    "Small business in Wholesale, 5 employees, $250,000 annual revenue, 20 years in business (owner age ~49).",
+    180.0
+   ],
+   [
+    "Small business in Wholesale, 11 employees, $2,346,100 annual revenue, 12 years in business (owner age ~57).",
+    180.0
+   ],
+   [
+    "Small business in Real Estate, 6 employees, $1,364,400 annual revenue, 10 years in business (owner age ~35).",
+    365.0
+   ],
+   [
+    "Small business in Construction, 5 employees, $648,900 annual revenue, 16 years in business (owner age ~56).",
+    365.0
+   ],
+   [
+    "Pre Retiree wealth client, age 58, investable assets ~$3,108,396. Complexity tier: complex.",
+    252.0
+   ],
+   [
+    "Commercial banking client in Healthcare Systems, 200 employees, $19,044,000 annual revenue, 51 years in business. Treasury complexity: standard.",
+    360.0
+   ],
+   [
+    "Pre Retiree wealth client, age 60, investable assets ~$250,000. Complexity tier: complex.",
+    252.0
+   ],
+   [
+    "Retiree wealth client, age 69, investable assets ~$2,330,494. Complexity tier: mid.",
+    252.0
+   ],
+   [
+    "Small business in Professional Services, 5 employees, $384,400 annual revenue, 19 years in business (owner age ~40).",
+    180.0
+   ],
+   [
+    "Small business in Restaurant, 5 employees, $510,400 annual revenue, 2 years in business (owner age ~43).",
+    180.0
+   ],
+   [
+    "Pre Retiree wealth client, age 56, investable assets ~$347,361. Complexity tier: complex.",
+    126.0
+   ],
+   [
+    "Household group for the Boyd family. Members: 5.",
+    1210.0
+   ],
+   [
+    "Commercial banking client in Healthcare Systems, 415 employees, $41,593,000 annual revenue, 10 years in business. Treasury complexity: standard.",
+    365.0
+   ],
+   [
+    "Pre Retiree wealth client, age 63, investable assets ~$2,841,690. Complexity tier: simple.",
+    262.0
+   ]
+  ]
+ },
+ {
+  "model": "Trades",
+  "dims": [
+   "Account_Id4"
+  ],
+  "measures": [
+   "Total_Trades_clc"
+  ],
+  "rows": [
+   [
+    "001am00002AYOObAAP",
+    126.0
+   ],
+   [
+    "001am00002AA84BAAT",
+    131.0
+   ],
+   [
+    "001am00002A9fHHAAZ",
+    126.0
+   ],
+   [
+    "001am00002A9FNsAAN",
+    131.0
+   ],
+   [
+    "001am00002A9iijAAB",
+    131.0
+   ],
+   [
+    "001am00002AA82pAAD",
+    131.0
+   ],
+   [
+    "001am00002AA9qqAAD",
+    126.0
+   ],
+   [
+    "001am00002AAAqIAAX",
+    180.0
+   ],
+   [
+    "001am00002A9fbBAAR",
+    150.0
+   ],
+   [
+    "001am00002A9g9QAAR",
+    126.0
+   ],
+   [
+    "001am00002A9i0RAAR",
+    131.0
+   ],
+   [
+    "001am00002A9gJcAAJ",
+    131.0
+   ],
+   [
+    "001am00002AAA0cAAH",
+    131.0
+   ],
+   [
+    "001am00002AYOm0AAH",
+    150.0
+   ],
+   [
+    "001am00002AA8uhAAD",
+    126.0
+   ],
+   [
+    "001am00002AA96yAAD",
+    131.0
+   ],
+   [
+    "001am00002A9fBkAAJ",
+    150.0
+   ],
+   [
+    "001am00002A9gtjAAB",
+    126.0
+   ],
+   [
+    "001am00002AA88SAAT",
+    150.0
+   ],
+   [
+    "001am00002AYPByAAP",
+    126.0
+   ]
+  ]
+ },
+ {
+  "model": "Trades",
+  "dims": [
+   "Account_Name3"
+  ],
+  "measures": [
+   "BT_Financial_Trades_rowCount"
+  ],
+  "rows": [
+   [
+    "Kristie G Foster",
+    131.0
+   ],
+   [
+    "Alexander-Martinez Real Estate",
+    365.0
+   ],
+   [
+    "Dana O Barr",
+    126.0
+   ],
+   [
+    "Dustin T Richardson",
+    126.0
+   ],
+   [
+    "Ashley Q Terry",
+    126.0
+   ],
+   [
+    "Daniel C Sharp",
+    126.0
+   ],
+   [
+    "Trevor S Dennis",
+    126.0
+   ],
+   [
+    "Joseph J Martin",
+    131.0
+   ],
+   [
+    "John Z Elliott",
+    126.0
+   ],
+   [
+    "Matthew C Clark",
+    126.0
+   ],
+   [
+    "Nicole P Jackson",
+    126.0
+   ],
+   [
+    "Jesse W Baird",
+    126.0
+   ],
+   [
+    "Martinez Holdings",
+    540.0
+   ],
+   [
+    "John I Pierce",
+    126.0
+   ],
+   [
+    "Aimee V Ruiz",
+    131.0
+   ],
+   [
+    "Tiffany J Watts",
+    257.0
+   ],
+   [
+    "Anthony F Jackson",
+    126.0
+   ],
+   [
+    "Cummings Household",
+    750.0
+   ],
+   [
+    "Ashley A Zimmerman",
+    126.0
+   ],
+   [
+    "Adam L Hawkins",
+    126.0
+   ]
+  ]
+ },
+ {
+  "model": "Web_Engagements",
+  "dims": [
+   "Key_Qualifier_Account_Id5"
+  ],
+  "measures": [
+   "Account6_rowCount"
+  ],
+  "rows": [
+   [
+    null,
+    37660.0
+   ]
+  ]
+ },
+ {
+  "model": "Web_Engagements",
+  "dims": [
+   "Key_Qualifier_Account_Name"
+  ],
+  "measures": [
+   "CumulusWeb_Engagements_rowCount"
+  ],
+  "rows": [
+   [
+    null,
+    6276.0
+   ]
+  ]
+ },
+ {
+  "model": "Web_Engagements",
+  "dims": [
+   "Key_Qualifier_Bill_Contact_Address5"
+  ],
+  "measures": [
+   "Unified_Account_Acc_rowCount"
+  ],
+  "rows": [
+   [
+    null,
+    20915.0
+   ]
+  ]
+ },
+ {
+  "model": "CSAT_NPS_Model",
+  "dims": [
+   "ACCOUNTID2"
+  ],
+  "measures": [
+   "Account5_rowCount"
+  ],
+  "rows": [
+   [
+    "001am00002KsnfGAAR",
+    1.0
+   ],
+   [
+    "001am00002KuLqAAAV",
+    1.0
+   ],
+   [
+    "39dcccaa6d351343",
+    1.0
+   ],
+   [
+    "9395f591daea13de",
+    1.0
+   ],
+   [
+    "df091f18586f9a6d",
+    1.0
+   ],
+   [
+    "11c8d7df077601a3",
+    1.0
+   ],
+   [
+    "7f66769b9afe7832",
+    1.0
+   ],
+   [
+    "838ecc9cf23b6032",
+    1.0
+   ],
+   [
+    "95641ff1dccbda71",
+    1.0
+   ],
+   [
+    "a965f07abd81fbe4",
+    1.0
+   ],
+   [
+    "c423cb9c96113289",
+    1.0
+   ],
+   [
+    "d7a4f982b7703f2a",
+    1.0
+   ],
+   [
+    "eb2cce9b6b841b66",
+    1.0
+   ],
+   [
+    "001am00002KsmfqAAB",
+    1.0
+   ],
+   [
+    "0dd6163b6357634a",
+    1.0
+   ],
+   [
+    "3fdbea94ce4e3bf2",
+    1.0
+   ],
+   [
+    "e3d04a86d21be093",
+    1.0
+   ],
+   [
+    "001am00002Kso1kAAB",
+    1.0
+   ],
+   [
+    "001am00002KspiDAAR",
+    1.0
+   ],
+   [
+    "e580a315c9639dc9",
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "CSAT_NPS_Model",
+  "dims": [
+   "CONTACTID3"
+  ],
+  "measures": [
+   "CSAT_Snowflake_rowCount"
+  ],
+  "rows": [
+   [
+    null,
+    287770.0
+   ],
+   [
+    "003al000005y95kAAA",
+    7.0
+   ]
+  ]
+ },
+ {
+  "model": "CSAT_NPS_Model",
+  "dims": [
+   "CSAT_DESCRIPTION"
+  ],
+  "measures": [
+   "Account5_rowCount"
+  ],
+  "rows": [
+   [
+    "Good",
+    29307.0
+   ],
+   [
+    "Excellent",
+    2371.0
+   ],
+   [
+    "Poor",
+    12965.0
+   ],
+   [
+    "Fair",
+    30754.0
+   ],
+   [
+    "Very Good",
+    9196.0
+   ],
+   [
+    null,
+    9.0
+   ]
+  ]
+ }
+]

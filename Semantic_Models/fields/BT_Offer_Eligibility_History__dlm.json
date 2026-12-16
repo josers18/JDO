@@ -1,0 +1,58 @@
+{
+  "action_code__c": {
+    "description": "Code of the recommended offer action, such as HYS-ACQ.",
+    "label": "Action Code"
+  },
+  "cc_probability__c": {
+    "agg": "Average",
+    "description": "Estimated conversion probability (percent) through the credit card channel; average per account. Average only.",
+    "direction": "Up",
+    "label": "Credit Card Channel Probability",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "conversion_probability__c": {
+    "agg": "Average",
+    "description": "Estimated probability (percent) the account converts on the offer; average per account. Average only; never sum.",
+    "direction": "Up",
+    "label": "Conversion Probability",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "em_probability__c": {
+    "agg": "Average",
+    "description": "Estimated conversion probability (percent) through the email channel; average per account. Average only.",
+    "direction": "Up",
+    "label": "Email Channel Probability",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "expected_value_uplift__c": {
+    "agg": "Average",
+    "description": "Expected value uplift in dollars of making the offer; average per account. Average only; never sum.",
+    "direction": "Up",
+    "label": "Expected Value Uplift",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "noaction_conversion__c": {
+    "agg": "Average",
+    "description": "Baseline conversion probability (percent) if no action is taken; average per account. Average only.",
+    "direction": "Up",
+    "label": "No-Action Conversion"
+  },
+  "product_family__c": {
+    "description": "Product family of the offer, such as Retail or Wealth.",
+    "label": "Product Family"
+  },
+  "recommended_action_rank__c": {
+    "agg": "Average",
+    "description": "Rank of the offer for the account; 1 is the best offer. Average only; never sum.",
+    "direction": "Down",
+    "label": "Recommended Action Rank"
+  },
+  "recommended_channels__c": {
+    "description": "Channels recommended for the offer, such as EM,CC.",
+    "label": "Recommended Channels"
+  },
+  "start_date__c": {
+    "description": "Month of the eligibility snapshot (first of month). Use for trends; one snapshot per account per month.",
+    "label": "Start Date"
+  }
+}

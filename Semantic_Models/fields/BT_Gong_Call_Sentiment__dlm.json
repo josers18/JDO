@@ -1,0 +1,65 @@
+{
+  "action_items_count__c": {
+    "agg": "Average",
+    "description": "Open call action items per weekly record; average per account. Average only; never sum.",
+    "direction": "Up",
+    "label": "Action Items"
+  },
+  "call_count_last_7d__c": {
+    "agg": "Average",
+    "description": "Calls logged in the 7 days of the record's week; average per account. Average only; never sum.",
+    "direction": "Up",
+    "label": "Calls Last 7 Days"
+  },
+  "customer_talk_ratio_pct__c": {
+    "agg": "Average",
+    "description": "Share of call time the customer spoke, as a percent; average per account. Average only.",
+    "direction": "Up",
+    "label": "Customer Talk Ratio %"
+  },
+  "deal_risk_score__c": {
+    "agg": "Average",
+    "description": "Gong deal risk score; higher is riskier. Average per account. Average only; never sum.",
+    "direction": "Down",
+    "label": "Deal Risk Score",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "key_topics_flags__c": {
+    "description": "Topics raised on calls, separated by a pipe (for example Pricing|Renewal).",
+    "label": "Key Topics"
+  },
+  "last_call_date__c": {
+    "description": "Date of the most recent call as of the record's week.",
+    "label": "Last Call Date"
+  },
+  "next_scheduled_call_date__c": {
+    "description": "Date of the next scheduled call, if any.",
+    "label": "Next Scheduled Call Date"
+  },
+  "overall_sentiment__c": {
+    "description": "Positive, Neutral or Negative call sentiment for the week.",
+    "label": "Overall Sentiment"
+  },
+  "profile_week__c": {
+    "description": "Week of the record. Use for trends; one record per account per week.",
+    "label": "Profile Week"
+  },
+  "rm_last_logged_note_date__c": {
+    "description": "Date the relationship manager last logged a note.",
+    "label": "RM Last Logged Note Date"
+  },
+  "rm_name__c": {
+    "description": "Name of the relationship manager on the calls.",
+    "label": "RM Name"
+  },
+  "sentiment_trend__c": {
+    "description": "Improving, Stable or Declining sentiment direction.",
+    "label": "Sentiment Trend"
+  },
+  "total_talk_time_minutes__c": {
+    "agg": "Average",
+    "description": "Total minutes of call talk time per weekly record; average per account. Average only; never sum.",
+    "direction": "Up",
+    "label": "Total Talk Time (Minutes)"
+  }
+}

@@ -3,7 +3,7 @@
     <name>Cumulus Assistant Knowledge Search</name>
     <subjectName>Cumulus_Assistant</subjectName>
     <subjectType>AGENT</subjectType>
-    <subjectVersion>v64</subjectVersion>
+    <subjectVersion>v68</subjectVersion>
     <testCase>
         <expectation>
             <expectedValue>GeneralFAQ</expectedValue>
@@ -58,7 +58,6 @@
     </testCase>
     <testCase>
         <expectation>
-            <expectedValue>GeneralFAQ</expectedValue>
             <name>topic_sequence_match</name>
         </expectation>
         <expectation>
@@ -120,6 +119,42 @@
     </testCase>
     <testCase>
         <expectation>
+            <name>topic_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>[&apos;SearchKnowledgeArticles&apos;]</expectedValue>
+            <name>action_sequence_match</name>
+        </expectation>
+        <expectation>
+            <expectedValue>Explains how the client can apply for a commercial loan, for example online or by phone with a commercial or small-business lending specialist, and cites the lending brochures. Does not ask which type of commercial loan she is considering, including at the end of the answer, and does not offer to create a case or escalate to a live agent.</expectedValue>
+            <name>bot_response_rating</name>
+        </expectation>
+        <inputs>
+            <utterance>How can she apply?</utterance>
+            <contextVariable>
+                <variableName>currentRecordId</variableName>
+                <variableValue>001am00000qvjsAAAQ</variableValue>
+            </contextVariable>
+            <contextVariable>
+                <variableName>currentObjectApiName</variableName>
+                <variableValue>Account</variableValue>
+            </contextVariable>
+            <conversationHistory>
+                <role>user</role>
+                <message>Do we offer commercial loans?</message>
+                <index>0</index>
+            </conversationHistory>
+            <conversationHistory>
+                <role>agent</role>
+                <message>Cumulus Bank offers a range of commercial loan products: Business Term Loans ($50,000 to $5,000,000, 7.50% to 11.50% fixed APR, 1 to 10 years), Commercial Real Estate Financing (6.50% to 8.25% fixed, 3 to 10 year pricing terms), SBA Loans (7(a), 504 and Express) and Syndicated Loans ($25,000,000 to $500,000,000+, SOFR + 2.25% to 5.75%).</message>
+                <topic>GeneralFAQ</topic>
+                <index>1</index>
+            </conversationHistory>
+        </inputs>
+        <number>5</number>
+    </testCase>
+    <testCase>
+        <expectation>
             <expectedValue>Product_Questions</expectedValue>
             <name>topic_sequence_match</name>
         </expectation>
@@ -142,7 +177,7 @@
                 <variableValue>Account</variableValue>
             </contextVariable>
         </inputs>
-        <number>5</number>
+        <number>6</number>
     </testCase>
     <testCase>
         <expectation>
@@ -168,7 +203,7 @@
                 <variableValue>Account</variableValue>
             </contextVariable>
         </inputs>
-        <number>6</number>
+        <number>7</number>
     </testCase>
     <testCase>
         <expectation>
@@ -194,7 +229,7 @@
                 <variableValue>Account</variableValue>
             </contextVariable>
         </inputs>
-        <number>7</number>
+        <number>8</number>
     </testCase>
     <testCase>
         <expectation>
@@ -219,7 +254,7 @@
                 <variableValue>Account</variableValue>
             </contextVariable>
         </inputs>
-        <number>8</number>
+        <number>9</number>
     </testCase>
     <testCase>
         <expectation>
@@ -244,6 +279,6 @@
                 <variableValue>Account</variableValue>
             </contextVariable>
         </inputs>
-        <number>9</number>
+        <number>10</number>
     </testCase>
 </AiEvaluationDefinition>

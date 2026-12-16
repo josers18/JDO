@@ -1,0 +1,69 @@
+{
+  "branch_recommendation__c": {
+    "description": "Esri recommendation for branch presence in the zip (text).",
+    "label": "Branch Recommendation"
+  },
+  "commercial_density_per_sq_mi__c": {
+    "agg": "Average",
+    "description": "Commercial establishments per square mile in the zip. Average only.",
+    "direction": "Up",
+    "label": "Commercial Density Per Sq Mi"
+  },
+  "country_code__c": {
+    "description": "Country code of the zip.",
+    "label": "Country Code"
+  },
+  "distance_to_nearest_branch_mi__c": {
+    "agg": "Average",
+    "description": "Miles from the zip to the nearest branch. Average only.",
+    "direction": "Up",
+    "label": "Distance To Nearest Branch (Miles)"
+  },
+  "foot_traffic_index__c": {
+    "agg": "Average",
+    "description": "Foot traffic index of the zip; 100 is typical. Average only.",
+    "direction": "Up",
+    "label": "Foot Traffic Index"
+  },
+  "market_penetration_pct__c": {
+    "agg": "Average",
+    "description": "Share of the zip's market the bank has captured, as a fraction/percent (0-1.25). Average only.",
+    "direction": "Up",
+    "label": "Market Penetration Pct",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "median_household_income__c": {
+    "agg": "Average",
+    "description": "Median household income of the zip in US dollars. Average only.",
+    "direction": "Up",
+    "label": "Median Household Income (USD)",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "profile_month__c": {
+    "description": "Monthly snapshot date of the Esri zip profile (one row per zip per month).",
+    "label": "Profile Month"
+  },
+  "state_code__c": {
+    "description": "US state code of the zip.",
+    "label": "State Code"
+  },
+  "tapestry_segment_code__c": {
+    "description": "Esri Tapestry segment code.",
+    "label": "Tapestry Segment Code"
+  },
+  "tapestry_segment_name__c": {
+    "description": "Esri Tapestry segment name (text).",
+    "label": "Tapestry Segment Name"
+  },
+  "urbanicity_tier__c": {
+    "description": "Urbanicity tier of the zip (text).",
+    "label": "Urbanicity Tier"
+  },
+  "wealth_index__c": {
+    "agg": "Average",
+    "description": "Esri wealth index of the zip, about 50-200, 100 is average, higher is wealthier. Average only.",
+    "direction": "Up",
+    "label": "Wealth Index",
+    "sentiment": "SentimentTypeUpIsGood"
+  }
+}

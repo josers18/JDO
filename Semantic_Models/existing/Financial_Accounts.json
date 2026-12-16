@@ -1,0 +1,734 @@
+{
+  "label": "Financial Account Balances",
+  "description": "Use for deposit, loan and account balance questions: current totals and per-account averages at the latest snapshot. Covers CRM accounts with deposits, financial accounts, investments, lines of credit and loans.",
+  "objects": {
+    "Account2": {
+      "description": "CRM accounts (people and businesses) that own the financial products in this model. Joined to every product table by customer id.",
+      "fields": {
+        "Account_Description2": {
+          "description": "Free-text description of the CRM account record."
+        },
+        "Account_Id3": {
+          "description": "Unique CRM account identifier (the account grain). Account Name is not guaranteed unique, so use this id to count or group distinct accounts."
+        },
+        "Account_Name2": {
+          "description": "Display name of the CRM account: a person full name or a business name. Not unique."
+        },
+        "Account_Number2": {
+          "description": "Account number assigned in the CRM. Often empty."
+        },
+        "Account_Source2": {
+          "description": "Source or channel through which the account was created."
+        },
+        "Account_Type2": {
+          "description": "Account type code from the CRM (an identifier, not a readable label)."
+        },
+        "Bill_Contact_Address2": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Address2": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Email2": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Contact_Point_Phone2": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Created_Date5": {
+          "description": "Date and time the account record was created."
+        },
+        "Data_Source5": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object5": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Earnings_Path2": {
+          "description": "File path of the earnings (10-Q) document linked to the account for document search. Empty for nearly all accounts.",
+          "visible": false
+        },
+        "Effective_Date2": {
+          "description": "Date the account record became effective."
+        },
+        "End_Date2": {
+          "description": "Date the account record ended or was closed. Empty while the account is open."
+        },
+        "External_Record_Id2": {
+          "description": "Identifier of the account in the external source system.",
+          "visible": false
+        },
+        "Individual2": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Internal_Organization3": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Key_Qualifier_Account_Id2": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Bill_Contact_Address2": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Individual2": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Party2": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "KYC_Path2": {
+          "description": "File path of the KYC form linked to the account for document search. Empty for nearly all accounts.",
+          "visible": false
+        },
+        "Last_Activity_Date2": {
+          "description": "Date and time of the most recent recorded activity on the account."
+        },
+        "Last_Modified_Date3": {
+          "description": "Date and time the account record was last modified."
+        },
+        "Party2": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Primary_Industry2": {
+          "description": "Primary industry of the account, for example Restaurant, Retail Trade, Healthcare. Personal marks individual consumer accounts."
+        },
+        "UnifiedProfileId2": {
+          "description": "Unified individual profile identifier from identity resolution; used for joins.",
+          "visible": false
+        },
+        "Annual_Revenue_Amount2": {
+          "description": "Annual revenue of the account in USD; filled for business accounts. Higher means a larger company. Prefer average or median; summing mixes unrelated companies."
+        },
+        "Employee_Count2": {
+          "description": "Number of employees at the account (business accounts). Higher means a larger company. Prefer average or median over a sum."
+        }
+      }
+    },
+    "Deposits": {
+      "description": "Deposit accounts (checking, savings, certificates of deposit, money market) as periodic snapshots with balances and interest rate. One row per account per snapshot date.",
+      "fields": {
+        "account_name2": {
+          "description": "Name of the deposit account."
+        },
+        "account_nickname": {
+          "description": "Customer-assigned nickname for the deposit account."
+        },
+        "account_number2": {
+          "description": "Deposit account number."
+        },
+        "account_open_date": {
+          "description": "Date the deposit account was opened."
+        },
+        "account_status": {
+          "description": "Status of the deposit account: Active or Closed. Filter to Active for open accounts."
+        },
+        "account_type2": {
+          "description": "Deposit product type: Checking, Savings, Certificate of Deposit or Money Market."
+        },
+        "customerid": {
+          "description": "CRM account id of the owning customer; joins to Account Id.",
+          "visible": false
+        },
+        "Data_Source5": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object5": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "deposit_term": {
+          "description": "Term for term deposits; sampled values are 12 on certificates of deposit (likely months). Empty for non-term accounts."
+        },
+        "Internal_Organization3": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Key_Qualifier_UUID": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "last_deposit_date": {
+          "description": "Date of the most recent deposit into the account."
+        },
+        "maturity_date": {
+          "description": "Maturity date of a term deposit. Empty for non-term products."
+        },
+        "snapshot_date": {
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
+        },
+        "average_balance": {
+          "description": "Average balance over the snapshot period in USD. Higher means more funds held. Sum for a total only within one snapshot date."
+        },
+        "current_balance": {
+          "description": "Balance on the snapshot date in USD. For total deposits use the Total Current Deposit Balance measure; for the average per account use Average Current Deposit Balance. Never add across snapshots."
+        },
+        "interest_rate": {
+          "description": "Annual interest rate paid, in percent (sampled values, for example 4.75, read as percent). Average it; adding rates or returns is meaningless."
+        },
+        "last_deposit_amount": {
+          "description": "Amount of the most recent deposit in USD."
+        },
+        "UUID": {
+          "description": "Numeric row identifier of the source record. Internal; not a measure.",
+          "visible": false
+        }
+      }
+    },
+    "Financial_Account": {
+      "description": "Financial account master records (deposits, checking, savings, loans, credit cards, investments, treasury) as periodic snapshots with status, type, balances and interest rate.",
+      "fields": {
+        "Application_Date": {
+          "description": "Date the customer applied for the account."
+        },
+        "Card_Account": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "CustomerID": {
+          "description": "CRM account id of the owning customer; joins to Account Id.",
+          "visible": false
+        },
+        "Data_Source5": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object5": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Deposit_Account": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Description3": {
+          "description": "Free-text description of the financial account."
+        },
+        "Financial_Account_Id": {
+          "description": "Unique financial account identifier.",
+          "visible": false
+        },
+        "Financial_Account_Status": {
+          "description": "Status of the financial account, for example Open, Active, Closed, Lost or Whitespace."
+        },
+        "Financial_Account_Type": {
+          "description": "Product type of the financial account: Deposits, Checking, Loans, Credit Cards, Savings, Investments or Treasury Management."
+        },
+        "Held_Away_Bool": {
+          "description": "Flag, likely meaning the account is held away at another institution (inferred from the name); true on very few rows."
+        },
+        "Insurance_Policy": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Internal_Organization3": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Investment_Account": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Key_Qualifier_Card_Account": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_CustomerID": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Deposit_Account": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Financial_Account_Id": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Insurance_Policy": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Investment_Account": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Loan_Account": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Loan_Account": {
+          "description": "Identifier of the related record used for joins; not meaningful on its own.",
+          "visible": false
+        },
+        "Managed_bool": {
+          "description": "Flag, likely meaning a managed account (inferred from the name); true on very few rows."
+        },
+        "Maturity_Date": {
+          "description": "Maturity date of the account, where applicable."
+        },
+        "Name3": {
+          "description": "Name of the financial account."
+        },
+        "Open_Date": {
+          "description": "Date the financial account was opened."
+        },
+        "Routing_Number": {
+          "description": "Bank routing number of the account."
+        },
+        "Snapshot_Date": {
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
+        },
+        "Average_Balance": {
+          "description": "Average balance over the snapshot period in USD. Higher means more funds or exposure. Sum for a total only within one snapshot date."
+        },
+        "Current_Balance": {
+          "description": "Balance on the snapshot date in USD. Higher means a larger balance. Sum for a total only within one snapshot date."
+        },
+        "Interest_Rate": {
+          "description": "Annual interest rate in percent (sampled values, for example 4.75, read as percent). Average it; adding rates or returns is meaningless."
+        }
+      }
+    },
+    "Investments": {
+      "description": "Investment holdings (brokerage, IRA, 401k, 529, managed advisory, trust) as periodic snapshots with amounts, balances and returns. One row per investment per snapshot date.",
+      "fields": {
+        "Customer_ID": {
+          "description": "CRM account id of the owning customer; joins to Account Id.",
+          "visible": false
+        },
+        "Data_Source5": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object5": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Dividend_Reinvestment": {
+          "description": "True when dividends are reinvested automatically."
+        },
+        "Internal_Organization3": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Investment_Date": {
+          "description": "Date the investment was made."
+        },
+        "Investment_ID": {
+          "description": "Unique investment identifier.",
+          "visible": false
+        },
+        "Investment_Status": {
+          "description": "Status of the investment: Active or Closed."
+        },
+        "Investment_Type": {
+          "description": "Investment account type: Brokerage, Roth IRA, Traditional IRA, 401k, 529 Plan, Managed Advisory or Trust."
+        },
+        "Key_Qualifier_uniqueid": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Retirement_Account": {
+          "description": "True when the investment is held in a retirement account."
+        },
+        "Risk_Profile": {
+          "description": "Risk profile of the investment: Conservative, Moderate, Aggressive or High."
+        },
+        "Snapshot_Date": {
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
+        },
+        "Annualized_Return": {
+          "description": "Annualized return in percent (sampled values, for example 7.5); negative values are losses. Higher is better. Average it; adding rates or returns is meaningless."
+        },
+        "Investment_Amount": {
+          "description": "Amount invested (principal) in USD. Sum for a total only within one snapshot date."
+        },
+        "Investment_Balance": {
+          "description": "Current market value of the investment in USD. Higher means more assets. Sum for a total only within one snapshot date."
+        },
+        "uniqueid": {
+          "description": "Numeric row identifier of the source record. Internal; not a measure.",
+          "visible": false
+        },
+        "YTD_Return": {
+          "description": "Year-to-date return in percent; negative values are losses. Higher is better. Average it; adding rates or returns is meaningless."
+        }
+      }
+    },
+    "Investment_Account": {
+      "description": "Investment account records with objective, time horizon, model portfolio type, balances and returns.",
+      "fields": {
+        "Customer_ID": {
+          "description": "CRM account id of the owning customer; joins to Account Id.",
+          "visible": false
+        },
+        "Data_Source5": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object5": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Description3": {
+          "description": "Free-text description of the investment account."
+        },
+        "Dividend_Reinvestment": {
+          "description": "True when dividends are reinvested automatically."
+        },
+        "Financial_Account1": {
+          "description": "Identifier of the related financial account; used for joins.",
+          "visible": false
+        },
+        "Internal_Organization3": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Investment_Account_Id": {
+          "description": "Unique investment account identifier.",
+          "visible": false
+        },
+        "Investment_Date": {
+          "description": "Date the investment account was funded."
+        },
+        "Investment_Objective": {
+          "description": "Stated investment objective of the account, for example growth or income."
+        },
+        "Investment_Time_Horizon": {
+          "description": "Time horizon of the investment, for example short, medium or long term."
+        },
+        "Key_Qualifier_Customer_ID": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Financial_Account1": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Investment_Account_Id": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Model_Portfolio_Type": {
+          "description": "Type of model portfolio the account follows."
+        },
+        "Retirement_Acct": {
+          "description": "True when the account is a retirement account."
+        },
+        "Status": {
+          "description": "Status of the investment account."
+        },
+        "Annualized_Return": {
+          "description": "Annualized return in percent; negative values are losses. Higher is better. Average it; adding rates or returns is meaningless."
+        },
+        "Annual_Yield_Percentage": {
+          "description": "Annual yield in percent; negative values are losses. Higher is better. Average it; adding rates or returns is meaningless."
+        },
+        "Investment_Amount": {
+          "description": "Amount invested (principal) in USD."
+        },
+        "Investment_Balance": {
+          "description": "Current market value of the account in USD. Higher means more assets."
+        }
+      }
+    },
+    "Lines": {
+      "description": "Lines of credit as periodic snapshots with credit limit, balance, draws, payments and interest. One row per line per snapshot date.",
+      "fields": {
+        "CustomerID": {
+          "description": "CRM account id of the borrowing customer; joins to Account Id.",
+          "visible": false
+        },
+        "Data_Source5": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object5": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Internal_Organization3": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Key_Qualifier_uniqueid": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Last_Payment_Date": {
+          "description": "Date of the most recent payment on the line."
+        },
+        "Loan_Category": {
+          "description": "Credit category of the line; Revolving in current data."
+        },
+        "Loan_Date": {
+          "description": "Date the line of credit was originated."
+        },
+        "Loan_ID": {
+          "description": "Unique identifier of the line of credit.",
+          "visible": false
+        },
+        "loan_pnp": {
+          "description": "Personal or Commercial: whether the line is a consumer or business credit line."
+        },
+        "Loan_Type": {
+          "description": "Credit product type: HELOC, Commercial LOC, Credit Card or Line of Credit."
+        },
+        "LOC_Status": {
+          "description": "Status of the line of credit, for example Active."
+        },
+        "Snapshot_Date": {
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
+        },
+        "Credit_Limit": {
+          "description": "Maximum credit available on the line in USD. Higher means more credit capacity. Sum for a total only within one snapshot date."
+        },
+        "Current_Balance": {
+          "description": "Current outstanding balance on the line in USD. Higher means more debt owed and more exposure. Sum for a total only within one snapshot date."
+        },
+        "Draw_Amount": {
+          "description": "Amount drawn from the line in USD. Higher means more borrowing."
+        },
+        "Interest_Accrued": {
+          "description": "Interest accrued but not yet paid in USD. Higher means more interest owed."
+        },
+        "Interest_Amount": {
+          "description": "Interest charged for the period in USD. Higher means higher borrowing cost."
+        },
+        "Interest_Rate": {
+          "description": "Annual interest rate in percent (sampled values read as percent). Higher means higher borrowing cost. Average it; adding rates or returns is meaningless."
+        },
+        "Loan_Balance": {
+          "description": "Outstanding loan balance on the line in USD. Higher means more debt owed. Sum for a total only within one snapshot date."
+        },
+        "Payment_Amount": {
+          "description": "Payment amount in USD for the period."
+        },
+        "Start_Balance": {
+          "description": "Balance at the start of the period in USD."
+        },
+        "uniqueid": {
+          "description": "Numeric row identifier of the source record. Internal; not a measure.",
+          "visible": false
+        }
+      }
+    },
+    "Loans": {
+      "description": "",
+      "fields": {
+        "Customer_ID": {
+          "description": "CRM account id of the borrowing customer; joins to Account Id.",
+          "visible": false
+        },
+        "Data_Source5": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object5": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Internal_Organization3": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Key_Qualifier_uniqueid": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Loan_Category": {
+          "description": "Loan product name, for example Cumulus Auto Loan, Cumulus First Mortgage, Cumulus Personal Loan, Cumulus Business Term Loan."
+        },
+        "Loan_Date": {
+          "description": "Date the loan was originated."
+        },
+        "Loan_ID": {
+          "description": "Unique loan identifier.",
+          "visible": false
+        },
+        "Loan_PNP": {
+          "description": "Personal or Commercial: whether the loan is a consumer or business loan."
+        },
+        "Loan_Type": {
+          "description": "Loan type: Loan or Mortgage."
+        },
+        "Next_Installment_Due_Date": {
+          "description": "Date the next installment is due, stored as text."
+        },
+        "Snapshot_Date": {
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
+        },
+        "Interest_Accrued": {
+          "description": "Interest accrued but not yet paid in USD. Higher means more interest owed."
+        },
+        "Interest_Rate": {
+          "description": "Annual interest rate in percent (sampled values read as percent). Higher means higher borrowing cost. Average it; adding rates or returns is meaningless."
+        },
+        "Loan_Amount": {
+          "description": "Original loan amount in USD. Higher means a larger loan. Sum for a total only within one snapshot date."
+        },
+        "Loan_Balance": {
+          "description": "Outstanding loan balance in USD. For total loans use the Total Current Loan Balance measure; adding across snapshot dates double counts. Higher means more debt owed."
+        },
+        "Loan_Term": {
+          "description": "Loan term in months (per sampled data, for example 360 on mortgages). Higher means a longer loan. Average or group by term; do not sum terms."
+        },
+        "Payment_Amount": {
+          "description": "Scheduled payment amount in USD."
+        },
+        "uniqueid": {
+          "description": "Numeric row identifier of the source record. Internal; not a measure.",
+          "visible": false
+        }
+      }
+    },
+    "Loan_Account": {
+      "description": "Loan account records (customer loans and mortgages) as periodic snapshots with amount, balance, term and interest.",
+      "fields": {
+        "Customer_ID": {
+          "description": "CRM account id of the borrowing customer; joins to Account Id.",
+          "visible": false
+        },
+        "Data_Source5": {
+          "description": "Data source the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Data_Source_Object5": {
+          "description": "Source object the record was ingested from (Data Cloud lineage identifier). Internal.",
+          "visible": false
+        },
+        "Description3": {
+          "description": "Free-text description of the loan account."
+        },
+        "Expected_Close_Date": {
+          "description": "Date the loan is expected to close or be fully repaid."
+        },
+        "Financial_Account1": {
+          "description": "Identifier of the related financial account; used for joins.",
+          "visible": false
+        },
+        "Internal_Organization3": {
+          "description": "Internal organization identifier (Data Cloud system field). Internal.",
+          "visible": false
+        },
+        "Key_Qualifier_Customer_ID": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Financial_Account1": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Key_Qualifier_Loan_Account_Id": {
+          "description": "Key qualifier used by Data Cloud to disambiguate the key. Internal; not for analysis.",
+          "visible": false
+        },
+        "Loan_Account_Id": {
+          "description": "Unique loan account identifier.",
+          "visible": false
+        },
+        "Loan_Date": {
+          "description": "Date the loan was originated."
+        },
+        "Loan_End_Date": {
+          "description": "Date the loan ends."
+        },
+        "Loan_PNP": {
+          "description": "Personal or Commercial: whether the loan is a consumer or business loan."
+        },
+        "Loan_Type": {
+          "description": "Credit product type: Loan, Mortgage, HELOC, Commercial LOC, Credit Card or Line of Credit. Empty on older snapshot rows."
+        },
+        "Snapshot_Date": {
+          "description": "Snapshot date of this row. Balances are point-in-time values per snapshot: for current values filter to the latest snapshot date; adding balances across snapshot dates double counts."
+        },
+        "Interest_Accrued": {
+          "description": "Interest accrued but not yet paid in USD. Higher means more interest owed."
+        },
+        "Interest_Rate": {
+          "description": "Annual interest rate in percent (sampled values read as percent). Higher means higher borrowing cost. Average it; adding rates or returns is meaningless."
+        },
+        "Loan_Amount": {
+          "description": "Original loan amount in USD. Higher means a larger loan. Sum for a total only within one snapshot date."
+        },
+        "Loan_Balance": {
+          "description": "Outstanding loan balance in USD. Higher means more debt owed and more exposure. Sum for a total only within one snapshot date."
+        },
+        "Loan_Term_Months": {
+          "description": "Loan term in months (field name; sampled values such as 360 on mortgages). Higher means a longer loan. Average or group by term; do not sum terms."
+        },
+        "Payment_Amount": {
+          "description": "Scheduled payment amount in USD."
+        },
+        "Repayment_Period_Months": {
+          "description": "Repayment period in months. Empty in current data."
+        }
+      }
+    }
+  },
+  "bp_lines": [
+    "# Snapshot tables (Deposits, Lines, Loans, Investments, Financial Account, Loan Account) hold one row per account per snapshot date. For current values filter to the latest Snapshot Date; for trends group by it. For total current deposits use the Total Current Deposit Balance measure and for total current loans the Total Current Loan Balance measure (latest snapshot per account); for the average deposit balance per account use the Average Current Deposit Balance measure; adding balances across snapshot dates double counts.",
+    "# The Account object holds CRM accounts (people, businesses and households as separate rows). This model has no household roll-up: report per account and do not sum members into a household.",
+    "# Balances, limits and amounts are USD. Interest rates and returns look like percentages in the sampled data (4.75 reads as 4.75 percent): average them, since adding rates is meaningless.",
+    "# Direction: higher balance, return and yield is better; higher loan balance, interest rate and interest accrued means more debt or cost."
+  ],
+  "calc_descriptions": {
+    "Accounts_With_Low_Deposit_Balance_5000_clc": "Flag: Yes when the deposit current balance is below 5000 USD. Use it to find low-balance deposit accounts.",
+    "gen_ai_Loan_To_Deposit_Ratio_clc": "Ratio of total loan amount to total deposit current balance. Higher means more lending relative to deposits (higher liquidity risk); lower means a more deposit-funded position."
+  },
+  "new_calcs": {
+    "dimensions": [
+      {
+        "apiName": "Deposits_Is_Latest_clc",
+        "label": "Is Latest Deposits Snapshot",
+        "dataType": "Boolean",
+        "expression": "[Deposits].[snapshot_date] = { FIXED [Deposits].[account_number2] : MAX([Deposits].[snapshot_date]) }",
+        "description": "True for each deposit account most recent snapshot. Filter to true for current deposit values."
+      },
+      {
+        "apiName": "Loans_Is_Latest_clc",
+        "label": "Is Latest Loans Snapshot",
+        "dataType": "Boolean",
+        "expression": "[Loans].[Snapshot_Date] = { FIXED [Loans].[Loan_ID] : MAX([Loans].[Snapshot_Date]) }",
+        "description": "True for each loan most recent snapshot in the Loans table. Filter to true for current loan values."
+      }
+    ],
+    "measures": [
+      {
+        "apiName": "Total_Current_Deposit_Balance_clc",
+        "label": "Total Current Deposit Balance",
+        "direction": "Up",
+        "expression": "SUM(IF [Deposits_Is_Latest_clc] THEN [Deposits].[current_balance] END)",
+        "description": "Total deposit balance in USD across all deposit accounts, using each account latest snapshot (point in time). Use for total deposits or current deposit balance. AVG of current balance is a per-account average, not a total."
+      },
+      {
+        "apiName": "Average_Current_Deposit_Balance_clc",
+        "label": "Average Current Deposit Balance",
+        "direction": "Up",
+        "expression": "AVG(IF [Deposits_Is_Latest_clc] THEN [Deposits].[current_balance] END)",
+        "description": "Average deposit balance in USD per deposit account, using each account latest snapshot (point in time). Use for the average or typical deposit balance per account. Not a total; for the total use Total Current Deposit Balance."
+      },
+      {
+        "apiName": "Total_Current_Loan_Balance_clc",
+        "label": "Total Current Loan Balance",
+        "direction": "Up",
+        "expression": "SUM(IF [Loans_Is_Latest_clc] THEN [Loans].[Loan_Balance] END)",
+        "description": "Total outstanding loan balance in USD across loans in the Loans table, using each loan latest snapshot (point in time). Use for total loans or current loan balance. Higher means more debt owed."
+      }
+    ]
+  }
+}

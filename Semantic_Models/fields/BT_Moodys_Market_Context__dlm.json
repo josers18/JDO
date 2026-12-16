@@ -1,0 +1,83 @@
+{
+  "account_id__c": {
+    "description": "Number of distinct accounts with Moody's market data.",
+    "label": "Accounts"
+  },
+  "annual_revenue_usd__c": {
+    "agg": "Sum",
+    "description": "Annual revenue in USD. Sum across accounts, never average snapshots.",
+    "direction": "Up",
+    "label": "Annual Revenue",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "credit_rating__c": {
+    "description": "Moody's credit rating, e.g. Aa3, Baa2, Ba1. Group by it with the latest flag.",
+    "label": "Credit Rating"
+  },
+  "daily_volatility_pct__c": {
+    "agg": "Average",
+    "description": "Daily share price volatility in percent; lower is better. Average only.",
+    "direction": "Up",
+    "label": "Daily Volatility %",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "employee_count__c": {
+    "agg": "Sum",
+    "description": "Number of employees. Sum across accounts.",
+    "direction": "Up",
+    "label": "Employee Count"
+  },
+  "fifty_two_week_high_usd__c": {
+    "agg": "Average",
+    "description": "52-week high share price in USD. Average only.",
+    "direction": "Up",
+    "label": "52-Week High"
+  },
+  "fifty_two_week_low_usd__c": {
+    "agg": "Average",
+    "description": "52-week low share price in USD. Average only.",
+    "direction": "Up",
+    "label": "52-Week Low"
+  },
+  "last_data_refresh_at__c": {
+    "description": "When Moody's data was last refreshed for the account.",
+    "label": "Last Data Refresh At"
+  },
+  "liquidity_tier__c": {
+    "description": "Moody's liquidity tier, e.g. Illiquid or Tier 2.",
+    "label": "Liquidity Tier"
+  },
+  "market_cap_usd__c": {
+    "agg": "Average",
+    "description": "Market capitalization in USD. Average per account; never sum market caps across companies.",
+    "direction": "Up",
+    "label": "Market Cap",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "outlook_last_changed_date__c": {
+    "description": "Date the rating outlook last changed.",
+    "label": "Outlook Last Changed Date"
+  },
+  "profile_date__c": {
+    "description": "Date of the Moody's market snapshot.",
+    "label": "Profile Date"
+  },
+  "rating_agency_flag_count__c": {
+    "agg": "Sum",
+    "description": "Number of rating agency warning flags; lower is better.",
+    "direction": "Up",
+    "label": "Rating Agency Flag Count",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "rating_outlook__c": {
+    "description": "Moody's rating outlook: Positive, Negative, Watch or Developing.",
+    "label": "Rating Outlook"
+  },
+  "thirty_day_price_change_pct__c": {
+    "agg": "Average",
+    "description": "Share price change over 30 days in percent; higher is better. Average only.",
+    "direction": "Up",
+    "label": "30-Day Price Change %",
+    "sentiment": "SentimentTypeUpIsGood"
+  }
+}

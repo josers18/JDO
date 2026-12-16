@@ -1,0 +1,23 @@
+{
+  "DataSourceObject__c": "Text",
+  "DataSource__c": "Text",
+  "InternalOrganization__c": "Text",
+  "KQ_account_id__c": "Text",
+  "KQ_record_id__c": "Text",
+  "account_id__c": "Text",
+  "carbon_intensity_tons_per_m_revenue__c": "Number",
+  "controversy_flag_count__c": "Number",
+  "environmental_score__c": "Number",
+  "esg_score_overall__c": "Number",
+  "generated_at__c": "DateTime",
+  "governance_score__c": "Number",
+  "industry_classification__c": "Text",
+  "last_rating_change_direction__c": "Text",
+  "materiality_tags__c": "Text",
+  "msci_esg_rating__c": "Text",
+  "org_id__c": "Text",
+  "profile_month__c": "Date",
+  "record_id__c": "Text",
+  "social_score__c": "Number",
+  "top_controversy_category__c": "Text"
+}

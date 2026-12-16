@@ -1,0 +1,447 @@
+[
+  {
+    "id": "account_segment_counts",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Account_Count"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, COUNT(DISTINCT c.id) FROM (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Person": 25432,
+      "Household": 5095,
+      "Business": 5722,
+      "Unclassified": 531
+    }
+  },
+  {
+    "id": "msci_latest_esg_by_segment",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Esg_Score_Overall_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, AVG(m.esg_score_overall__c) FROM BT_MSCI_ESG_Scores__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_MSCI_ESG_Scores__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Person": 6.59,
+      "Household": 6.05,
+      "Business": 5.97,
+      "Unclassified": 6.07,
+      "No CRM Account": 5.95
+    }
+  },
+  {
+    "id": "msci_latest_rating_distribution",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [
+      "MSCI_Msci_Esg_Rating"
+    ],
+    "measures": [
+      "Latest_Account_Id_clc"
+    ],
+    "truth_sql": "SELECT m.msci_esg_rating__c, COUNT(DISTINCT m.account_id__c) FROM BT_MSCI_ESG_Scores__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_MSCI_ESG_Scores__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "A": 1974,
+      "AA": 956,
+      "AAA": 413,
+      "B": 1639,
+      "BB": 2771,
+      "BBB": 3046,
+      "CCC": 795
+    }
+  },
+  {
+    "id": "plaid_latest_balance_total",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [],
+    "measures": [
+      "Latest_Balance_Usd_clc"
+    ],
+    "truth_sql": "SELECT SUM(m.balance_usd__c) FROM BT_Plaid_Held_Away__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Plaid_Held_Away__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 27708911337.69
+    }
+  },
+  {
+    "id": "plaid_distinct_held_away_accounts",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [],
+    "measures": [
+      "Latest_Held_Away_Account_Id_clc"
+    ],
+    "truth_sql": "SELECT COUNT(DISTINCT m.held_away_account_id__c) FROM BT_Plaid_Held_Away__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Plaid_Held_Away__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005
+  },
+  {
+    "id": "plaid_latest_active_accounts_count_true",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Is_Active_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, SUM(CASE WHEN m.is_active__c = true THEN 1 ELSE 0 END) FROM BT_Plaid_Held_Away__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Plaid_Held_Away__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "mgp_latest_goal_total",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [],
+    "measures": [
+      "Latest_Total_Goal_Amount_Usd_clc"
+    ],
+    "truth_sql": "SELECT SUM(m.total_goal_amount_usd__c) FROM BT_MoneyGuidePro_Financial_Plans__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_MoneyGuidePro_Financial_Plans__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 147349163787
+    }
+  },
+  {
+    "id": "claritas_latest_wealth_score",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [],
+    "measures": [
+      "Latest_Wealth_Propensity_Score_clc"
+    ],
+    "truth_sql": "SELECT AVG(m.wealth_propensity_score__c) FROM BT_Claritas_Demographics__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Claritas_Demographics__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 34.33
+    }
+  },
+  {
+    "id": "corelogic_latest_value_total",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [],
+    "measures": [
+      "Latest_Estimated_Property_Value_clc"
+    ],
+    "truth_sql": "SELECT SUM(m.estimated_property_value__c) FROM BT_Corelogic_Property__dlm m WHERE m.profile_quarter__c = (SELECT MAX(x.profile_quarter__c) FROM BT_Corelogic_Property__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 12679284995
+    }
+  },
+  {
+    "id": "corelogic_by_segment_household_is_null",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Estimated_Property_Value_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, SUM(m.estimated_property_value__c) FROM BT_Corelogic_Property__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c WHERE m.profile_quarter__c = (SELECT MAX(x.profile_quarter__c) FROM BT_Corelogic_Property__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Household": null,
+      "Business": null
+    }
+  },
+  {
+    "id": "corelogic_latest_owners_count_true",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Is_Owner_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, SUM(CASE WHEN m.is_owner__c = true THEN 1 ELSE 0 END) FROM BT_Corelogic_Property__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c WHERE m.profile_quarter__c = (SELECT MAX(x.profile_quarter__c) FROM BT_Corelogic_Property__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "esri_latest_wealth_index",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [],
+    "measures": [
+      "Latest_Wealth_Index_Billing_clc"
+    ],
+    "truth_sql": "SELECT AVG(m.wealth_index__c) FROM BT_ESRI_GEO_Footprint__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_ESRI_GEO_Footprint__dlm x WHERE x.branch_zip__c = m.branch_zip__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 117.09
+    }
+  },
+  {
+    "id": "esri_mailing_latest_wealth_index",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [],
+    "measures": [
+      "Latest_Wealth_Index_Mailing_clc"
+    ],
+    "truth_sql": "SELECT AVG(m.wealth_index__c) FROM BT_ESRI_GEO_Footprint__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_ESRI_GEO_Footprint__dlm x WHERE x.branch_zip__c = m.branch_zip__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 117.09
+    }
+  },
+  {
+    "id": "household_path_sample",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [
+      "Account_Id",
+      "Household_Name"
+    ],
+    "measures": [
+      "Account_Count"
+    ],
+    "truth_sql": "SELECT p.ssot__Id__c, h.ssot__Name__c, 1 FROM ssot__Account__dlm p JOIN ssot__AccountContact__dlm ac ON ac.ssot__IndividualId__c = p.PersonContactId__c JOIN ssot__Account__dlm h ON h.ssot__Id__c = ac.ssot__AccountId__c AND h.ssot__RecordType__c = '012am000001mrZpAAI' WHERE p.ssot__Id__c IN ({ids})",
+    "tolerance": 0.005,
+    "sample_sql": "SELECT p.ssot__Id__c FROM ssot__Account__dlm p JOIN ssot__AccountContact__dlm ac ON ac.ssot__IndividualId__c = p.PersonContactId__c JOIN ssot__Account__dlm h ON h.ssot__Id__c = ac.ssot__AccountId__c AND h.ssot__RecordType__c = '012am000001mrZpAAI' WHERE p.ssot__DataSourceObjectId__c = 'Account' ORDER BY p.ssot__Id__c LIMIT 10",
+    "where": "d0 IN ({ids}) AND d1 IS NOT NULL"
+  },
+  {
+    "id": "segment_total_equals_fact_total",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Balance_Usd_clc"
+    ],
+    "truth_sql": "SELECT SUM(m.balance_usd__c) FROM BT_Plaid_Held_Away__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Plaid_Held_Away__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "sum_rows": true
+  },
+  {
+    "id": "household_member_counts",
+    "model": "Wealth_Household_Enrichment",
+    "dims": [
+      "Household_Id"
+    ],
+    "measures": [
+      "Account_Count"
+    ],
+    "where": "d0 IS NOT NULL",
+    "truth_sql": "SELECT h.ssot__Id__c, COUNT(DISTINCT p.ssot__Id__c) FROM ssot__Account__dlm p JOIN ssot__AccountContact__dlm ac ON ac.ssot__IndividualId__c = p.PersonContactId__c JOIN ssot__Account__dlm h ON h.ssot__Id__c = ac.ssot__AccountId__c AND h.ssot__RecordType__c = '012am000001mrZpAAI' WHERE p.ssot__DataSourceObjectId__c = 'Account' GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "worldcheck_latest_sanctions_hits",
+    "model": "Risk_Credit_Enrichment",
+    "dims": [],
+    "measures": [
+      "Latest_Sanctions_Hit_clc"
+    ],
+    "truth_sql": "SELECT COUNT(*) FROM BT_WorldCheck_AML__dlm m WHERE m.sanctions_hit__c = true AND m.profile_date__c = (SELECT MAX(x.profile_date__c) FROM BT_WorldCheck_AML__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 179
+    }
+  },
+  {
+    "id": "moodys_latest_market_cap_by_segment",
+    "model": "Risk_Credit_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Market_Cap_Usd_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, AVG(m.market_cap_usd__c) FROM BT_Moodys_Market_Context__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c WHERE m.profile_date__c = (SELECT MAX(x.profile_date__c) FROM BT_Moodys_Market_Context__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Person": 30481177.86,
+      "Household": 44545335.31,
+      "Business": 379129288.1,
+      "Unclassified": 320659904.92
+    }
+  },
+  {
+    "id": "dnb_latest_paydex_by_segment",
+    "model": "Risk_Credit_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Paydex_Score_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, AVG(m.paydex_score__c) FROM BT_DNB_Business_Credit__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_DNB_Business_Credit__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Business": 73.91,
+      "Household": 75.41
+    }
+  },
+  {
+    "id": "dnb_rating_distribution_latest",
+    "model": "Risk_Credit_Enrichment",
+    "dims": [
+      "DNB_Dnb_Rating",
+      "DNB_Is_Latest_clc"
+    ],
+    "measures": [
+      "Latest_Account_Id_clc"
+    ],
+    "where": "d1 = true",
+    "truth_sql": "SELECT m.dnb_rating__c, 'True', COUNT(DISTINCT m.account_id__c) FROM BT_DNB_Business_Credit__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_DNB_Business_Credit__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "zoominfo_latest_linkedin_followers",
+    "model": "Business_Firmographics_Signals",
+    "dims": [],
+    "measures": [
+      "Latest_Linkedin_Followers_clc"
+    ],
+    "truth_sql": "SELECT SUM(m.linkedin_followers__c) FROM BT_Zoominfo_Firmographics__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Zoominfo_Firmographics__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 143588790
+    }
+  },
+  {
+    "id": "boardex_latest_board_size",
+    "model": "Business_Firmographics_Signals",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Latest_Board_Size_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, AVG(m.board_size__c) FROM BT_Boardex__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Boardex__dlm x WHERE x.account_id__c = m.account_id__c) GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Person": 1,
+      "Household": 6.15,
+      "Business": 6.36
+    }
+  },
+  {
+    "id": "boardex_latest_board_size_overall",
+    "model": "Business_Firmographics_Signals",
+    "dims": [],
+    "measures": [
+      "Latest_Board_Size_clc"
+    ],
+    "truth_sql": "SELECT AVG(m.board_size__c) FROM BT_Boardex__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Boardex__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 2.55
+    }
+  },
+  {
+    "id": "harmonic_latest_traction",
+    "model": "Business_Firmographics_Signals",
+    "dims": [],
+    "measures": [
+      "Latest_Traction_Score_clc"
+    ],
+    "truth_sql": "SELECT AVG(m.traction_score__c) FROM BT_Harmonic_Company_Signals__dlm m WHERE m.profile_month__c = (SELECT MAX(x.profile_month__c) FROM BT_Harmonic_Company_Signals__dlm x WHERE x.account_id__c = m.account_id__c)",
+    "tolerance": 0.005,
+    "expect": {
+      "": 37.15
+    }
+  },
+  {
+    "id": "demandbase_raw_intent_avg",
+    "model": "Business_Firmographics_Signals",
+    "dims": [],
+    "measures": [
+      "AVG(Demandbase_Intent_Score)"
+    ],
+    "truth_sql": "SELECT AVG(intent_score__c) FROM BT_Demandbase_Intent_Signals__dlm",
+    "tolerance": 0.005
+  },
+  {
+    "id": "usergems_event_count_by_type",
+    "model": "Business_Firmographics_Signals",
+    "dims": [
+      "UserGems_Event_Type"
+    ],
+    "measures": [
+      "UserGems_Count_clc"
+    ],
+    "truth_sql": "SELECT event_type__c, COUNT(DISTINCT event_id__c) FROM BT_UserGems_Job_Changes__dlm GROUP BY 1",
+    "tolerance": 0.005,
+    "expect": {
+      "Promoted": 2088,
+      "Joined": 2881,
+      "Departed": 4558
+    }
+  },
+  {
+    "id": "graph_edges_out_for_account",
+    "model": "Business_Firmographics_Signals",
+    "dims": [
+      "Account_Id"
+    ],
+    "measures": [
+      "GraphOut_Count_clc"
+    ],
+    "sample_sql": "SELECT src_account_id__c FROM BT_Synth_Relationship_Graph__dlm GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 5",
+    "where": "d0 IN ({ids})",
+    "truth_sql": "SELECT src_account_id__c, COUNT(DISTINCT record_id__c) FROM BT_Synth_Relationship_Graph__dlm WHERE src_account_id__c IN ({ids}) GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "graph_edges_in_for_account",
+    "model": "Business_Firmographics_Signals",
+    "dims": [
+      "Account_Id"
+    ],
+    "measures": [
+      "GraphIn_Count_clc"
+    ],
+    "sample_sql": "SELECT dst_account_id__c FROM BT_Synth_Relationship_Graph__dlm GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 5",
+    "where": "d0 IN ({ids})",
+    "truth_sql": "SELECT dst_account_id__c, COUNT(DISTINCT record_id__c) FROM BT_Synth_Relationship_Graph__dlm WHERE dst_account_id__c IN ({ids}) GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "gong_raw_deal_risk_avg",
+    "model": "Engagement_Offers_Enrichment",
+    "dims": [],
+    "measures": [
+      "AVG(Gong_Deal_Risk_Score)"
+    ],
+    "truth_sql": "SELECT AVG(deal_risk_score__c) FROM BT_Gong_Call_Sentiment__dlm",
+    "tolerance": 0.005
+  },
+  {
+    "id": "gong_call_count_by_segment",
+    "model": "Engagement_Offers_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "Gong_Count_clc"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, COUNT(DISTINCT m.record_id__c) FROM BT_Gong_Call_Sentiment__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "offer_eligibility_probability_by_segment",
+    "model": "Engagement_Offers_Enrichment",
+    "dims": [
+      "Account_Segment_clc"
+    ],
+    "measures": [
+      "AVG(Offers_Conversion_Probability)"
+    ],
+    "truth_sql": "SELECT CASE WHEN c.id IS NULL THEN 'No CRM Account' WHEN c.rt = '012am000001mrZpAAI' THEN 'Household' WHEN c.rt IN ('012am000001mrZnAAI','012am000001mrZmAAI','012am000001mrZlAAI') THEN 'Person' WHEN c.rt IN ('012am000001mrZqAAI','012am000001mrZoAAI','012am000001mrZkAAI','012am000001mrZNAAY') THEN 'Business' ELSE 'Unclassified' END AS seg, AVG(m.conversion_probability__c) FROM BT_Offer_Eligibility__dlm m LEFT JOIN (SELECT DISTINCT ssot__Id__c AS id, ssot__RecordType__c AS rt FROM ssot__Account__dlm WHERE ssot__DataSourceObjectId__c = 'Account') c ON c.id = m.account_id__c GROUP BY 1",
+    "tolerance": 0.005
+  },
+  {
+    "id": "offer_history_rows_per_month",
+    "model": "Engagement_Offers_Enrichment",
+    "dims": [
+      "OfferHistory_Start_Date"
+    ],
+    "measures": [
+      "OfferHistory_Count_clc"
+    ],
+    "truth_sql": "SELECT start_date__c, COUNT(DISTINCT record_id__c) FROM BT_Offer_Eligibility_History__dlm GROUP BY 1",
+    "tolerance": 0.005
+  }
+]

@@ -1,0 +1,71 @@
+{
+  "intent_note__c": {
+    "description": "Note on the intent signal.",
+    "label": "Intent Note"
+  },
+  "intent_score__c": {
+    "agg": "Average",
+    "description": "Demandbase intent score of a signal; higher is stronger. Average only; never sum.",
+    "direction": "Up",
+    "label": "Intent Score",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "intent_topic__c": {
+    "description": "Topic the account is researching.",
+    "label": "Intent Topic"
+  },
+  "is_top_topic__c": {
+    "description": "True if this is the account's top topic.",
+    "label": "Is Top Topic"
+  },
+  "journey_stage__c": {
+    "description": "Buying journey stage.",
+    "label": "Journey Stage"
+  },
+  "keyword_sample__c": {
+    "description": "Sample of researched keywords.",
+    "label": "Keyword Sample"
+  },
+  "last_signal_date__c": {
+    "description": "Date of the latest signal.",
+    "label": "Last Signal Date"
+  },
+  "profile_week__c": {
+    "description": "Week of the signal. Use for trends.",
+    "label": "Profile Week"
+  },
+  "researching_competitor__c": {
+    "description": "Competitor the account is researching.",
+    "label": "Researching Competitor"
+  },
+  "score_delta_wow__c": {
+    "agg": "Average",
+    "description": "Week-over-week change in intent score. Average only.",
+    "direction": "Up",
+    "label": "Score Delta WoW"
+  },
+  "signal_source__c": {
+    "description": "Where the signal came from.",
+    "label": "Signal Source"
+  },
+  "surge_flag__c": {
+    "description": "True if intent is surging.",
+    "label": "Surge"
+  },
+  "topic_category__c": {
+    "description": "Category of the intent topic.",
+    "label": "Topic Category"
+  },
+  "unique_researchers__c": {
+    "agg": "Average",
+    "description": "People researching per signal. Average only.",
+    "direction": "Up",
+    "label": "Unique Researchers"
+  },
+  "weeks_surging__c": {
+    "agg": "Average",
+    "description": "Consecutive weeks of surging intent. Average only.",
+    "direction": "Up",
+    "label": "Weeks Surging"
+  }
+}

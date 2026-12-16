@@ -1,0 +1,78 @@
+{
+  "equity_usd__c": {
+    "agg": "Sum",
+    "description": "Home equity (property value less mortgage) in US dollars. Persons only.",
+    "direction": "Up",
+    "label": "Equity (USD)",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "estimated_property_value__c": {
+    "agg": "Sum",
+    "description": "CoreLogic estimated value of the person's primary property in US dollars. Persons only; no data for businesses or households.",
+    "direction": "Up",
+    "label": "Estimated Property Value (USD)",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "flood_zone_code__c": {
+    "description": "FEMA flood zone code of the property.",
+    "label": "Flood Zone Code"
+  },
+  "heloc_opportunity_score__c": {
+    "agg": "Average",
+    "description": "Likelihood that a home equity line of credit fits the customer, 0-100, higher is better. Average only.",
+    "direction": "Up",
+    "label": "HELOC Opportunity Score",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "is_owner__c": {
+    "description": "True when the person owns the property.",
+    "label": "Is Owner"
+  },
+  "last_transfer_year__c": {
+    "agg": "Average",
+    "description": "Calendar year the property last changed hands.",
+    "direction": "Up",
+    "label": "Last Transfer Year"
+  },
+  "lien_count__c": {
+    "agg": "Sum",
+    "description": "Number of liens on the property; lower is better.",
+    "direction": "Up",
+    "label": "Lien Count",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "loan_to_value_pct__c": {
+    "agg": "Average",
+    "description": "Mortgage balance as a percent of property value; lower is better. Average only.",
+    "direction": "Up",
+    "label": "Loan To Value Pct",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "mortgage_rate_pct__c": {
+    "agg": "Average",
+    "description": "Interest rate of the mortgage in percent. Average only.",
+    "direction": "Up",
+    "label": "Mortgage Rate Pct"
+  },
+  "outstanding_mortgage_balance__c": {
+    "agg": "Sum",
+    "description": "Remaining mortgage balance in US dollars.",
+    "direction": "Up",
+    "label": "Outstanding Mortgage Balance (USD)"
+  },
+  "primary_property_type__c": {
+    "description": "Type of the primary property (single family, condo, etc.).",
+    "label": "Primary Property Type"
+  },
+  "profile_quarter__c": {
+    "description": "Quarterly snapshot date of the CoreLogic profile (one row per person per quarter).",
+    "label": "Profile Quarter"
+  },
+  "wildfire_risk_score__c": {
+    "agg": "Average",
+    "description": "Wildfire risk of the property, 0-100, higher is riskier. Average only.",
+    "direction": "Up",
+    "label": "Wildfire Risk Score",
+    "sentiment": "SentimentTypeUpIsBad"
+  }
+}

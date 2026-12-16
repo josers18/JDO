@@ -1,0 +1,744 @@
+{
+  "agentEnabled": false,
+  "allowUnmapped": false,
+  "apiName": "CSAT_NPS_Model",
+  "cacheKey": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model",
+  "categories": [],
+  "createdBy": "005am000003PbCLAA0",
+  "createdDate": "2026-04-22T21:29:14.000Z",
+  "currency": {
+    "useOrgDefault": true
+  },
+  "dataspace": "default",
+  "description": "This model includes historical and current data about customer satisfaction scores (CSAT) as well as Net Promoter (NPS) scores",
+  "extProperties": {
+    "properties": {
+      "ERD_LAYOUT": {
+        "5g-n1ieaTWLXZNvI": {
+          "valueType": "Text",
+          "value": "{&quot;x&quot;:-50,&quot;y&quot;:50}"
+        },
+        "p0IYJsHNBc5nKXVL": {
+          "valueType": "Text",
+          "value": "{&quot;x&quot;:150,&quot;y&quot;:50}"
+        }
+      }
+    }
+  },
+  "fieldsOverrides": [],
+  "hasUnmapped": false,
+  "id": "2SMam0000004ddtGAA",
+  "isAiDrafted": false,
+  "isLocked": false,
+  "isPartialSdm": false,
+  "isQueryable": "Queryable",
+  "isUpsertable": true,
+  "label": "CSAT_NPS_Model",
+  "lastModifiedBy": "005am000003PbCLAA0",
+  "lastModifiedDate": "2026-04-22T21:35:04.000Z",
+  "lockedActions": {},
+  "queryUnrelatedDataObjects": "Union",
+  "semanticCalculatedDimensions": [],
+  "semanticCalculatedDimensionsUrl": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model/calculated-dimensions",
+  "semanticCalculatedMeasurements": [
+    {
+      "aggregationType": "UserAgg",
+      "apiName": "Account5_rowCount",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-04-22T21:29:47.000Z",
+      "dataType": "Number",
+      "decimalPlace": 2,
+      "directionality": "Up",
+      "displayCategory": "Continuous",
+      "expression": "count([Account5])",
+      "filters": [],
+      "id": "1DOam0000042ubiGAA",
+      "isOverrideBase": false,
+      "isQueryable": "Queryable",
+      "isSystemDefinition": true,
+      "isVisible": true,
+      "label": "Account (count)",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-04-22T21:29:47.000Z",
+      "level": "AggregateFunction",
+      "overriddenProperties": [],
+      "semanticDataType": "None",
+      "sentiment": "SentimentTypeUpIsGood",
+      "shouldTreatNullsAsZeros": false,
+      "sortOrder": "None",
+      "totalAggregationType": "Sum"
+    },
+    {
+      "aggregationType": "UserAgg",
+      "apiName": "CSAT_Snowflake_rowCount",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-04-22T21:29:16.000Z",
+      "dataType": "Number",
+      "decimalPlace": 2,
+      "directionality": "Up",
+      "displayCategory": "Continuous",
+      "expression": "count([CSAT_Snowflake])",
+      "filters": [],
+      "id": "1DOam0000042ua6GAA",
+      "isOverrideBase": false,
+      "isQueryable": "Queryable",
+      "isSystemDefinition": true,
+      "isVisible": true,
+      "label": "CSAT_Snowflake (count)",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-04-22T21:29:16.000Z",
+      "level": "AggregateFunction",
+      "overriddenProperties": [],
+      "semanticDataType": "None",
+      "sentiment": "SentimentTypeUpIsGood",
+      "shouldTreatNullsAsZeros": false,
+      "sortOrder": "None",
+      "totalAggregationType": "Sum"
+    }
+  ],
+  "semanticCalculatedMeasurementsUrl": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model/calculated-measurements",
+  "semanticDataObjects": [
+    {
+      "apiName": "Account5",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-04-22T21:29:46.000Z",
+      "dataObjectName": "ssot__Account__dlm",
+      "dataObjectType": "Dmo",
+      "filters": [],
+      "id": "1DOam0000042ubhGAA",
+      "isQueryable": "Queryable",
+      "label": "Account",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-04-22T21:29:46.000Z",
+      "overriddenProperties": [],
+      "semanticDimensions": [
+        {
+          "apiName": "Account_Id8",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:47.000Z",
+          "dataObjectFieldName": "ssot__Id__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009WbmAAE",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Account Id",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Account_Name5",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:47.000Z",
+          "dataObjectFieldName": "ssot__Name__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009WblAAE",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Account Name",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        }
+      ],
+      "semanticDimensionsUrl": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model/data-objects/Account5/dimensions",
+      "semanticMeasurements": [],
+      "semanticMeasurementsUrl": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model/data-objects/Account5/measurements",
+      "shouldIncludeAllFields": false,
+      "tableType": "Standard"
+    },
+    {
+      "apiName": "CSAT_Snowflake",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-04-22T21:29:15.000Z",
+      "dataObjectName": "CSAT_Snowflake__dlm",
+      "dataObjectType": "Dmo",
+      "description": "Contains detailed records of customer satisfaction (CSAT) and Net Promoter Score (NPS) data, including scores, descriptions, and related metadata, linked to accounts and contacts for performance analysis.",
+      "filters": [],
+      "id": "1DOam0000042ua5GAA",
+      "isQueryable": "Queryable",
+      "label": "CSAT_Snowflake",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-04-22T21:31:57.000Z",
+      "overriddenProperties": [],
+      "semanticDimensions": [
+        {
+          "apiName": "ACCOUNTID2",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "accountid__c",
+          "dataType": "Text",
+          "description": "Identifies the unique account associated with each customer satisfaction record, linking CSAT data to specific accounts for analysis and reporting.",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009WaCAAU",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "ACCOUNTID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "CONTACTID3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "contactid__c",
+          "dataType": "Text",
+          "description": "Identifies the contact associated with each customer satisfaction (CSAT) and Net Promoter Score (NPS) record, linking feedback to individual customers for detailed analysis.",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009WaIAAU",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "CONTACTID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "CSAT_DESCRIPTION",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "csat_description__c",
+          "dataType": "Text",
+          "description": "Describes the customer satisfaction (CSAT) score with qualitative details, providing context for the numeric score in CSAT_Snowflake records linked to accounts and contacts.",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009Wa9AAE",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "CSAT_DESCRIPTION",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Data_Source37",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "DataSource__c",
+          "dataType": "Text",
+          "description": "Identifies the origin system or platform from which the customer satisfaction (CSAT) and Net Promoter Score (NPS) data was collected, helping to track and differentiate data sources within the model.",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009WaBAAU",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Data Source",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Data_Source_Object37",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "DataSourceObject__c",
+          "dataType": "Text",
+          "description": "Identifies the specific source system or object from which the customer satisfaction (CSAT) and Net Promoter Score (NPS) data was obtained, supporting traceability and data lineage within the model.",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009WaFAAU",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Data Source Object",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Internal_Organization29",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "InternalOrganization__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009WaDAAU",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Internal Organization",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Key_Qualifier_ACCOUNTID2",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "KQ_accountid__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009WaEAAU",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Key Qualifier ACCOUNTID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Key_Qualifier_ROWID",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "KQ_rowid__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009WaAAAU",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Key Qualifier ROWID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "NPS_DESCRIPTION",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "nps_description__c",
+          "dataType": "Text",
+          "description": "Describes the qualitative feedback or comments associated with the Net Promoter Score (NPS) for a customer interaction, providing context to the numeric score recorded on the SCORE_DATE.",
+          "displayCategory": "Discrete",
+          "id": "18mam0000009WaHAAU",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "NPS_DESCRIPTION",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "SCORE_DATE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "score_date__c",
+          "dataType": "Date",
+          "description": "Records the date when the customer satisfaction (CSAT) or Net Promoter Score (NPS) was collected, enabling time-based analysis of customer feedback trends.",
+          "displayCategory": "Continuous",
+          "id": "18mam0000009WaGAAU",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "SCORE_DATE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Date"
+        }
+      ],
+      "semanticDimensionsUrl": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model/data-objects/CSAT_Snowflake/dimensions",
+      "semanticMeasurements": [
+        {
+          "aggregationType": "Sum",
+          "apiName": "CSAT_SCORE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "csat_score__c",
+          "dataType": "Number",
+          "decimalPlace": 2,
+          "description": "Shows the customer satisfaction score (CSAT) recorded for an account or contact on a specific date, used to evaluate service quality and customer experience trends.",
+          "directionality": "Up",
+          "displayCategory": "Continuous",
+          "id": "18mam0000009WaJAAU",
+          "isAggregatable": true,
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "CSAT_SCORE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sentiment": "SentimentTypeUpIsGood",
+          "shouldTreatNullsAsZeros": false,
+          "sortOrder": "Ascending",
+          "storageDataType": "Number"
+        },
+        {
+          "aggregationType": "Sum",
+          "apiName": "NPS_SCORE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "nps_score__c",
+          "dataType": "Number",
+          "decimalPlace": 2,
+          "description": "Shows the Net Promoter Score (NPS) value representing customer loyalty and likelihood to recommend, linked to specific accounts and contacts for satisfaction analysis.",
+          "directionality": "Up",
+          "displayCategory": "Continuous",
+          "id": "18mam0000009WaLAAU",
+          "isAggregatable": true,
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "NPS_SCORE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sentiment": "SentimentTypeUpIsGood",
+          "shouldTreatNullsAsZeros": false,
+          "sortOrder": "Ascending",
+          "storageDataType": "Number"
+        },
+        {
+          "aggregationType": "Sum",
+          "apiName": "ROWID",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-04-22T21:29:16.000Z",
+          "dataObjectFieldName": "rowid__c",
+          "dataType": "Number",
+          "decimalPlace": 2,
+          "description": "Identifies each record uniquely within the CSAT_Snowflake table using a numeric ID, ensuring distinct tracking of individual customer satisfaction and NPS score entries.",
+          "directionality": "Up",
+          "displayCategory": "Continuous",
+          "id": "18mam0000009WaKAAU",
+          "isAggregatable": true,
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "ROWID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sentiment": "SentimentTypeUpIsGood",
+          "shouldTreatNullsAsZeros": false,
+          "sortOrder": "Ascending",
+          "storageDataType": "Number"
+        }
+      ],
+      "semanticMeasurementsUrl": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model/data-objects/CSAT_Snowflake/measurements",
+      "shouldIncludeAllFields": false,
+      "tableType": "Standard"
+    }
+  ],
+  "semanticDataObjectsUrl": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model/data-objects",
+  "semanticDimensionHierarchies": [],
+  "semanticGroupings": [],
+  "semanticGroupingsUrl": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model/groupings",
+  "semanticLogicalViews": [],
+  "semanticMetrics": [
+    {
+      "additionalDimensions": [
+        {
+          "tableFieldReference": {
+            "fieldApiName": "CSAT_DESCRIPTION",
+            "tableApiName": "CSAT_Snowflake"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "NPS_DESCRIPTION",
+            "tableApiName": "CSAT_Snowflake"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "ACCOUNTID2",
+            "tableApiName": "CSAT_Snowflake"
+          }
+        }
+      ],
+      "aggregationType": "Average",
+      "apiName": "CSAT_Trends_mtc",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-04-22T21:34:05.000Z",
+      "dataDefinedGoals": [],
+      "filters": [],
+      "id": "1DOam0000042ugXGAQ",
+      "insightsSettings": {
+        "identifyingDimension": {
+          "identifierDimensionReference": {
+            "tableFieldReference": {
+              "fieldApiName": "ACCOUNTID2",
+              "tableApiName": "CSAT_Snowflake"
+            }
+          },
+          "namingDimensionReference": {
+            "tableFieldReference": {
+              "fieldApiName": "Account_Name5",
+              "tableApiName": "Account5"
+            }
+          }
+        },
+        "insightTypes": [
+          {
+            "enabled": true,
+            "type": "TopContributors"
+          },
+          {
+            "enabled": true,
+            "type": "ComparisonToExpectedRangeAlert"
+          },
+          {
+            "enabled": true,
+            "type": "TrendChangeAlert"
+          },
+          {
+            "enabled": true,
+            "type": "BottomContributors"
+          },
+          {
+            "enabled": true,
+            "type": "ConcentratedContributionAlert"
+          },
+          {
+            "enabled": true,
+            "type": "TopDrivers"
+          },
+          {
+            "enabled": true,
+            "type": "TopDetractors"
+          },
+          {
+            "enabled": true,
+            "type": "CurrentTrend"
+          },
+          {
+            "enabled": false,
+            "type": "OutlierDetection"
+          },
+          {
+            "enabled": true,
+            "type": "RecordLevelTable"
+          }
+        ],
+        "insightsDimensionsReferences": [
+          {
+            "tableFieldReference": {
+              "fieldApiName": "CSAT_DESCRIPTION",
+              "tableApiName": "CSAT_Snowflake"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "NPS_DESCRIPTION",
+              "tableApiName": "CSAT_Snowflake"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "ACCOUNTID2",
+              "tableApiName": "CSAT_Snowflake"
+            }
+          }
+        ],
+        "pluralNoun": "CSAT Scores",
+        "sentiment": "SentimentTypeUpIsGood",
+        "singularNoun": "CSAT Score"
+      },
+      "isCumulative": false,
+      "isGoalEditingBlocked": false,
+      "isQueryable": "Queryable",
+      "label": "CSAT Trends",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-04-22T21:34:05.000Z",
+      "measurementReference": {
+        "tableFieldReference": {
+          "fieldApiName": "CSAT_SCORE",
+          "tableApiName": "CSAT_Snowflake"
+        }
+      },
+      "timeDimensionReference": {
+        "tableFieldReference": {
+          "fieldApiName": "SCORE_DATE",
+          "tableApiName": "CSAT_Snowflake"
+        }
+      },
+      "timeGrains": [
+        "Day",
+        "Week",
+        "Month",
+        "Quarter",
+        "Year"
+      ]
+    },
+    {
+      "additionalDimensions": [
+        {
+          "tableFieldReference": {
+            "fieldApiName": "CSAT_DESCRIPTION",
+            "tableApiName": "CSAT_Snowflake"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "NPS_DESCRIPTION",
+            "tableApiName": "CSAT_Snowflake"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "ACCOUNTID2",
+            "tableApiName": "CSAT_Snowflake"
+          }
+        }
+      ],
+      "aggregationType": "Average",
+      "apiName": "NPS_Trends_mtc",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-04-22T21:35:05.000Z",
+      "dataDefinedGoals": [],
+      "filters": [],
+      "id": "1DOam0000042ui9GAA",
+      "insightsSettings": {
+        "identifyingDimension": {
+          "identifierDimensionReference": {
+            "tableFieldReference": {
+              "fieldApiName": "ACCOUNTID2",
+              "tableApiName": "CSAT_Snowflake"
+            }
+          },
+          "namingDimensionReference": {
+            "tableFieldReference": {
+              "fieldApiName": "Account_Name5",
+              "tableApiName": "Account5"
+            }
+          }
+        },
+        "insightTypes": [
+          {
+            "enabled": true,
+            "type": "TopContributors"
+          },
+          {
+            "enabled": true,
+            "type": "ComparisonToExpectedRangeAlert"
+          },
+          {
+            "enabled": true,
+            "type": "TrendChangeAlert"
+          },
+          {
+            "enabled": true,
+            "type": "BottomContributors"
+          },
+          {
+            "enabled": true,
+            "type": "ConcentratedContributionAlert"
+          },
+          {
+            "enabled": true,
+            "type": "TopDrivers"
+          },
+          {
+            "enabled": true,
+            "type": "TopDetractors"
+          },
+          {
+            "enabled": true,
+            "type": "CurrentTrend"
+          },
+          {
+            "enabled": false,
+            "type": "OutlierDetection"
+          },
+          {
+            "enabled": true,
+            "type": "RecordLevelTable"
+          }
+        ],
+        "insightsDimensionsReferences": [
+          {
+            "tableFieldReference": {
+              "fieldApiName": "CSAT_DESCRIPTION",
+              "tableApiName": "CSAT_Snowflake"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "NPS_DESCRIPTION",
+              "tableApiName": "CSAT_Snowflake"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "ACCOUNTID2",
+              "tableApiName": "CSAT_Snowflake"
+            }
+          }
+        ],
+        "pluralNoun": "NPS Scores",
+        "sentiment": "SentimentTypeUpIsGood",
+        "singularNoun": "NPS Score"
+      },
+      "isCumulative": false,
+      "isGoalEditingBlocked": false,
+      "isQueryable": "Queryable",
+      "label": "NPS Trends",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-04-22T21:35:05.000Z",
+      "measurementReference": {
+        "tableFieldReference": {
+          "fieldApiName": "NPS_SCORE",
+          "tableApiName": "CSAT_Snowflake"
+        }
+      },
+      "timeDimensionReference": {
+        "tableFieldReference": {
+          "fieldApiName": "SCORE_DATE",
+          "tableApiName": "CSAT_Snowflake"
+        }
+      },
+      "timeGrains": [
+        "Day",
+        "Week",
+        "Month",
+        "Quarter",
+        "Year"
+      ]
+    }
+  ],
+  "semanticModelFilters": [],
+  "semanticModelInfo": {
+    "definitionsCount": 7,
+    "maxDefinitionCount": 5000,
+    "modelHierarchyDepth": 1
+  },
+  "semanticParameters": [],
+  "semanticParametersUrl": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model/parameters",
+  "semanticPredictionModels": [],
+  "semanticRelationships": [
+    {
+      "apiName": "relationship39",
+      "cardinality": "OneToMany",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-04-22T21:30:26.000Z",
+      "criteria": [
+        {
+          "joinOperator": "Equals",
+          "leftFieldType": "TableField",
+          "leftSemanticFieldApiName": "Account_Id8",
+          "rightFieldType": "TableField",
+          "rightSemanticFieldApiName": "ACCOUNTID2"
+        }
+      ],
+      "id": "1DOam0000042taoGAA",
+      "isEnabled": true,
+      "isQueryable": "Queryable",
+      "joinType": "Auto",
+      "label": "relationship",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-04-22T21:30:41.000Z",
+      "leftSemanticDefinitionApiName": "Account5",
+      "rightSemanticDefinitionApiName": "CSAT_Snowflake"
+    }
+  ],
+  "semanticRelationshipsUrl": "/services/data/v67.0/ssot/semantic/models/CSAT_NPS_Model/relationships",
+  "sourceCreation": "DataCloud",
+  "tags": []
+}

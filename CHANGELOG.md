@@ -23,6 +23,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 > **December 2026** — [Atlas V2 and Lightning](React-Headless/artifacts.md) now show the combined balance range of visible connected owners. [Business Profile Structure](DC_BusinessProfileWidget/docs/HOW_TO.md#compare-structure-with-network) aligns the direct CRM company and contact paths.
 
+> **December 2026** — **Cumulus_Assistant** now answers from Data 360 search. A new `Data360Search` subagent searches 8 indexes: client conversations, meeting notes, CSAT comments, KYC forms, product sheets, brochures, bank documents and 10-Q filings (#238). Answers are written as briefings, since the QueryCustomerData table card was removed from the repo and from `jdo-gj9q5q` (#237). Three agent versions tightened product answers. In v66, document and process questions always search the knowledge articles (#254). In v67, the agent stopped asking which product when one is already named (#255). In v68, `Product_Questions` replies end with the brochure's closing line, never a question (#256). v68 is live and passed the done bar in 3 Testing Center runs, with 29 fives and one 4. **AFD360_Utilities** can now attach a document to Document AI Connect API calls, pick an IDP configuration from the org, and show extraction output as a readable field list with confidence scores (#224).
+
 > **November 2026** — The React-Headless cockpits dropped their last invented numbers: the signed-in user drives identity, confidence scores and prep-sheet defaults are gone (#158), the cross-sell white-space grid is fully real and creates Opportunities (#159), CRM KPI sparklines are computed in Data 360 (#160), and offer scores carry a 6-month history with a "score moved" trend (#162, re-scored after the Plaid November rally in #163). Wealth's trading pulse now buckets by calendar week, so it reaches the latest trade (#166). The Cumulus family grew to 16 datasets with Plans 14–16 (Demandbase intent, UserGems job changes, Harmonic company signals) feeding new priority-queue signals (#153–#157). **Financial_Trades_Generation** hardened the trade history with migrations 003–011: config backfills, removal of 4.2M retry duplicates and the old `TRD-` rows, and backfills for 2026-06-29, 07-01, 09-28 and 10-12.
 
 Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [October 2026](#october-2026) · [June 2026](#june-2026) · [May 2026](#may-2026) · [April 2026](#april-2026) · [March 2026](#march-2026)
@@ -30,6 +32,20 @@ Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [
 ---
 
 ## [December 2026] — 2026-12-01 → present
+
+### Added
+
+- **Semantic_Models** adds four Data 360 semantic models on one account hub (`Wealth_Household_Enrichment`, `Risk_Credit_Enrichment`, `Business_Firmographics_Signals`, `Engagement_Offers_Enrichment`) and five `<Base>_Enriched` extensions that add descriptions, visibility and business preferences to the existing models without editing them. Known limit: `Financial_Accounts_Enriched` still answers "total deposit balance" with an average. See [Semantic_Models/README.md](Semantic_Models/README.md).
+
+### Changed
+
+- **Cumulus_Assistant v66–v68** (PRs [#254](https://github.com/josers18/JDO/pull/254), [#255](https://github.com/josers18/JDO/pull/255), [#256](https://github.com/josers18/JDO/pull/256)). v68 is live in `jdo-gj9q5q` as of 2026-12-15, and v67 is the rollback.
+  - **v66:** `Product_Questions` always searches the knowledge articles for document and process questions.
+  - **v67:** when the question or the conversation already names a product, `Product_Questions` and `Data360Search` answer for it instead of asking which product or type. v67 failed the done bar: `Product_Questions` still ended 2 of 6 commercial-loan apply answers with "which loan type?".
+  - **Where the question came from:** 12 direct calls to `Product_Feature_Brochure` v21 returned no question, so it came from `Product_Questions` and not from the prompt. The prompt was left unchanged.
+  - **v68:** `Product_Questions` ends with the brochure's closing line and never with a question.
+  - **Done-bar result:** v68 passed the done bar in 3 pinned Testing Center runs (`4KBam00000028W9GAI`, `28XlGAI`, `28ZNGAY`). It scored 29 fives and one 4, and the HELOC, CD, mortgage and overdraft cases did not regress.
+  - **Known behavior:** rare follow-up offers from the router or `Data360Search`. These are recorded in `Cumulus_Assistant/docs/agent-spec-knowledge-search.md`.
 
 ### Removed
 
