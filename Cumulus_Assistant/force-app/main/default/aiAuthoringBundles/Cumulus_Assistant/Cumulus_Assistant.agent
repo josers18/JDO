@@ -30,6 +30,20 @@ config:
 model_config:
     model: "model://sfdc_ai__DefaultGPT56Luna"
 
+processors:
+    model_config:
+        model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
+    output:
+        groundedness:
+            model_config:
+                model: "model://sfdc_ai__DefaultGPT56Luna"
+                params:
+                    temperature: 0
+        progress_indicators:
+            model_config:
+                params:
+                    max_tokens: 100
+
 context:
     memory:
         enabled: True
