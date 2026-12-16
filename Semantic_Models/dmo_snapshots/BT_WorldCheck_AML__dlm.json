@@ -1,0 +1,22 @@
+{
+  "DataSourceObject__c": "Text",
+  "DataSource__c": "Text",
+  "InternalOrganization__c": "Text",
+  "KQ_account_id__c": "Text",
+  "KQ_record_id__c": "Text",
+  "account_id__c": "Text",
+  "adverse_media_categories__c": "Text",
+  "adverse_media_hit__c": "Boolean",
+  "case_reference__c": "Text",
+  "change_since_last_run__c": "Text",
+  "generated_at__c": "DateTime",
+  "last_screened_at__c": "DateTime",
+  "org_id__c": "Text",
+  "overall_risk_rating__c": "Text",
+  "pep_hit__c": "Boolean",
+  "profile_date__c": "Date",
+  "record_id__c": "Text",
+  "risk_jurisdiction_code__c": "Text",
+  "risk_jurisdiction_tier__c": "Text",
+  "sanctions_hit__c": "Boolean"
+}

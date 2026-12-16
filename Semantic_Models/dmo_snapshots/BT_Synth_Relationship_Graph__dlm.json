@@ -1,0 +1,18 @@
+{
+  "DataSourceObject__c": "Text",
+  "DataSource__c": "Text",
+  "InternalOrganization__c": "Text",
+  "KQ_record_id__c": "Text",
+  "KQ_src_account_id__c": "Text",
+  "confidence_pct__c": "Number",
+  "dst_account_id__c": "Text",
+  "edge_discovered_date__c": "Date",
+  "edge_last_seen_date__c": "Date",
+  "edge_type__c": "Text",
+  "edge_weight__c": "Number",
+  "generated_at__c": "DateTime",
+  "metadata__c": "Text",
+  "org_id__c": "Text",
+  "record_id__c": "Text",
+  "src_account_id__c": "Text"
+}

@@ -1,0 +1,62 @@
+{
+  "advisor_notes_flag__c": {
+    "description": "True when the financial plan has advisor notes attached. MoneyGuidePro snapshot field.",
+    "label": "Advisor Notes Flag"
+  },
+  "goal_count__c": {
+    "agg": "Sum",
+    "description": "Number of goals in the client's MoneyGuidePro financial plan in that snapshot month.",
+    "direction": "Up",
+    "label": "Goal Count"
+  },
+  "last_review_date__c": {
+    "description": "Date the financial plan was last reviewed with the client.",
+    "label": "Last Review Date"
+  },
+  "monte_carlo_success_pct__c": {
+    "agg": "Average",
+    "description": "Monte Carlo probability (0-100 percent) that the plan meets its goals; higher is better. Average it, never sum it.",
+    "direction": "Up",
+    "label": "Monte Carlo Success Pct",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "monthly_income_target_usd__c": {
+    "agg": "Sum",
+    "description": "Targeted monthly retirement income in US dollars per plan.",
+    "direction": "Up",
+    "label": "Monthly Income Target (USD)"
+  },
+  "next_review_date__c": {
+    "description": "Date the next plan review is scheduled.",
+    "label": "Next Review Date"
+  },
+  "plan_last_updated_date__c": {
+    "description": "Date the financial plan was last updated.",
+    "label": "Plan Last Updated Date"
+  },
+  "plan_status__c": {
+    "description": "Status of the financial plan (text). Group by it with the Is Latest filter for current counts.",
+    "label": "Plan Status"
+  },
+  "profile_month__c": {
+    "description": "Monthly snapshot date of the MoneyGuidePro profile (one row per account per month).",
+    "label": "Profile Month"
+  },
+  "recommended_asset_allocation__c": {
+    "description": "Asset allocation model recommended by the plan (text).",
+    "label": "Recommended Asset Allocation"
+  },
+  "retirement_target_age__c": {
+    "agg": "Average",
+    "description": "Age in years at which the client plans to retire. Average only.",
+    "direction": "Up",
+    "label": "Retirement Target Age"
+  },
+  "total_goal_amount_usd__c": {
+    "agg": "Sum",
+    "description": "Total dollar amount of all goals in the financial plan, in US dollars.",
+    "direction": "Up",
+    "label": "Total Goal Amount (USD)",
+    "sentiment": "SentimentTypeUpIsGood"
+  }
+}

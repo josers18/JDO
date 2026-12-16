@@ -1,0 +1,81 @@
+{
+  "Match_Confidence_Code__c": {
+    "agg": "Average",
+    "description": "D&B match confidence, 3 to 10; higher is a more certain match. Average only.",
+    "direction": "Up",
+    "label": "Match Confidence Code"
+  },
+  "account_id__c": {
+    "description": "Number of distinct accounts with a D&B profile. Group by D&B Rating with Is Latest D&B Snapshot = true for the current rating distribution.",
+    "label": "Accounts"
+  },
+  "average_days_beyond_terms__c": {
+    "agg": "Average",
+    "description": "Average days the account pays beyond terms; lower is better. Average only.",
+    "direction": "Up",
+    "label": "Average Days Beyond Terms",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "composite_risk_score__c": {
+    "agg": "Average",
+    "description": "D&B composite commercial credit risk score, 1 (lowest) to 4 (highest); lower is better. Average only.",
+    "direction": "Up",
+    "label": "Composite Risk Score",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "corporate_family_size__c": {
+    "agg": "Average",
+    "description": "Number of companies in the corporate family tree. Average only.",
+    "direction": "Up",
+    "label": "Corporate Family Size"
+  },
+  "delinquency_predictor_score__c": {
+    "agg": "Average",
+    "description": "D&B delinquency predictor, 1 to 100; higher means more likely to pay late. Average only.",
+    "direction": "Up",
+    "label": "Delinquency Predictor Score",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "dnb_rating__c": {
+    "description": "D&B rating combining financial strength and risk, e.g. 1A2, BB2, CC4. Group by it with the latest flag.",
+    "label": "D&B Rating"
+  },
+  "duns_number__c": {
+    "description": "D&B DUNS number of the company.",
+    "label": "DUNS Number"
+  },
+  "failure_risk_score__c": {
+    "agg": "Average",
+    "description": "D&B failure risk score, 1 to 100; higher means more likely to fail. Average only.",
+    "direction": "Up",
+    "label": "Failure Risk Score",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "financial_strength_tier__c": {
+    "description": "D&B financial strength tier, e.g. 1A (strongest) to DD (weakest).",
+    "label": "Financial Strength Tier"
+  },
+  "paydex_score__c": {
+    "agg": "Average",
+    "description": "D&B Paydex payment score, 1 to 100; higher is better (pays on time). Average only.",
+    "direction": "Up",
+    "label": "Paydex Score",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "profile_month__c": {
+    "description": "Month of the monthly D&B snapshot.",
+    "label": "Profile Month"
+  },
+  "supplier_risk_level__c": {
+    "description": "D&B supplier risk level: Low, Moderate, High or Severe. Higher is worse.",
+    "label": "Supplier Risk Level"
+  },
+  "ultimate_parent_duns__c": {
+    "description": "DUNS number of the ultimate parent company.",
+    "label": "Ultimate Parent DUNS"
+  },
+  "verification_status__c": {
+    "description": "D&B match verification: Verified, Probable or Unverified.",
+    "label": "Verification Status"
+  }
+}

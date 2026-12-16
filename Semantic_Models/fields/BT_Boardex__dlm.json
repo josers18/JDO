@@ -1,0 +1,68 @@
+{
+  "board_avg_tenure_years__c": {
+    "agg": "Average",
+    "description": "Average director tenure in years. Average per account.",
+    "direction": "Up",
+    "label": "Board Average Tenure Years"
+  },
+  "board_independence_pct__c": {
+    "agg": "Average",
+    "description": "Share of independent directors. Average per account.",
+    "direction": "Up",
+    "label": "Board Independence %"
+  },
+  "board_size__c": {
+    "agg": "Average",
+    "description": "Number of board members. Average per account; never sum.",
+    "direction": "Up",
+    "label": "Board Size"
+  },
+  "ceo_tenure_years__c": {
+    "agg": "Average",
+    "description": "Years the CEO has served. Average per account.",
+    "direction": "Up",
+    "label": "CEO Tenure Years"
+  },
+  "exec_turnover_flag__c": {
+    "description": "True if there was recent executive turnover.",
+    "label": "Executive Turnover"
+  },
+  "governance_rating__c": {
+    "description": "BoardEx governance rating. Group by it with the latest flag.",
+    "label": "Governance Rating"
+  },
+  "interlock_count__c": {
+    "agg": "Average",
+    "description": "Board interlocks with other companies. Average per account.",
+    "direction": "Up",
+    "label": "Interlock Count"
+  },
+  "key_director_name__c": {
+    "description": "Name of the key director.",
+    "label": "Key Director Name"
+  },
+  "last_data_refresh_date__c": {
+    "description": "When the vendor data was last refreshed.",
+    "label": "Last Data Refresh"
+  },
+  "minority_board_pct__c": {
+    "agg": "Average",
+    "description": "Share of minority directors. Average per account.",
+    "direction": "Up",
+    "label": "Minority Board %"
+  },
+  "profile_month__c": {
+    "description": "Month of the BoardEx snapshot.",
+    "label": "Profile Month"
+  },
+  "recent_governance_event_date__c": {
+    "description": "Date of the latest governance event.",
+    "label": "Recent Governance Event Date"
+  },
+  "women_board_pct__c": {
+    "agg": "Average",
+    "description": "Share of women directors. Average per account.",
+    "direction": "Up",
+    "label": "Women Board %"
+  }
+}

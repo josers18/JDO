@@ -1,0 +1,1923 @@
+{
+  "agentEnabled": false,
+  "allowUnmapped": false,
+  "apiName": "Trades",
+  "businessPreferences": "# When a user asks a question about Funds use return the InstrumentName field\n# When I ask Can you include the trade value, us the total trade value and display it by InstrumentName, sorted top to bottom",
+  "cacheKey": "/services/data/v67.0/ssot/semantic/models/Trades",
+  "categories": [],
+  "createdBy": "005am000003PbCLAA0",
+  "createdDate": "2025-02-11T03:10:21.000Z",
+  "currency": {
+    "useOrgDefault": true
+  },
+  "dataspace": "default",
+  "extProperties": {
+    "properties": {
+      "ERD_LAYOUT": {
+        "cwcQCFgrTG4PKviz": {
+          "valueType": "Text",
+          "value": "{&quot;x&quot;:-350,&quot;y&quot;:50}"
+        },
+        "8DqduIZkWFNcAsUp": {
+          "valueType": "Text",
+          "value": "{&quot;x&quot;:50,&quot;y&quot;:-150}"
+        },
+        "SCNHW6Q-mLNrePkh": {
+          "valueType": "Text",
+          "value": "{&quot;x&quot;:50,&quot;y&quot;:50}"
+        }
+      }
+    }
+  },
+  "fieldsOverrides": [],
+  "hasUnmapped": false,
+  "id": "2SMam0000003DaDGAU",
+  "isAiDrafted": false,
+  "isLocked": false,
+  "isPartialSdm": false,
+  "isQueryable": "Queryable",
+  "isUpsertable": true,
+  "label": "Trades",
+  "lastModifiedBy": "005am000003PbCLAA0",
+  "lastModifiedDate": "2026-10-26T17:26:55.000Z",
+  "lockedActions": {},
+  "queryUnrelatedDataObjects": "Union",
+  "semanticCalculatedDimensions": [],
+  "semanticCalculatedDimensionsUrl": "/services/data/v67.0/ssot/semantic/models/Trades/calculated-dimensions",
+  "semanticCalculatedMeasurements": [
+    {
+      "aggregationType": "UserAgg",
+      "apiName": "BT_Financial_Trades_rowCount",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-10-26T17:06:22.000Z",
+      "dataType": "Number",
+      "decimalPlace": 2,
+      "directionality": "Up",
+      "displayCategory": "Continuous",
+      "expression": "count([BT_Financial_Trades])",
+      "filters": [],
+      "id": "1DOam000004OSaMGAW",
+      "isOverrideBase": false,
+      "isQueryable": "Queryable",
+      "isSystemDefinition": true,
+      "isVisible": true,
+      "label": "BT_Financial_Trades (count)",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-10-26T17:06:22.000Z",
+      "level": "AggregateFunction",
+      "overriddenProperties": [],
+      "semanticDataType": "None",
+      "sentiment": "SentimentTypeUpIsGood",
+      "shouldTreatNullsAsZeros": false,
+      "sortOrder": "None",
+      "totalAggregationType": "Sum"
+    },
+    {
+      "aggregationType": "UserAgg",
+      "apiName": "Total_Trades_clc",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-10-26T17:12:39.000Z",
+      "dataType": "Number",
+      "decimalPlace": 2,
+      "directionality": "Up",
+      "displayCategory": "Continuous",
+      "expression": "COUNT([BT_Financial_Trades].[TRADE_ID])",
+      "filters": [],
+      "id": "1DOam000004OSKfGAO",
+      "isOverrideBase": false,
+      "isQueryable": "Queryable",
+      "isVisible": true,
+      "label": "Total_Trades",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-10-26T17:12:39.000Z",
+      "level": "AggregateFunction",
+      "overriddenProperties": [],
+      "semanticDataType": "None",
+      "sentiment": "SentimentTypeUpIsGood",
+      "shouldTreatNullsAsZeros": false,
+      "sortOrder": "None",
+      "totalAggregationType": "Sum"
+    }
+  ],
+  "semanticCalculatedMeasurementsUrl": "/services/data/v67.0/ssot/semantic/models/Trades/calculated-measurements",
+  "semanticDataObjects": [
+    {
+      "apiName": "Account3",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2025-02-11T03:11:21.000Z",
+      "dataObjectName": "ssot__Account__dlm",
+      "dataObjectType": "Dmo",
+      "description": "Represents client or organizational accounts holding financial instruments, linking to trades and other financial activities for analysis and reporting.",
+      "filters": [],
+      "id": "1DOam000001SALdGAO",
+      "isQueryable": "Queryable",
+      "label": "Account",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-10-26T17:13:03.000Z",
+      "overriddenProperties": [],
+      "primaryNameField": "Account_Id4",
+      "semanticDimensions": [
+        {
+          "apiName": "Account_Description3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__Description__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRUAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Account Description",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Account_Id4",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__Id__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRVAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Account Id",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Account_Name3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__Name__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRNAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Account Name",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Account_Number3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__Number__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dReAAI",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Account Number",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Account_Source3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__AccountSource__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRKAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Account Source",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Account_Type3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__AccountTypeId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRIAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Account Type",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Bill_Contact_Address3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__BillContactAddressId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRdAAI",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Bill Contact Address",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Contact_Point_Address3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__ContactPointAddressId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRZAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Contact Point Address",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Contact_Point_Email3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__ContactPointEmailId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRhAAI",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Contact Point Email",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Contact_Point_Phone3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__ContactPointPhoneId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRWAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Contact Point Phone",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Created_Date6",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__CreatedDate__c",
+          "dataType": "DateTime",
+          "displayCategory": "Continuous",
+          "id": "18mam0000007dROAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Created Date",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Data_Source7",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__DataSourceId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRMAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Data Source",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Data_Source_Object7",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__DataSourceObjectId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRTAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Data Source Object",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Earnings_Path3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "Earnings_Path__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRXAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Earnings_Path",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Effective_Date3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__EffectiveDate__c",
+          "dataType": "DateTime",
+          "displayCategory": "Continuous",
+          "id": "18mam0000007dRLAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Effective Date",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "End_Date3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__EndDate__c",
+          "dataType": "DateTime",
+          "displayCategory": "Continuous",
+          "id": "18mam0000007dRaAAI",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "End Date",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "External_Record_Id3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__ExternalRecordId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRHAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "External Record Id",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Individual3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__IndividualId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRSAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Individual",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Internal_Organization4",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__InternalOrganizationId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRGAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Internal Organization",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Key_Qualifier_Account_Id3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "KQ_Id__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRPAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Key Qualifier Account Id",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Key_Qualifier_Bill_Contact_Address3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "KQ_BillContactAddressId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRfAAI",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Key Qualifier Bill Contact Address",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Key_Qualifier_Individual3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "KQ_IndividualId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRRAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Key Qualifier Individual",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Key_Qualifier_Party3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "KQ_PartyId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRbAAI",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Key Qualifier Party",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "KYC_Path3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "KYC_Path__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRFAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "KYC_Path",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Last_Activity_Date3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__LastActivityDate__c",
+          "dataType": "DateTime",
+          "displayCategory": "Continuous",
+          "id": "18mam0000007dRgAAI",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Last Activity Date",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Last_Modified_Date4",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__LastModifiedDate__c",
+          "dataType": "DateTime",
+          "displayCategory": "Continuous",
+          "id": "18mam0000007dRYAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Last Modified Date",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Party3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__PartyId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRJAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Party",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "Primary_Industry3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__PrimaryIndustry__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRcAAI",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Primary Industry",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        },
+        {
+          "apiName": "UnifiedProfileId3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "UnifiedProfileId__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam0000007dRQAAY",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "UnifiedProfileId",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending"
+        }
+      ],
+      "semanticDimensionsUrl": "/services/data/v67.0/ssot/semantic/models/Trades/data-objects/Account3/dimensions",
+      "semanticMeasurements": [
+        {
+          "aggregationType": "Sum",
+          "apiName": "Annual_Revenue_Amount3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__AnnualRevenueAmount__c",
+          "dataType": "Number",
+          "decimalPlace": 2,
+          "directionality": "Up",
+          "displayCategory": "Continuous",
+          "id": "18mam0000007dRiAAI",
+          "isAggregatable": true,
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Annual Revenue Amount",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sentiment": "SentimentTypeUpIsGood",
+          "shouldTreatNullsAsZeros": false,
+          "sortOrder": "Ascending",
+          "storageDataType": "Number"
+        },
+        {
+          "aggregationType": "Sum",
+          "apiName": "Employee_Count3",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2025-02-11T03:11:21.000Z",
+          "dataObjectFieldName": "ssot__EmployeeCount__c",
+          "dataType": "Number",
+          "decimalPlace": 2,
+          "directionality": "Up",
+          "displayCategory": "Continuous",
+          "id": "18mam0000007dRjAAI",
+          "isAggregatable": true,
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Employee Count",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sentiment": "SentimentTypeUpIsGood",
+          "shouldTreatNullsAsZeros": false,
+          "sortOrder": "Ascending",
+          "storageDataType": "Number"
+        }
+      ],
+      "semanticMeasurementsUrl": "/services/data/v67.0/ssot/semantic/models/Trades/data-objects/Account3/measurements",
+      "shouldIncludeAllFields": false,
+      "tableType": "Standard"
+    },
+    {
+      "apiName": "BT_Financial_Trades",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-10-26T17:06:20.000Z",
+      "dataObjectName": "BT_Financial_Trades__dlm",
+      "dataObjectType": "Dmo",
+      "description": "Contains detailed records of financial trades including trade identifiers, dates, instrument details, quantities, prices, and associated accounts, supporting analysis of trading activity and linking to account information.",
+      "filters": [],
+      "id": "1DOam000004OSaLGAW",
+      "isQueryable": "Queryable",
+      "label": "BT_Financial_Trades",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-10-26T17:11:38.000Z",
+      "overriddenProperties": [],
+      "semanticDimensions": [
+        {
+          "apiName": "ACCOUNT_ID",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "account_id__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000Cor4AAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "ACCOUNT_ID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "COMMENTS",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "comments__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqhAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "COMMENTS",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "COUNTERPARTY_BROKER_ID",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "counterparty_broker_id__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqvAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "COUNTERPARTY_BROKER_ID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "CREATED_AT",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "created_at__c",
+          "dataType": "DateTime",
+          "displayCategory": "Continuous",
+          "id": "18mam000000CoqsAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "CREATED_AT",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "DateTime"
+        },
+        {
+          "apiName": "CURRENCY",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "currency__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqtAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "CURRENCY",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Data_Source",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "DataSource__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoquAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Data Source",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Data_Source_Object",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "DataSourceObject__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqkAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Data Source Object",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "EXCHANGE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "exchange__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqoAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "EXCHANGE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "INSTRUMENT_CATEGORY",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "instrument_category__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqfAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "INSTRUMENT_CATEGORY",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "INSTRUMENT_IDENTIFIER",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "instrument_identifier__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqyAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "INSTRUMENT_IDENTIFIER",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "INSTRUMENT_NAME",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "instrument_name__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqzAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "INSTRUMENT_NAME",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Internal_Organization",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "InternalOrganization__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqpAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Internal Organization",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Key_Qualifier_ACCOUNT_ID",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "KQ_account_id__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqrAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Key Qualifier ACCOUNT_ID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "Key_Qualifier_TRADE_ID",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "KQ_trade_id__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqxAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "Key Qualifier TRADE_ID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "ORDER_ID",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "order_id__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000Cor3AAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "ORDER_ID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "REGULATORY_CODE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "regulatory_code__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqnAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "REGULATORY_CODE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "SETTLEMENT_DATE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "settlement_date__c",
+          "dataType": "DateTime",
+          "displayCategory": "Continuous",
+          "id": "18mam000000Cor0AAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "SETTLEMENT_DATE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "DateTime"
+        },
+        {
+          "apiName": "SNAPSHOT_DATE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "snapshot_date__c",
+          "dataType": "DateTime",
+          "displayCategory": "Continuous",
+          "id": "18mam000000Cor2AAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "SNAPSHOT_DATE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "DateTime"
+        },
+        {
+          "apiName": "SOURCE_SYSTEM",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "source_system__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqqAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "SOURCE_SYSTEM",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "TRADE_CONDITION",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "trade_condition__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqlAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "TRADE_CONDITION",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "TRADE_DATE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "trade_date__c",
+          "dataType": "DateTime",
+          "displayCategory": "Continuous",
+          "id": "18mam000000CoqgAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "TRADE_DATE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "DateTime"
+        },
+        {
+          "apiName": "TRADE_ID",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "trade_id__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqmAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "TRADE_ID",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "TRADE_SIDE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "trade_side__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqiAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "TRADE_SIDE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "TRADE_STATUS",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "trade_status__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqwAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "TRADE_STATUS",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "TRADE_TIME",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "trade_time__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000CoqjAAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "TRADE_TIME",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        },
+        {
+          "apiName": "TRADE_TYPE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "trade_type__c",
+          "dataType": "Text",
+          "displayCategory": "Discrete",
+          "id": "18mam000000Cor1AAC",
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "TRADE_TYPE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sortOrder": "Ascending",
+          "storageDataType": "Text"
+        }
+      ],
+      "semanticDimensionsUrl": "/services/data/v67.0/ssot/semantic/models/Trades/data-objects/BT_Financial_Trades/dimensions",
+      "semanticMeasurements": [
+        {
+          "aggregationType": "Sum",
+          "apiName": "FEES",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "fees__c",
+          "dataType": "Number",
+          "decimalPlace": 2,
+          "directionality": "Up",
+          "displayCategory": "Continuous",
+          "id": "18mam000000Cor6AAC",
+          "isAggregatable": true,
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "FEES",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sentiment": "SentimentTypeUpIsGood",
+          "shouldTreatNullsAsZeros": false,
+          "sortOrder": "Ascending",
+          "storageDataType": "Number"
+        },
+        {
+          "aggregationType": "Sum",
+          "apiName": "PRICE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "price__c",
+          "dataType": "Number",
+          "decimalPlace": 2,
+          "directionality": "Up",
+          "displayCategory": "Continuous",
+          "id": "18mam000000Cor7AAC",
+          "isAggregatable": true,
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "PRICE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sentiment": "SentimentTypeUpIsGood",
+          "shouldTreatNullsAsZeros": false,
+          "sortOrder": "Ascending",
+          "storageDataType": "Number"
+        },
+        {
+          "aggregationType": "Sum",
+          "apiName": "QUANTITY",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "quantity__c",
+          "dataType": "Number",
+          "decimalPlace": 2,
+          "directionality": "Up",
+          "displayCategory": "Continuous",
+          "id": "18mam000000Cor5AAC",
+          "isAggregatable": true,
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "QUANTITY",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sentiment": "SentimentTypeUpIsGood",
+          "shouldTreatNullsAsZeros": false,
+          "sortOrder": "Ascending",
+          "storageDataType": "Number"
+        },
+        {
+          "aggregationType": "Sum",
+          "apiName": "TOTAL_TRADE",
+          "createdBy": "005am000003PbCLAA0",
+          "createdDate": "2026-10-26T17:06:20.000Z",
+          "dataObjectFieldName": "total_trade__c",
+          "dataType": "Number",
+          "decimalPlace": 2,
+          "directionality": "Up",
+          "displayCategory": "Continuous",
+          "id": "18mam000000Cor8AAC",
+          "isAggregatable": true,
+          "isPrimaryKey": false,
+          "isQueryable": "Queryable",
+          "isVisible": true,
+          "label": "TOTAL_TRADE",
+          "overriddenProperties": [],
+          "semanticDataType": "None",
+          "sentiment": "SentimentTypeUpIsGood",
+          "shouldTreatNullsAsZeros": false,
+          "sortOrder": "Ascending",
+          "storageDataType": "Number"
+        }
+      ],
+      "semanticMeasurementsUrl": "/services/data/v67.0/ssot/semantic/models/Trades/data-objects/BT_Financial_Trades/measurements",
+      "shouldIncludeAllFields": false,
+      "tableType": "Standard"
+    }
+  ],
+  "semanticDataObjectsUrl": "/services/data/v67.0/ssot/semantic/models/Trades/data-objects",
+  "semanticDimensionHierarchies": [],
+  "semanticGroupings": [],
+  "semanticGroupingsUrl": "/services/data/v67.0/ssot/semantic/models/Trades/groupings",
+  "semanticLogicalViews": [],
+  "semanticMetrics": [
+    {
+      "additionalDimensions": [
+        {
+          "tableFieldReference": {
+            "fieldApiName": "Account_Id4",
+            "tableApiName": "Account3"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "ACCOUNT_ID",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "EXCHANGE",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "INSTRUMENT_CATEGORY",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "INSTRUMENT_NAME",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_CONDITION",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_SIDE",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_TYPE",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_STATUS",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        }
+      ],
+      "aggregationType": "Sum",
+      "apiName": "Trade_Buys_mtc",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2025-02-11T03:18:04.000Z",
+      "dataDefinedGoals": [],
+      "filterLogic": "1",
+      "filters": [
+        {
+          "fieldName": "BT_Financial_Trades.TRADE_SIDE",
+          "operator": "In",
+          "values": [
+            "Buy"
+          ]
+        }
+      ],
+      "id": "1DOam000001SAOrGAO",
+      "insightsSettings": {
+        "identifyingDimension": {
+          "identifierDimensionReference": {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_ID",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          "namingDimensionReference": {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_IDENTIFIER",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          }
+        },
+        "insightTypes": [
+          {
+            "enabled": true,
+            "type": "TopContributors"
+          },
+          {
+            "enabled": true,
+            "type": "ComparisonToExpectedRangeAlert"
+          },
+          {
+            "enabled": true,
+            "type": "TrendChangeAlert"
+          },
+          {
+            "enabled": true,
+            "type": "BottomContributors"
+          },
+          {
+            "enabled": true,
+            "type": "ConcentratedContributionAlert"
+          },
+          {
+            "enabled": true,
+            "type": "TopDrivers"
+          },
+          {
+            "enabled": true,
+            "type": "TopDetractors"
+          },
+          {
+            "enabled": true,
+            "type": "CurrentTrend"
+          },
+          {
+            "enabled": true,
+            "type": "OutlierDetection"
+          },
+          {
+            "enabled": true,
+            "type": "RecordLevelTable"
+          }
+        ],
+        "insightsDimensionsReferences": [
+          {
+            "tableFieldReference": {
+              "fieldApiName": "Account_Id4",
+              "tableApiName": "Account3"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "ACCOUNT_ID",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "EXCHANGE",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_CATEGORY",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_NAME",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_CONDITION",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_SIDE",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_TYPE",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_STATUS",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          }
+        ],
+        "pluralNoun": "Trades",
+        "sentiment": "SentimentTypeUpIsGood",
+        "singularNoun": "Trade"
+      },
+      "isCumulative": true,
+      "isGoalEditingBlocked": false,
+      "isQueryable": "Queryable",
+      "label": "Trade Buys",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-10-26T17:09:48.000Z",
+      "measurementReference": {
+        "tableFieldReference": {
+          "fieldApiName": "TOTAL_TRADE",
+          "tableApiName": "BT_Financial_Trades"
+        }
+      },
+      "primaryTimeComparison": "PriorPeriod",
+      "timeDimensionReference": {
+        "tableFieldReference": {
+          "fieldApiName": "TRADE_DATE",
+          "tableApiName": "BT_Financial_Trades"
+        }
+      },
+      "timeGrains": []
+    },
+    {
+      "additionalDimensions": [
+        {
+          "tableFieldReference": {
+            "fieldApiName": "Account_Id4",
+            "tableApiName": "Account3"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "ACCOUNT_ID",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "EXCHANGE",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "INSTRUMENT_CATEGORY",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "INSTRUMENT_IDENTIFIER",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "INSTRUMENT_NAME",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "SOURCE_SYSTEM",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_CONDITION",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_SIDE",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_STATUS",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_TYPE",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        }
+      ],
+      "aggregationType": "UserAgg",
+      "apiName": "Trade_Count_mtc",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2025-02-11T03:22:58.000Z",
+      "dataDefinedGoals": [],
+      "filters": [],
+      "id": "1DOam000001SAVJGA4",
+      "insightsSettings": {
+        "identifyingDimension": {
+          "identifierDimensionReference": {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_ID",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          "namingDimensionReference": {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_NAME",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          }
+        },
+        "insightTypes": [
+          {
+            "enabled": true,
+            "type": "TopContributors"
+          },
+          {
+            "enabled": true,
+            "type": "ComparisonToExpectedRangeAlert"
+          },
+          {
+            "enabled": true,
+            "type": "TrendChangeAlert"
+          },
+          {
+            "enabled": true,
+            "type": "BottomContributors"
+          },
+          {
+            "enabled": true,
+            "type": "ConcentratedContributionAlert"
+          },
+          {
+            "enabled": true,
+            "type": "TopDrivers"
+          },
+          {
+            "enabled": true,
+            "type": "TopDetractors"
+          },
+          {
+            "enabled": true,
+            "type": "CurrentTrend"
+          },
+          {
+            "enabled": true,
+            "type": "OutlierDetection"
+          },
+          {
+            "enabled": true,
+            "type": "RecordLevelTable"
+          }
+        ],
+        "insightsDimensionsReferences": [
+          {
+            "tableFieldReference": {
+              "fieldApiName": "Account_Id4",
+              "tableApiName": "Account3"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "ACCOUNT_ID",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "EXCHANGE",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_CATEGORY",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_IDENTIFIER",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_NAME",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "SOURCE_SYSTEM",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_CONDITION",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_SIDE",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_STATUS",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_TYPE",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          }
+        ],
+        "pluralNoun": "Trades",
+        "sentiment": "SentimentTypeUpIsGood",
+        "singularNoun": "Trade"
+      },
+      "isCumulative": false,
+      "isGoalEditingBlocked": false,
+      "isQueryable": "Queryable",
+      "label": "Trade Count",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-10-26T17:14:50.000Z",
+      "measurementReference": {
+        "calculatedFieldApiName": "Total_Trades_clc"
+      },
+      "primaryTimeComparison": "PriorPeriod",
+      "timeDimensionReference": {
+        "tableFieldReference": {
+          "fieldApiName": "SNAPSHOT_DATE",
+          "tableApiName": "BT_Financial_Trades"
+        }
+      },
+      "timeGrains": []
+    },
+    {
+      "additionalDimensions": [
+        {
+          "tableFieldReference": {
+            "fieldApiName": "Account_Id4",
+            "tableApiName": "Account3"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "ACCOUNT_ID",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "EXCHANGE",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "INSTRUMENT_CATEGORY",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "INSTRUMENT_IDENTIFIER",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "INSTRUMENT_NAME",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "REGULATORY_CODE",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_CONDITION",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "SOURCE_SYSTEM",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_SIDE",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_STATUS",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        },
+        {
+          "tableFieldReference": {
+            "fieldApiName": "TRADE_TYPE",
+            "tableApiName": "BT_Financial_Trades"
+          }
+        }
+      ],
+      "aggregationType": "Sum",
+      "apiName": "Trade_Sells_mtc",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2025-02-11T03:20:06.000Z",
+      "dataDefinedGoals": [],
+      "filterLogic": "1",
+      "filters": [
+        {
+          "fieldName": "BT_Financial_Trades.TRADE_SIDE",
+          "operator": "In",
+          "values": [
+            "Sell"
+          ]
+        }
+      ],
+      "id": "1DOam000001SAS5GAO",
+      "insightsSettings": {
+        "identifyingDimension": {
+          "identifierDimensionReference": {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_ID",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          "namingDimensionReference": {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_NAME",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          }
+        },
+        "insightTypes": [
+          {
+            "enabled": true,
+            "type": "TopContributors"
+          },
+          {
+            "enabled": true,
+            "type": "ComparisonToExpectedRangeAlert"
+          },
+          {
+            "enabled": true,
+            "type": "TrendChangeAlert"
+          },
+          {
+            "enabled": true,
+            "type": "BottomContributors"
+          },
+          {
+            "enabled": true,
+            "type": "ConcentratedContributionAlert"
+          },
+          {
+            "enabled": true,
+            "type": "TopDrivers"
+          },
+          {
+            "enabled": true,
+            "type": "TopDetractors"
+          },
+          {
+            "enabled": true,
+            "type": "CurrentTrend"
+          },
+          {
+            "enabled": true,
+            "type": "OutlierDetection"
+          },
+          {
+            "enabled": true,
+            "type": "RecordLevelTable"
+          }
+        ],
+        "insightsDimensionsReferences": [
+          {
+            "tableFieldReference": {
+              "fieldApiName": "Account_Id4",
+              "tableApiName": "Account3"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "ACCOUNT_ID",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "EXCHANGE",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_CATEGORY",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_IDENTIFIER",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "INSTRUMENT_NAME",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "REGULATORY_CODE",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_CONDITION",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "SOURCE_SYSTEM",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_SIDE",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_STATUS",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          },
+          {
+            "tableFieldReference": {
+              "fieldApiName": "TRADE_TYPE",
+              "tableApiName": "BT_Financial_Trades"
+            }
+          }
+        ],
+        "pluralNoun": "Trades",
+        "sentiment": "SentimentTypeUpIsGood",
+        "singularNoun": "Trade"
+      },
+      "isCumulative": true,
+      "isGoalEditingBlocked": false,
+      "isQueryable": "Queryable",
+      "label": "Trade Sells",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-10-26T17:18:11.000Z",
+      "measurementReference": {
+        "tableFieldReference": {
+          "fieldApiName": "TOTAL_TRADE",
+          "tableApiName": "BT_Financial_Trades"
+        }
+      },
+      "primaryTimeComparison": "PriorPeriod",
+      "secondaryTimeComparison": "PreviousYear",
+      "timeDimensionReference": {
+        "tableFieldReference": {
+          "fieldApiName": "TRADE_DATE",
+          "tableApiName": "BT_Financial_Trades"
+        }
+      },
+      "timeGrains": []
+    }
+  ],
+  "semanticModelFilters": [],
+  "semanticModelInfo": {
+    "definitionsCount": 8,
+    "maxDefinitionCount": 5000,
+    "modelHierarchyDepth": 1
+  },
+  "semanticParameters": [],
+  "semanticParametersUrl": "/services/data/v67.0/ssot/semantic/models/Trades/parameters",
+  "semanticPredictionModels": [],
+  "semanticRelationships": [
+    {
+      "apiName": "BT_Financial_Trades_Account",
+      "cardinality": "ManyToMany",
+      "createdBy": "005am000003PbCLAA0",
+      "createdDate": "2026-10-26T17:06:47.000Z",
+      "criteria": [
+        {
+          "joinOperator": "Equals",
+          "leftFieldType": "TableField",
+          "leftSemanticFieldApiName": "ACCOUNT_ID",
+          "rightFieldType": "TableField",
+          "rightSemanticFieldApiName": "Account_Id4"
+        }
+      ],
+      "id": "1DOam000004OSbxGAG",
+      "isEnabled": true,
+      "isQueryable": "Queryable",
+      "joinType": "Auto",
+      "label": "BT_Financial_Trades : Account",
+      "lastModifiedBy": "005am000003PbCLAA0",
+      "lastModifiedDate": "2026-10-26T17:06:47.000Z",
+      "leftSemanticDefinitionApiName": "BT_Financial_Trades",
+      "rightSemanticDefinitionApiName": "Account3"
+    }
+  ],
+  "semanticRelationshipsUrl": "/services/data/v67.0/ssot/semantic/models/Trades/relationships",
+  "sourceCreation": "DataCloud",
+  "tags": []
+}

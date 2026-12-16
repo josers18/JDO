@@ -1,0 +1,58 @@
+{
+  "estimated_net_worth_band__c": {
+    "description": "Claritas estimated net worth band (text range).",
+    "label": "Estimated Net Worth Band"
+  },
+  "financial_stress_indicator__c": {
+    "description": "Claritas financial stress level (text); group by it with the Is Latest filter.",
+    "label": "Financial Stress Indicator"
+  },
+  "household_composition__c": {
+    "description": "Claritas description of the household makeup (text).",
+    "label": "Household Composition"
+  },
+  "investment_propensity_score__c": {
+    "agg": "Average",
+    "description": "Likelihood to invest, 0-100, higher is more likely. Average only.",
+    "direction": "Up",
+    "label": "Investment Propensity Score",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "life_stage__c": {
+    "description": "Claritas life stage of the customer (text).",
+    "label": "Life Stage"
+  },
+  "mortgage_propensity_score__c": {
+    "agg": "Average",
+    "description": "Likelihood to take a mortgage, 0-100, higher is more likely. Average only.",
+    "direction": "Up",
+    "label": "Mortgage Propensity Score"
+  },
+  "prizm_lifestyle_group__c": {
+    "description": "Claritas PRIZM lifestyle group (text).",
+    "label": "PRIZM Lifestyle Group"
+  },
+  "prizm_segment_code__c": {
+    "description": "Claritas PRIZM segment code.",
+    "label": "PRIZM Segment Code"
+  },
+  "prizm_segment_name__c": {
+    "description": "Claritas PRIZM segment name (text).",
+    "label": "PRIZM Segment Name"
+  },
+  "profile_month__c": {
+    "description": "Monthly snapshot date of the Claritas profile (one row per account per month).",
+    "label": "Profile Month"
+  },
+  "urbanicity__c": {
+    "description": "Claritas urbanicity class (urban, suburban, rural; text).",
+    "label": "Urbanicity"
+  },
+  "wealth_propensity_score__c": {
+    "agg": "Average",
+    "description": "Claritas wealth score, 0-100, higher means wealthier. Average only.",
+    "direction": "Up",
+    "label": "Wealth Propensity Score",
+    "sentiment": "SentimentTypeUpIsGood"
+  }
+}

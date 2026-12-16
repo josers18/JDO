@@ -1,0 +1,23 @@
+{
+  "DataSourceObject__c": "Text",
+  "DataSource__c": "Text",
+  "InternalOrganization__c": "Text",
+  "KQ_record_id__c": "Text",
+  "branch_recommendation__c": "Text",
+  "branch_zip__c": "Text",
+  "commercial_density_per_sq_mi__c": "Number",
+  "country_code__c": "Text",
+  "distance_to_nearest_branch_mi__c": "Number",
+  "foot_traffic_index__c": "Number",
+  "generated_at__c": "DateTime",
+  "market_penetration_pct__c": "Number",
+  "median_household_income__c": "Number",
+  "org_id__c": "Text",
+  "profile_month__c": "Date",
+  "record_id__c": "Text",
+  "state_code__c": "Text",
+  "tapestry_segment_code__c": "Text",
+  "tapestry_segment_name__c": "Text",
+  "urbanicity_tier__c": "Text",
+  "wealth_index__c": "Number"
+}

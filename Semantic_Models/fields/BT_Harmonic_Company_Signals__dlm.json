@@ -1,0 +1,108 @@
+{
+  "eng_headcount_pct__c": {
+    "agg": "Average",
+    "description": "Share of headcount in engineering. Average per account.",
+    "direction": "Up",
+    "label": "Engineering Headcount %"
+  },
+  "est_runway_months__c": {
+    "agg": "Average",
+    "description": "Estimated months of cash runway. Average per account.",
+    "direction": "Up",
+    "label": "Estimated Runway Months"
+  },
+  "est_valuation_usd__c": {
+    "agg": "Sum",
+    "description": "Estimated company valuation in USD. Sum across accounts.",
+    "direction": "Up",
+    "label": "Estimated Valuation"
+  },
+  "funding_rounds_count__c": {
+    "agg": "Sum",
+    "description": "Number of funding rounds to date. Sum across accounts.",
+    "direction": "Up",
+    "label": "Funding Rounds"
+  },
+  "funding_status__c": {
+    "description": "Funding status of the company.",
+    "label": "Funding Status"
+  },
+  "headcount__c": {
+    "agg": "Sum",
+    "description": "Company headcount. Sum across accounts.",
+    "direction": "Up",
+    "label": "Headcount"
+  },
+  "headcount_growth_6m_pct__c": {
+    "agg": "Average",
+    "description": "Six-month headcount growth in percent. Average per account.",
+    "direction": "Up",
+    "label": "Headcount Growth 6M %"
+  },
+  "last_data_refresh_date__c": {
+    "description": "When the vendor data was last refreshed.",
+    "label": "Last Data Refresh"
+  },
+  "last_funding_date__c": {
+    "description": "Date of the most recent funding round.",
+    "label": "Last Funding Date"
+  },
+  "last_funding_stage__c": {
+    "description": "Stage of the most recent round, e.g. Series B.",
+    "label": "Last Funding Stage"
+  },
+  "last_round_usd__c": {
+    "agg": "Sum",
+    "description": "Size of the most recent round in USD. Sum across accounts.",
+    "direction": "Up",
+    "label": "Last Round Amount"
+  },
+  "lead_investor__c": {
+    "description": "Lead investor of the most recent round.",
+    "label": "Lead Investor"
+  },
+  "open_job_postings__c": {
+    "agg": "Sum",
+    "description": "Open job postings. Sum across accounts.",
+    "direction": "Up",
+    "label": "Open Job Postings"
+  },
+  "ops_headcount_pct__c": {
+    "agg": "Average",
+    "description": "Share of headcount in operations. Average per account.",
+    "direction": "Up",
+    "label": "Operations Headcount %"
+  },
+  "postings_trend__c": {
+    "description": "Direction of job postings: growing, flat or shrinking.",
+    "label": "Postings Trend"
+  },
+  "profile_month__c": {
+    "description": "Month of the Harmonic snapshot.",
+    "label": "Profile Month"
+  },
+  "recently_funded_flag__c": {
+    "description": "True if the company raised funding recently.",
+    "label": "Recently Funded"
+  },
+  "sales_headcount_pct__c": {
+    "agg": "Average",
+    "description": "Share of headcount in sales. Average per account.",
+    "direction": "Up",
+    "label": "Sales Headcount %"
+  },
+  "total_raised_usd__c": {
+    "agg": "Sum",
+    "description": "Total funding raised in USD. Sum across accounts.",
+    "direction": "Up",
+    "label": "Total Raised",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "traction_score__c": {
+    "agg": "Average",
+    "description": "Harmonic traction score; higher is stronger. Average per account.",
+    "direction": "Up",
+    "label": "Traction Score",
+    "sentiment": "SentimentTypeUpIsGood"
+  }
+}

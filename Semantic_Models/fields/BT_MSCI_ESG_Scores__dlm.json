@@ -1,0 +1,72 @@
+{
+  "account_id__c": {
+    "description": "Number of distinct accounts with an MSCI ESG profile. Group by MSCI ESG Rating to get the current rating distribution (counts accounts, including accounts missing from CRM).",
+    "label": "Accounts"
+  },
+  "carbon_intensity_tons_per_m_revenue__c": {
+    "agg": "Average",
+    "description": "Tons of CO2 per million dollars of revenue; lower is better. Average only.",
+    "direction": "Up",
+    "label": "Carbon Intensity",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "controversy_flag_count__c": {
+    "agg": "Sum",
+    "description": "Number of ESG controversy flags raised in the snapshot; lower is better.",
+    "direction": "Up",
+    "label": "Controversy Flag Count",
+    "sentiment": "SentimentTypeUpIsBad"
+  },
+  "environmental_score__c": {
+    "agg": "Average",
+    "description": "MSCI environmental pillar score, 0-10, higher is better. Average only.",
+    "direction": "Up",
+    "label": "Environmental Score",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "esg_score_overall__c": {
+    "agg": "Average",
+    "description": "MSCI overall ESG score, 0-10, higher is better. Average only; use the Latest measure for the current score.",
+    "direction": "Up",
+    "label": "ESG Score Overall",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "governance_score__c": {
+    "agg": "Average",
+    "description": "MSCI governance pillar score, 0-10, higher is better. Average only.",
+    "direction": "Up",
+    "label": "Governance Score",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "industry_classification__c": {
+    "description": "Industry the company is classified in for ESG comparison (text).",
+    "label": "Industry Classification"
+  },
+  "last_rating_change_direction__c": {
+    "description": "Direction of the most recent ESG rating change (upgrade, downgrade or none).",
+    "label": "Last Rating Change Direction"
+  },
+  "materiality_tags__c": {
+    "description": "ESG materiality themes flagged for the company (text).",
+    "label": "Materiality Tags"
+  },
+  "msci_esg_rating__c": {
+    "description": "MSCI letter rating from AAA (best) down to CCC (worst). Group by it with the Is Latest filter for the current distribution.",
+    "label": "MSCI ESG Rating"
+  },
+  "profile_month__c": {
+    "description": "Monthly snapshot date of the MSCI ESG profile (one row per account per month).",
+    "label": "Profile Month"
+  },
+  "social_score__c": {
+    "agg": "Average",
+    "description": "MSCI social pillar score, 0-10, higher is better. Average only.",
+    "direction": "Up",
+    "label": "Social Score",
+    "sentiment": "SentimentTypeUpIsGood"
+  },
+  "top_controversy_category__c": {
+    "description": "Category of the most significant ESG controversy (text).",
+    "label": "Top Controversy Category"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "DataSourceObject__c": "Text",
+  "DataSource__c": "Text",
+  "InternalOrganization__c": "Text",
+  "KQ_account_id__c": "Text",
+  "KQ_record_id__c": "Text",
+  "account_id__c": "Text",
+  "advisor_notes_flag__c": "Boolean",
+  "generated_at__c": "DateTime",
+  "goal_count__c": "Number",
+  "last_review_date__c": "Date",
+  "monte_carlo_success_pct__c": "Number",
+  "monthly_income_target_usd__c": "Number",
+  "next_review_date__c": "Date",
+  "org_id__c": "Text",
+  "plan_last_updated_date__c": "Date",
+  "plan_status__c": "Text",
+  "profile_month__c": "Date",
+  "recommended_asset_allocation__c": "Text",
+  "record_id__c": "Text",
+  "retirement_target_age__c": "Number",
+  "total_goal_amount_usd__c": "Number"
+}

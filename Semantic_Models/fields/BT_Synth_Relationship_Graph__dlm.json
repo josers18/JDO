@@ -1,0 +1,40 @@
+{
+  "confidence_pct__c": {
+    "agg": "Average",
+    "description": "Confidence in the relationship edge. Average only.",
+    "direction": "Up",
+    "label": "Confidence %"
+  },
+  "dst_account_id__c": {
+    "description": "Account id at the receiving end of the edge.",
+    "label": "Destination Account Id",
+    "visible": false
+  },
+  "edge_discovered_date__c": {
+    "description": "Date the relationship was discovered.",
+    "label": "Edge Discovered Date"
+  },
+  "edge_last_seen_date__c": {
+    "description": "Date the relationship was last seen.",
+    "label": "Edge Last Seen Date"
+  },
+  "edge_type__c": {
+    "description": "Type of relationship between the two accounts.",
+    "label": "Edge Type"
+  },
+  "edge_weight__c": {
+    "agg": "Average",
+    "description": "Strength of the relationship edge. Average only.",
+    "direction": "Up",
+    "label": "Edge Weight"
+  },
+  "metadata__c": {
+    "description": "Additional edge details.",
+    "label": "Metadata"
+  },
+  "src_account_id__c": {
+    "description": "Account id at the originating end of the edge.",
+    "label": "Source Account Id",
+    "visible": false
+  }
+}
