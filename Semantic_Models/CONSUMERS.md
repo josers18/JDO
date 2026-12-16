@@ -24,6 +24,20 @@ None calls a base model through the SDM API, `SEMANTIC_VIEW` or an agent target.
 
 Checked and not a consumer: the `SemanticDataAnalysis` subagent in `Cumulus_Assistant` calls `analyzeSemanticData` with `targetEntityId="New_Semantic_Model_9fe1"`, a different model.
 
-## In-org consumers (not findable by grep)
+## In-org consumers (checked 2026-12-15, read-only)
 
-The Analytics agent, Coworker, Tableau Next dashboards and visualizations, and any saved SEMANTIC_VIEW queries live in the org, not in this repo. Check them in the org: list what uses each base model, then decide whether to repoint to `<Base>_Enriched`.
+**Tableau Next visualizations (`list_visualizations`, 158 total).** 22 are bound to a base model by `dataSource.name`:
+
+| Base model | Visualizations | Workspace / dashboard |
+|---|---|---|
+| `Financial_Accounts` | 12 (plus 3 with no data source) | `Clara_s_Workspace` (Financial Accounts Dashboard, Dashboard test and others) |
+| `Transactions` | 6 | `DC_Financial_Transactions_TE` (Transactions Dashboard) |
+| `Trades` | 4 | `Trades` (Trades Dashboard) |
+| `Web_Engagements` | none | The Web dashboards use `Web_Engagements_Extended_9fe`, a separate stand-alone model (no `baseModelApiName`), not the base |
+| `CSAT_NPS_Model` | none | `CSAT_Dashboard` uses `CSAT_NPS_Model_Extended_9fe`, also stand-alone |
+
+Dashboards and visualizations do not read AI context, and `_Enriched` adds nothing to a chart. The Tableau Next MCP is read-only, so they cannot be rebound from here, and rebinding a visual to another data source risks breaking its field references. They stay on the base models.
+
+**Agentforce agents (Analytics and Visualization, Analytics Agent Concierge, Analytics Agent AutoSDM, DataQnAAgent).** Their `GenAiPlannerBundle` metadata was retrieved and searched. None names a base model; the actions take the model from the request (`analyze_data` selects the best match among all accessible models). There is nothing to rewire. `Cumulus_Assistant` already targets `New_Semantic_Model_9fe1` (see above).
+
+**What decides which model an agent uses.** Auto-selection now sees both `Financial_Accounts` and `Financial_Accounts_Enriched` (likewise for the other four). The only lever that makes agents prefer the enriched model is to turn off `agentEnabled` on the base model, which is a PUT to the base. That write is not applied: it needs an explicit go-ahead and a backup (see `backups/`), and it also hides the base from agents that work today. A caller can always name the model: `analyze_data` with `targetEntityIdOrApiName="Financial_Accounts_Enriched"`.
