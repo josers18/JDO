@@ -28,10 +28,10 @@
           "visible": false
         },
         "CSAT_SCORE": {
-          "description": "Customer satisfaction (CSAT) score on a 0 to 100 scale. Higher is better. Average it; adding rates or returns is meaningless."
+          "description": "Customer satisfaction (CSAT) score on a 0 to 100 scale. Higher is better. Average per account or per response; do not sum scores."
         },
         "NPS_SCORE": {
-          "description": "Net Promoter Score survey response on a 0 to 10 scale (likelihood to recommend). Higher is better. Average it; adding rates or returns is meaningless."
+          "description": "Net Promoter Score survey response on a 0 to 10 scale (likelihood to recommend). Higher is better. Average per account or per response; do not sum scores."
         },
         "ROWID": {
           "description": "Numeric row identifier of the survey record. Internal; not a measure.",
