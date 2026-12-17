@@ -39,11 +39,11 @@ A context pack is markdown that declares the data an agent may pull as named nee
 - Counting empty strings as filled. Check `col <> ''`.
 - Filtering on a flag column with nulls (`ssot__IsClosed__c`). Filter on stage text.
 - Unqualified columns in a join need.
-- Treating Active as done. None of the 19 packs is associated with an agent, so no agent can read them.
+- Treating Active as done. A pack is readable only once it is associated with a registered agent. All 19 are associated with `Customer_Context_Agent` as of 2026-12-17; check the association after any change.
 - Assuming PUT on an Active pack changes the live pack. It stores `draftRawContent` and bumps the version; the owner must re-check and activate.
 - Querying a DMO fed by a dead federated DLO. Check each DLO's `COUNT(*)` before blaming the pack.
 - `sf org display --json` returns control characters and `[REDACTED]` tokens; use `show-access-token` and extract with `grep -Eo '00D[A-Za-z0-9!._-]+'`.
 
 # Related docs
 
-[docs/AGENT_MEMORY_REFERENCE.md](docs/AGENT_MEMORY_REFERENCE.md) · [docs/PACK_CATALOG.md](docs/PACK_CATALOG.md) · [docs/DATA_SOURCES_AND_GAPS.md](docs/DATA_SOURCES_AND_GAPS.md) · [docs/PACK_TEMPLATE.md](docs/PACK_TEMPLATE.md) · [../docs/INDEX.md](../docs/INDEX.md) · [../Semantic_Models/AGENTS.md](../Semantic_Models/AGENTS.md) (sibling REST-driven Data 360 project)
+[docs/AGENT_MEMORY_REFERENCE.md](docs/AGENT_MEMORY_REFERENCE.md) · [docs/AGENT_MEMORY_CONNECTIVITY.md](docs/AGENT_MEMORY_CONNECTIVITY.md) · [docs/PACK_CATALOG.md](docs/PACK_CATALOG.md) · [docs/DATA_SOURCES_AND_GAPS.md](docs/DATA_SOURCES_AND_GAPS.md) · [docs/PACK_TEMPLATE.md](docs/PACK_TEMPLATE.md) · [../docs/INDEX.md](../docs/INDEX.md) · [../Semantic_Models/AGENTS.md](../Semantic_Models/AGENTS.md) (sibling REST-driven Data 360 project)

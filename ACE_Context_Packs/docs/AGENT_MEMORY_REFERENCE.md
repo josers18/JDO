@@ -12,11 +12,12 @@ Status in `jdo-gj9q5q` on 2026-12-17:
 
 | Item | State |
 |---|---|
-| Our 19 packs | Active, **0 associated** (`associatedAgents` is empty on every one) |
-| `ConversationStarter_default` | System starter pack, associated with `Search Agent Context` |
+| Our 19 packs | Active, associated with `Customer_Context_Agent` (verified 2026-12-17) |
+| `ConversationStarter_default` | System starter pack, associated with `Search Agent Context` and `Customer_Context_Agent` |
+| Registered agent `Customer_Context_Agent` | `ENTERPRISE_AGENT`, ACTIVE, memory generation **on**, subscribed to `Wealth_Risk_Signal`, 20 associated packs (19 plus the starter). Connectivity: [AGENT_MEMORY_CONNECTIVITY.md](AGENT_MEMORY_CONNECTIVITY.md) |
 | Registered agent `Search Agent Context` | `USER_AGENT`, ACTIVE, memory generation off, starter pack only |
 | Registered agent `Cumulus_Assistant_Memory` | ACTIVE, profile DMO `UnifiedIndividual__dlm`, memory generation off, **no packs** |
-| Custom memory categories | One: `Wealth_Risk_Signal` (created 2026-12-17, see section 6) |
+| Custom memory categories | One: `Wealth_Risk_Signal` (created 2026-12-17; curation prompt active; subscribed by `Customer_Context_Agent`; see section 6) |
 
 ### Agent Configuration API (Connect REST, v66+; association v68)
 
@@ -33,7 +34,7 @@ Status in `jdo-gj9q5q` on 2026-12-17:
 
 **Consequence for our 19 packs (all `ssot__Individual__dlm`):** they need an **Enterprise Agent**. The create call has no `agentType` field, and an agent created through it comes back `USER_AGENT` with `isMemoryGenerationEnabled` false. Tested 2026-12-17: an agent `ACE_Customer_Agent` created with profile DMO `ssot__Individual__dlm` was `USER_AGENT`, and the association PUT failed with `INVALID_API_INPUT` ("These context packs don't match the agent's profile DMO (the User DMO, such as ssot__User__dlm)") for all 19 packs. The test agent was deleted (204). Neither existing agent can take them: `Search Agent Context` is a `USER_AGENT`, and `Cumulus_Assistant_Memory` has no `agentType` and its detail call fails with "Agent Context not found".
 
-**So the Enterprise Agent has to be registered in the UI** (Agent Memory app, Agents, Register; Agent Type = Enterprise Agent; User Profile Object = Individual or Unified Individual). Then associate the packs with the PUT above.
+**So the Enterprise Agent had to be registered in the UI** (Agent Memory app, Agents, Register; Agent Type = Enterprise Agent; User Profile Object = Individual or Unified Individual). That is done: `Customer_Context_Agent`, and its 19 packs are associated (verified 2026-12-17). Connectivity and the token flow are in [AGENT_MEMORY_CONNECTIVITY.md](AGENT_MEMORY_CONNECTIVITY.md).
 
 List categories with `GET /services/data/v68.0/ssot/agentic/memory-category`. Registering or associating changes org state, so do it only when the owner says so. Associating **replaces the agent's whole list**, so send the existing packs too.
 
@@ -86,7 +87,7 @@ Needs the Data Cloud Architect permission set. Fields: Agent Name, API Name, Age
 - Only the default data space is supported, and it may have only one active identity resolution ruleset.
 - Deregistering deletes that agent's conversations and memories irreversibly.
 - At most 2 additional real-time data graphs per agent (one User-rooted, one Individual or Unified Individual).
-- An agent registered through the API has `isMemoryGenerationEnabled` false. One registered in the UI has it on. Both agents here have it off.
+- An agent registered through the API has `isMemoryGenerationEnabled` false. One registered in the UI has it on. Of the agents here, `Customer_Context_Agent` (UI-registered) has it on. The other two have it off.
 
 ## 6. Memory
 
@@ -95,7 +96,7 @@ Needs the Data Cloud Architect permission set. Fields: Agent Name, API Name, Age
 - Memory APIs write with the tag `USER_API`, and an API write cancels an active extraction batch.
 - **Custom memory categories**: up to 10 per data space, each with a curation prompt and agent subscriptions. Connect REST `/services/data/v68.0/ssot/agentic/memory-category` (and `/prompts`), scope `cdp_api`, PUT for updates.
   - Create: `POST` with `memoryCategoryName` (letters, numbers, underscores; starts with a letter; no trailing or double underscore; no `sys_` prefix), `label` (1 to 80), `decayDurationSeconds` (0 or more; 0 for DURABLE) and optional `lifetime` (`DECAYING` default or `DURABLE`), `dataspaceName`, `description`. Name, lifetime and decay can't change afterwards. Don't send `status` (400). Returns 201 and the category is `ACTIVE` once provisioned.
-  - A category does nothing until a curation prompt (`POST …/memory-category/prompts` with `label` without spaces, `dataspaceName`, `promptContent`) is associated with it and activated, and an agent subscribes. Neither exists yet, and no agent has memory generation on.
+  - A category does nothing until a curation prompt (`POST …/memory-category/prompts` with `label` without spaces, `dataspaceName`, `promptContent`) is associated with it and activated, and an agent subscribes. Both are now in place for `Wealth_Risk_Signal`: prompt `Wealth_Risk_Signal_Curation` (active), and `Customer_Context_Agent` subscribed with memory generation on. Extraction was verified: a closed conversation produced a memory in about 2 minutes. Connectivity details are in [AGENT_MEMORY_CONNECTIVITY.md](AGENT_MEMORY_CONNECTIVITY.md).
   - Created 2026-12-17: `Wealth_Risk_Signal` (DECAYING, 90 days = 7,776,000 s), the docs' own "Risk Signal" example. Delete with `DELETE …/memory-category/{name}` if unwanted. Other candidates: a commercial covenant concern, a service escalation preference.
 - Conversation lifecycle: create conversation, create session, add participants, add entries, close session, close conversation.
 - Curated facts and preferences are shared across agents. Conversation data is scoped to agents that took part.
@@ -118,7 +119,7 @@ Unstructured files reach a pack through an unstructured connector, a UDLO and a 
 
 ## Open items
 
-1. **Register an Enterprise Agent in the UI**, then associate the packs (section 1). This is the step that makes the packs usable.
-2. Re-run Check for Matching Data on the 18 packs with pending Purpose drafts, and activate.
-3. Run Check for Matching Data on `Profile_Binding_Test`, then delete it.
-4. Write a curation prompt for `Wealth_Risk_Signal` and decide which agent subscribes.
+1. Re-run Check for Matching Data on the 18 packs with pending Purpose drafts, and activate.
+2. Run Check for Matching Data on `Profile_Binding_Test`, then delete it.
+3. Decide whether to reword `Wealth_Risk_Signal_Curation`. Its stored text has HTML-encoded quotes; whether that matters is untested. Changing it needs approval.
+4. Done 2026-12-17: the Enterprise Agent is registered and the packs are associated (section 1). The curation prompt is active and `Customer_Context_Agent` is subscribed.
