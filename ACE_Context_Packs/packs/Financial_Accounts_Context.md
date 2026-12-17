@@ -1,7 +1,7 @@
 # Financial_Accounts_Context
 
 ## Purpose
-Gives a banking agent the client's financial account holdings: the accounts they own, current deposit balances and the loans they carry, so service and lending answers use real balances.
+Gives a banking agent the client's financial account holdings: the accounts they own, current deposit balances and the loans they carry, so service and lending answers use real balances. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client (18 characters, starts with 001)

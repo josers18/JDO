@@ -1,7 +1,7 @@
 # Household_Relationships_Context
 
 ## Purpose
-Gives an advisor or service agent the people and relationships around one client account: the contacts on the account with their roles and details, and the wider relationship network such as advisors, attorneys and accountants, so the agent knows who is connected to the client.
+Gives an advisor or service agent the people and relationships around one client account: the contacts on the account with their roles and details, and the wider relationship network such as advisors, attorneys and accountants, so the agent knows who is connected to the client. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client account (18 characters, starts with 001)

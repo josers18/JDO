@@ -1,7 +1,7 @@
 # Lead_Context
 
 ## Purpose
-Gives a sales agent a grounded profile of one lead: who they are, the company, score, rating, status, source, stated interest and last activity, so follow-up is relevant.
+Gives a sales agent a grounded profile of one lead: who they are, the company, score, rating, status, source, stated interest and last activity, so follow-up is relevant. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - lead_id: the CRM Lead record id (18 characters, starts with 00Q)

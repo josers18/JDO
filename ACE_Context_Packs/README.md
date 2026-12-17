@@ -8,7 +8,7 @@ This folder holds the 19 packs built so far, the process for building more, and 
 |---|---|
 | Org / dataspace | `jdo-gj9q5q` / `default` |
 | API | `/services/data/v68.0/ssot/agentic/context-pack-definitions` |
-| Packs | 19, all Active as of 2026-12-17. None is associated with an agent yet |
+| Packs | 19, all Active as of 2026-12-17. None is associated with an agent yet: they need an Enterprise Agent registered in the UI |
 | Profile DMO | `ssot__Individual__dlm` for every pack |
 | Account key | CRM Account id (`001…`), passed as parameter `account_id` |
 

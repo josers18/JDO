@@ -6,7 +6,7 @@
 # Pack_Name
 
 ## Purpose
-One or two sentences: who the agent is, whom it serves (say "customer" or "client", or "employee") and what the pack lets it answer.
+One or two sentences: who the agent is, whom it serves (say "customer" or "client", or "employee"; our packs end with "The audience is customers: clients and prospects, not employees.") and what the pack lets it answer.
 
 ## Parameters
 - account_id: the CRM Account record id of the client (18 characters, starts with 001)

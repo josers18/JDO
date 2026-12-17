@@ -1,7 +1,7 @@
 # Account_Profile_Context
 
 ## Purpose
-Gives an agent the core profile facts held on the CRM account: income, credit score, risk tolerance and service tier for a person, or revenue, headcount, industry and wallet share for a business, so answers fit the client's circumstances.
+Gives an agent the core profile facts held on the CRM account: income, credit score, risk tolerance and service tier for a person, or revenue, headcount, industry and wallet share for a business, so answers fit the client's circumstances. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client (18 characters, starts with 001)

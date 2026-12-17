@@ -1,7 +1,7 @@
 # Campaign_Membership_Context
 
 ## Purpose
-Gives a marketing or service agent the campaigns the client's contacts are members of, with membership status and whether they responded, so conversations reflect recent outreach.
+Gives a marketing or service agent the campaigns the client's contacts are members of, with membership status and whether they responded, so conversations reflect recent outreach. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client (18 characters, starts with 001)

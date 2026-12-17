@@ -1,7 +1,7 @@
 # Product_Knowledge
 
 ## Purpose
-Gives an agent the most relevant passages from the published Cumulus Bank product brochures, so product questions are answered from the bank's own material.
+Gives an agent the most relevant passages from the published Cumulus Bank product brochures, so product questions are answered from the bank's own material. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - query: the customer's or advisor's question about a Cumulus Bank product

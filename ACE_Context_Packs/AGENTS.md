@@ -27,6 +27,7 @@ A context pack is markdown that declares the data an agent may pull as named nee
 - No `{profile}` annotation on account-keyed parameters. POST accepts it, but the wizard check failed with `INVALID_PARAM_BINDING` on it earlier.
 - Say who the audience is in the Purpose ("customer", "client" or "employee"). An internal role alone doesn't set it. See [docs/AGENT_MEMORY_REFERENCE.md](docs/AGENT_MEMORY_REFERENCE.md#2-audience-decides-who-a-pack-serves).
 - At most 20 needs per pack.
+- `agent` create through the API makes a `USER_AGENT`, which rejects Individual-profile packs. Register Enterprise Agents in the UI. `PUT …/context-pack-definition-associations` replaces the whole list and fails atomically on a profile mismatch.
 - Never register an agent, associate a pack, or deregister an agent without the owner's say-so. Deregistering deletes memories irreversibly.
 - Keep every existing field mapping unchanged. Show the plan before touching mappings; map a field before creating its relationship.
 - `name` and `profileDmo` can't change after creation. To rename, create a new pack and delete the old one after listing both ids.

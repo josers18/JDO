@@ -1,7 +1,7 @@
 # Commercial_Market_Signals
 
 ## Purpose
-Gives a commercial banking relationship manager agent the external signals on one business client: funding and growth, buying intent, executive job changes and market and credit context, so outreach and reviews react to what is changing at the client.
+Gives a commercial banking relationship manager agent the external signals on one business client: funding and growth, buying intent, executive job changes and market and credit context, so outreach and reviews react to what is changing at the client. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client account (18 characters, starts with 001)

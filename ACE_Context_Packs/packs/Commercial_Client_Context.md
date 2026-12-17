@@ -1,7 +1,7 @@
 # Commercial_Client_Context
 
 ## Purpose
-Gives a commercial banking relationship manager agent a grounded snapshot of one business client account: credit risk, firmographics, ESG, board governance, AML screening, call sentiment, product opportunities and related parties, so reviews and outreach use the client's real data.
+Gives a commercial banking relationship manager agent a grounded snapshot of one business client account: credit risk, firmographics, ESG, board governance, AML screening, call sentiment, product opportunities and related parties, so reviews and outreach use the client's real data. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client's business account (18 characters, starts with 001)

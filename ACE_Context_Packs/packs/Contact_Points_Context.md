@@ -1,7 +1,7 @@
 # Contact_Points_Context
 
 ## Purpose
-Gives an agent the client's contact details and communication preferences: emails, phone numbers, addresses, preferred contact method and opt-outs, so outreach goes to the right place and respects consent.
+Gives an agent the client's contact details and communication preferences: emails, phone numbers, addresses, preferred contact method and opt-outs, so outreach goes to the right place and respects consent. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client (18 characters, starts with 001)

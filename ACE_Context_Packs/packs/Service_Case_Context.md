@@ -1,7 +1,7 @@
 # Service_Case_Context
 
 ## Purpose
-Gives a service agent a grounded view of one client account's support history: open cases, recently closed cases and the latest case updates, so the agent can pick up where the last contact ended and avoid duplicate cases.
+Gives a service agent a grounded view of one client account's support history: open cases, recently closed cases and the latest case updates, so the agent can pick up where the last contact ended and avoid duplicate cases. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client account (18 characters, starts with 001)

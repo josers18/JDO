@@ -1,6 +1,6 @@
 # Wealth_Client_Context
 ## Purpose
-Gives a wealth advisor agent a grounded snapshot of one client account: their financial plan, held-away assets, demographics, property, and recent life events, so answers about planning and next best actions use the client's real data.
+Gives a wealth advisor agent a grounded snapshot of one client account: their financial plan, held-away assets, demographics, property, and recent life events, so answers about planning and next best actions use the client's real data. The audience is customers: clients and prospects, not employees.
 ## Parameters
 - account_id: the CRM Account record id of the client's person account (18 characters, starts with 001)
 ## Data Needs

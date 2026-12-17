@@ -92,7 +92,7 @@ The response shows `contextPackStatus: Draft`. The `name` and `profileDmo` can't
 2. **Match Needs to Data**, then **Check for Matching Data**. Takes 1 to 3 minutes.
 3. Every need should read **Ready**. For a warning, see [TESTING_AND_VALIDATION.md](TESTING_AND_VALIDATION.md).
 4. When all needs are Ready, activate.
-5. Associate the pack with a registered agent (Agent Memory app, Agents, Context Packs tab). Without this no agent can read it. See [AGENT_MEMORY_REFERENCE.md](AGENT_MEMORY_REFERENCE.md).
+5. Associate the pack with a registered agent: UI (Agent Memory app, Agents, Context Packs tab) or `PUT /ssot/agentic/agent/{agent}/context-pack-definition-associations`. Without this no agent can read it. An `ssot__Individual__dlm` pack needs an **Enterprise Agent**, which can only be registered in the UI. See [AGENT_MEMORY_REFERENCE.md](AGENT_MEMORY_REFERENCE.md).
 
 Never validate or activate a pack through the API unless the owner says so explicitly.
 

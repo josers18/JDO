@@ -1,7 +1,7 @@
 # Client_Goals_Context
 
 ## Purpose
-Gives a wealth advisor agent a client's financial plan and stated goals, with goal type, status, target date and target amount, so planning conversations stay anchored to what the client is trying to achieve.
+Gives a wealth advisor agent a client's financial plan and stated goals, with goal type, status, target date and target amount, so planning conversations stay anchored to what the client is trying to achieve. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client account (18 characters, starts with 001)

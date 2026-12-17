@@ -1,7 +1,7 @@
 # Transaction_Activity_Context
 
 ## Purpose
-Gives a banking agent the client's recent account transactions and any pending items, so service and fraud-or-spend conversations reflect what has actually posted on the client's accounts.
+Gives a banking agent the client's recent account transactions and any pending items, so service and fraud-or-spend conversations reflect what has actually posted on the client's accounts. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client (18 characters, starts with 001)

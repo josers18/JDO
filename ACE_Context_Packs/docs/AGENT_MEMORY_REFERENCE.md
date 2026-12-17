@@ -16,11 +16,26 @@ Status in `jdo-gj9q5q` on 2026-12-17:
 | `ConversationStarter_default` | System starter pack, associated with `Search Agent Context` |
 | Registered agent `Search Agent Context` | `USER_AGENT`, ACTIVE, memory generation off, starter pack only |
 | Registered agent `Cumulus_Assistant_Memory` | ACTIVE, profile DMO `UnifiedIndividual__dlm`, memory generation off, **no packs** |
-| Custom memory categories | None |
+| Custom memory categories | One: `Wealth_Risk_Signal` (created 2026-12-17, see section 6) |
 
-List them with `GET /services/data/v68.0/ssot/agentic/agents` (agents) and `GET /services/data/v68.0/ssot/agentic/memory-category` (categories). `GET …/agents/{id}` returned `NOT_FOUND`. The Connect API spec tag *Agent-Configuration* holds the register and associate operations; they were not read or called.
+### Agent Configuration API (Connect REST, v66+; association v68)
 
-Registering an agent or associating a pack changes org state. Do it only when the owner says so. Over MCP, associating packs **replaces the agent's whole list**, so send the existing ones too.
+| Call | Path |
+|---|---|
+| List agents | `GET /ssot/agentic/agents` (`limit` 1 to 200, `offset`, `filters`, `orderBy`) |
+| Get / delete agent | `GET` / `DELETE /ssot/agentic/agent/{agentIdOrApiName}` (singular `agent`; `…/agents/{id}` is `NOT_FOUND`) |
+| Create agent | `POST /ssot/agentic/agent`, body `{dataspaceName, label, name, configuration:{profileDmos:[{name, associatedDataGraph?}], contextDataSources:{dataGraphs:[{name}]}}}`. 409 if the name exists |
+| Read associations | `GET /ssot/agentic/agent/{id}/context-pack-definition-associations` |
+| Replace associations | `PUT` the same path, body `{contextPackNames:[…], initialContextPack}`. Omitted packs are removed. `initialContextPack` must be in the list |
+| Validate / activate a pack | `POST /ssot/agentic/context-pack-definitions/{name}/actions/validate` and `/actions/activate`. **Not used here: the owner does these in the UI** |
+
+**The profile DMO must match the agent.** A PUT is rejected, and nothing changes, if a pack's profile DMO doesn't match. A user agent, or an agent without an `agentType`, accepts only packs for the User DMO. An enterprise agent accepts packs for its unified individual DMO, or for Individual if it has no unified DMO. Packs with no profile DMO (the system starter) fit any agent.
+
+**Consequence for our 19 packs (all `ssot__Individual__dlm`):** they need an **Enterprise Agent**. The create call has no `agentType` field, and an agent created through it comes back `USER_AGENT` with `isMemoryGenerationEnabled` false. Tested 2026-12-17: an agent `ACE_Customer_Agent` created with profile DMO `ssot__Individual__dlm` was `USER_AGENT`, and the association PUT failed with `INVALID_API_INPUT` ("These context packs don't match the agent's profile DMO (the User DMO, such as ssot__User__dlm)") for all 19 packs. The test agent was deleted (204). Neither existing agent can take them: `Search Agent Context` is a `USER_AGENT`, and `Cumulus_Assistant_Memory` has no `agentType` and its detail call fails with "Agent Context not found".
+
+**So the Enterprise Agent has to be registered in the UI** (Agent Memory app, Agents, Register; Agent Type = Enterprise Agent; User Profile Object = Individual or Unified Individual). Then associate the packs with the PUT above.
+
+List categories with `GET /services/data/v68.0/ssot/agentic/memory-category`. Registering or associating changes org state, so do it only when the owner says so. Associating **replaces the agent's whole list**, so send the existing packs too.
 
 ## 2. Audience decides who a pack serves
 
@@ -34,7 +49,7 @@ An LLM reads the pack's **Purpose** to set the audience:
 
 A request for the wrong audience returns 404. The pack API returns no audience field, so the setting can't be read back.
 
-Our 19 Purposes all name an internal agent role ("wealth advisor agent", "service agent", "relationship manager agent") and none says "employee". Only `Retail_Client_Context` says "customer". The audience is most likely customers by default, unverified. If a pack should serve employees, say "employee" in the Purpose. If it should serve customers, say "customer" or "client" so it doesn't depend on the default.
+Our 19 Purposes all name an internal agent role ("wealth advisor agent", "service agent", "relationship manager agent") and none said "employee". Only `Retail_Client_Context` said "customer". Because the packs use the Individual profile DMO and can only attach to an Enterprise Agent (section 1), the intended audience is customers. On 2026-12-17 the other 18 Purposes got a closing sentence, "The audience is customers: clients and prospects, not employees." These were PUT as drafts. **Each of the 18 is Active at its old text, with the new text pending as a draft, until the owner re-runs Check for Matching Data and activates.** The `packs/*.md` exports hold the pending text. If a pack should serve employees, say "employee" in the Purpose and use a User Agent with a User-profile pack.
 
 ## 3. Pack limits and annotations
 
@@ -54,7 +69,7 @@ Agent Memory fills `{profile}` itself only in the **starter** pack. In any other
 
 ### `{profile}` test, 2026-12-17
 
-A throwaway Draft (`Zz_Profile_Test`, profile DMO `ssot__Individual__dlm`) with `- account_id {profile}: …` was **accepted by POST** (Draft, version 1). It was deleted (204) and never checked or activated. POST only stores the text. `INVALID_PARAM_BINDING` came from the wizard check on an earlier pack: "Profile parameters must bind the selected profile identity; unified ids require the selected unified DMO id or its identity bridge's UnifiedRecordId__c." So `{profile}` must carry the profile DMO's identity (an Individual id, or a Unified Individual id via `UnifiedRecordId__c`), not a CRM Account id. That makes it unsuitable for our account-keyed packs. A pack keyed on an Individual id could use it, but that was not tested, and only the owner can run the check.
+A throwaway Draft (`Zz_Profile_Test`, profile DMO `ssot__Individual__dlm`) with `- account_id {profile}: …` was **accepted by POST** (Draft, version 1). It was deleted (204) and never checked or activated. POST only stores the text. `INVALID_PARAM_BINDING` came from the wizard check on an earlier pack: "Profile parameters must bind the selected profile identity; unified ids require the selected unified DMO id or its identity bridge's UnifiedRecordId__c." So `{profile}` must carry the profile DMO's identity (an Individual id, or a Unified Individual id via `UnifiedRecordId__c`), not a CRM Account id. That makes it unsuitable for our account-keyed packs. A pack keyed on an Individual id could use it. `Profile_Binding_Test` (Draft, v1) tests that: parameter `individual_id {profile}`, one need `customerName` from `ssot__Individual__dlm` (`ssot__Id__c`, `ssot__FirstName__c`, `ssot__LastName__c`, verified filled on 178,661 of 178,794 rows). **It is waiting for the owner to run Check for Matching Data.** If it reads Ready, `{profile}` works on an Individual id. Then delete the pack (it is a test).
 
 ## 4. Prerequisites for "Check for Matching Data"
 
@@ -78,7 +93,10 @@ Needs the Data Cloud Architect permission set. Fields: Agent Name, API Name, Age
 - **Episodic** memory is conversation summaries. **Semantic** memory is profile facts and preferences. Preferences decay and carry confidence 0.0 to 1.0; inferred ones are capped at 0.75.
 - Extraction triggers: size (about 50% of the LLM window), time, and session close.
 - Memory APIs write with the tag `USER_API`, and an API write cancels an active extraction batch.
-- **Custom memory categories**: up to 10 per data space, each with a curation prompt and agent subscriptions. Names can't start with `sys_`, use letters, numbers and underscores, and name, lifetime and decay are immutable. The endpoint is Connect REST `/services/data/v68.0/ssot/agentic/memory-category` (and `/prompts`), scope `cdp_api`, PUT for updates. The docs' own example is a wealth "Risk Signal". Candidates for this org: a wealth risk signal, a commercial covenant concern, a service escalation preference.
+- **Custom memory categories**: up to 10 per data space, each with a curation prompt and agent subscriptions. Connect REST `/services/data/v68.0/ssot/agentic/memory-category` (and `/prompts`), scope `cdp_api`, PUT for updates.
+  - Create: `POST` with `memoryCategoryName` (letters, numbers, underscores; starts with a letter; no trailing or double underscore; no `sys_` prefix), `label` (1 to 80), `decayDurationSeconds` (0 or more; 0 for DURABLE) and optional `lifetime` (`DECAYING` default or `DURABLE`), `dataspaceName`, `description`. Name, lifetime and decay can't change afterwards. Don't send `status` (400). Returns 201 and the category is `ACTIVE` once provisioned.
+  - A category does nothing until a curation prompt (`POST …/memory-category/prompts` with `label` without spaces, `dataspaceName`, `promptContent`) is associated with it and activated, and an agent subscribes. Neither exists yet, and no agent has memory generation on.
+  - Created 2026-12-17: `Wealth_Risk_Signal` (DECAYING, 90 days = 7,776,000 s), the docs' own "Risk Signal" example. Delete with `DELETE …/memory-category/{name}` if unwanted. Other candidates: a commercial covenant concern, a service escalation preference.
 - Conversation lifecycle: create conversation, create session, add participants, add entries, close session, close conversation.
 - Curated facts and preferences are shared across agents. Conversation data is scoped to agents that took part.
 
@@ -100,6 +118,7 @@ Unstructured files reach a pack through an unstructured connector, a UDLO and a 
 
 ## Open items
 
-1. Which agent should own our packs. `Cumulus_Assistant_Memory` exists with none, but its agent type is not shown in the list output, so audience compatibility is unknown.
-2. Whether `{profile}` compiles on an account-keyed parameter.
-3. Whether the audience of each pack is customers or employees.
+1. **Register an Enterprise Agent in the UI**, then associate the packs (section 1). This is the step that makes the packs usable.
+2. Re-run Check for Matching Data on the 18 packs with pending Purpose drafts, and activate.
+3. Run Check for Matching Data on `Profile_Binding_Test`, then delete it.
+4. Write a curation prompt for `Wealth_Risk_Signal` and decide which agent subscribes.

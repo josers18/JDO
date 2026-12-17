@@ -1,7 +1,7 @@
 # Customer_Satisfaction_Context
 
 ## Purpose
-Gives an agent the client's satisfaction history: CSAT and NPS scores over time with their descriptions, so service and retention conversations reflect how the client has felt.
+Gives an agent the client's satisfaction history: CSAT and NPS scores over time with their descriptions, so service and retention conversations reflect how the client has felt. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client (18 characters, starts with 001)

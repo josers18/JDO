@@ -1,7 +1,7 @@
 # Marketing_Engagement_Context
 
 ## Purpose
-Gives a marketing or next best offer agent a client account's recent email campaign engagement and any bounces or unsubscribes, so outreach respects what the client has already seen and opted out of.
+Gives a marketing or next best offer agent a client account's recent email campaign engagement and any bounces or unsubscribes, so outreach respects what the client has already seen and opted out of. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client account (18 characters, starts with 001)

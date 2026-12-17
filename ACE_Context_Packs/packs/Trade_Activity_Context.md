@@ -1,7 +1,7 @@
 # Trade_Activity_Context
 
 ## Purpose
-Gives an advisor or service agent a view of one client's recent trading: the latest trades and any trades still pending, so conversations reflect what the client has actually been doing in the market.
+Gives an advisor or service agent a view of one client's recent trading: the latest trades and any trades still pending, so conversations reflect what the client has actually been doing in the market. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client (18 characters, starts with 001)

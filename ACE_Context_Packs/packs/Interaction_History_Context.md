@@ -1,7 +1,7 @@
 # Interaction_History_Context
 
 ## Purpose
-Gives an agent a log of the client's recent interactions and meeting notes, such as digital banking sessions and advisor conversations, with purpose, outcome and next steps, so the agent knows what the client has just been doing.
+Gives an agent a log of the client's recent interactions and meeting notes, such as digital banking sessions and advisor conversations, with purpose, outcome and next steps, so the agent knows what the client has just been doing. The audience is customers: clients and prospects, not employees.
 
 ## Parameters
 - account_id: the CRM Account record id of the client (18 characters, starts with 001)
