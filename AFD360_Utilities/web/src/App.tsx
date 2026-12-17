@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Braces, Blocks, Check, DatabaseZap, MessagesSquare, Palette, Settings2 } from "lucide-react";
+import { Braces, Blocks, Brain, Check, DatabaseZap, MessagesSquare, Palette, Settings2 } from "lucide-react";
 import { ConnectModule } from "./connect/ConnectModule";
 import { api } from "./api";
 import { ChatModule } from "./chat/ChatModule";
@@ -7,11 +7,12 @@ import { OrgsPage } from "./admin/OrgsPage";
 import { McpModule } from "./mcp/McpModule";
 import { QueryModule } from "./query/QueryModule";
 import { NotebookModule } from "./notebook/NotebookModule";
+import { AgentMemoryModule } from "./agentMemory/AgentMemoryModule";
 import { THEMES, tokens, useTheme } from "./themes";
 import type { OrgsResponse } from "../../shared/types";
 
-type Module = "chat" | "mcp" | "query" | "notebook" | "connect" | "admin";
-const MODULES: Module[] = ["chat", "mcp", "query", "notebook", "connect", "admin"];
+type Module = "chat" | "mcp" | "query" | "notebook" | "connect" | "memory" | "admin";
+const MODULES: Module[] = ["chat", "mcp", "query", "notebook", "connect", "memory", "admin"];
 const fromHash = (): Module => MODULES.find((m) => location.hash === `#${m}`) ?? "chat";
 
 export function App() {
@@ -57,6 +58,9 @@ export function App() {
         <RailButton label="Notebook" active={module === "notebook"} onClick={() => setModule("notebook")}>
           <img src="/jupyter.svg" width={20} height={20} alt="" />
         </RailButton>
+        <RailButton label="Memory" active={module === "memory"} onClick={() => setModule("memory")}>
+          <Brain size={20} strokeWidth={1.7} />
+        </RailButton>
         <RailButton label="Admin" active={module === "admin"} onClick={() => setModule("admin")}>
           <Settings2 size={20} strokeWidth={1.7} />
         </RailButton>
@@ -75,6 +79,8 @@ export function App() {
           <ConnectModule key={orgs.activeOrgId} orgs={orgs} />
         ) : module === "notebook" ? (
           <NotebookModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
+        ) : module === "memory" ? (
+          <AgentMemoryModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
         ) : (
           <OrgsPage orgs={orgs} onChange={reloadOrgs} />
         )}

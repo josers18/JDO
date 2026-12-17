@@ -6,6 +6,7 @@ import { mcpApi } from "./mcpRoutes.ts";
 import { connectApi } from "./connectRoutes.ts";
 import { queryApi } from "./queryRoutes.ts";
 import { notebookApi } from "./notebookRoutes.ts";
+import { agentMemoryApi } from "./agentMemoryRoutes.ts";
 import { startSandbox } from "./sandbox.ts";
 
 const app = express();
@@ -16,6 +17,7 @@ app.use("/api/mcp", mcpApi);
 app.use("/api/connect", connectApi);
 app.use("/api/query", queryApi);
 app.use("/api/notebook", notebookApi);
+app.use("/api/agent-memory", agentMemoryApi);
 app.use("/api", api);
 
 // Production (and Heroku later): one process serves the built React app too.

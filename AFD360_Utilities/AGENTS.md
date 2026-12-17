@@ -23,10 +23,10 @@ Local test bench for Agentforce and Data 360 APIs that SEs use to demo the raw A
 
 ```
 server/      Express API: Agent API sessions + stream normalizer, MCP client/host, Data 360 query + REST reads,
-             notebook kernels, orgs
-shared/      Pure logic used by both sides (types, sqlAssist, gridView, turnStats, citations, notebookStats)
+             notebook kernels, Agent Memory runtime (agentMemory.ts, agentMemoryRoutes.ts), orgs
+shared/      Pure logic used by both sides (types, sqlAssist, gridView, turnStats, citations, notebookStats, agentMemory)
 web/src/     React app: chat, MCP, query/ (ObjectBrowser, SqlEditor, ApiForm, ResultsGrid in QueryModule, RecordPanel),
-             notebook/ (NotebookModule, CellEditor, CellStatsPanel)
+             notebook/ (NotebookModule, CellEditor, CellStatsPanel), agentMemory/ (AgentMemoryModule)
 python/      Notebook kernel (kernel.py, JSON-lines protocol) and requirements.txt
 test/        vitest suites + recorded Agent API streams (fixtures/*.sse)
 salesforce/  HXL demo metadata deployed to finsdc3 (Apex actions, widgets, Lightning types, AFD360Demo MCP server)
@@ -57,6 +57,13 @@ npm run build && npm start   # single Express process serving web/dist
   cell's execution count. Credentials reach the kernel only as env vars; the cell-facing `org` hides the secret.
   Cell stats (`shared/notebookStats.ts`) are derived from those wire entries only; `Query next batch` pages fold
   into the query before them, so keep that label if the kernel's labels change.
+
+- Agent Memory: `server/agentMemory.ts` signs a JWT-bearer login (RS256, Node `crypto`), exchanges it at
+  `/services/a360/token` for one customer (`xid`) and agent (`aid`, the API name), and calls the Beacon host that
+  exchange returns under `/api/v1/agentic`. Tokens are cached per org, agent and customer; a 401 logs in once more.
+  Beacon wants different data space and agent headers per endpoint family (`Plane` in `agentMemory.ts`). The
+  routes under `/api/agent-memory` return the wire like the Query routes, and the two writes (`/send`, `/close`)
+  refuse without `approved: true`. Body builders and readers are pure functions in `shared/agentMemory.ts`.
 
 # Conventions
 

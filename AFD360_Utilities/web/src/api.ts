@@ -20,6 +20,7 @@ import type {
   TurnUsageResult,
   WireEntry,
 } from "../../shared/types";
+import type { ContextItem, MemoryItem, Turn } from "../../shared/agentMemory";
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -138,6 +139,43 @@ async function mcpCall<T>(path: string, body: unknown): Promise<T & { wire: Wire
   if (!res.ok) throw new McpCallError(data.error ?? `HTTP ${res.status}`, data.wire ?? []);
   return data;
 }
+
+// Agent Memory: same contract as MCP, the Wire entries ride along on every reply and error.
+export class AgentMemoryError extends Error {
+  constructor(message: string, public wire: WireEntry[]) {
+    super(message);
+  }
+}
+
+async function memoryCall<T>(path: string, body: unknown): Promise<T & { wire: WireEntry[] }> {
+  const res = await fetch(`/api/agent-memory${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({ wire: [] }));
+  if (!res.ok) throw new AgentMemoryError(data.error ?? `HTTP ${res.status}`, data.wire ?? []);
+  return data;
+}
+
+export interface ContextPack {
+  contextPackId: string;
+  description?: string;
+  status?: string;
+  dataNeeds?: { name: string; type?: string; description?: string; parameters?: { name: string; type?: string; description?: string }[] }[];
+}
+
+export const memoryApi = {
+  config: (orgId: string) => memoryCall<{ agent: string; subject: string }>("/config", { orgId }),
+  packs: (orgId: string, ownerId: string) => memoryCall<{ packs: ContextPack[] }>("/packs", { orgId, ownerId }),
+  context: (orgId: string, ownerId: string, pack?: string, params?: Record<string, string>, conversationId?: string) =>
+    memoryCall<{ items: ContextItem[]; raw: unknown }>("/context", { orgId, ownerId, pack, params, conversationId }),
+  send: (orgId: string, ownerId: string, turns: Turn[], conversationId?: string) =>
+    memoryCall<{ conversationId: string; created: boolean }>("/send", { orgId, ownerId, turns, conversationId, approved: true }),
+  close: (orgId: string, ownerId: string, conversationId: string) =>
+    memoryCall<{ conversationId: string }>("/close", { orgId, ownerId, conversationId, approved: true }),
+  conversations: (orgId: string, ownerId: string) =>
+    memoryCall<{ conversations: { id: string; name?: string; status?: string; startTime?: string }[] }>("/conversations", { orgId, ownerId }),
+  conversation: (orgId: string, ownerId: string, conversationId: string) => memoryCall<{ conversation: unknown }>("/conversation", { orgId, ownerId, conversationId }),
+  memories: (orgId: string, ownerId: string, category: string) =>
+    memoryCall<{ memories: MemoryItem[]; totalCount: number }>("/memories", { orgId, ownerId, category }),
+};
 
 export type TurnRequest = { kind: "text"; text: string } | { kind: "confirm"; decision: "approve" | "reject"; toolIds?: string[] };
 
