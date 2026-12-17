@@ -65,7 +65,7 @@ Rows come back as `{"data": [...], "metadata": [...]}` on success. An error is a
 
 ## 4. Write the markdown
 
-Copy [PACK_TEMPLATE.md](PACK_TEMPLATE.md). Use real physical column names with their `__c` suffix, filter on one parameter, and add `Limit: N`.
+Copy [PACK_TEMPLATE.md](PACK_TEMPLATE.md). Use real physical column names with their `__c` suffix, filter on one parameter, and add `Limit: N`. Keep to 20 needs or fewer. Name the audience in the Purpose ("customer", "client" or "employee"), because an LLM reads it to decide whom the pack serves.
 
 ## 5. Create the Draft
 
@@ -92,6 +92,7 @@ The response shows `contextPackStatus: Draft`. The `name` and `profileDmo` can't
 2. **Match Needs to Data**, then **Check for Matching Data**. Takes 1 to 3 minutes.
 3. Every need should read **Ready**. For a warning, see [TESTING_AND_VALIDATION.md](TESTING_AND_VALIDATION.md).
 4. When all needs are Ready, activate.
+5. Associate the pack with a registered agent (Agent Memory app, Agents, Context Packs tab). Without this no agent can read it. See [AGENT_MEMORY_REFERENCE.md](AGENT_MEMORY_REFERENCE.md).
 
 Never validate or activate a pack through the API unless the owner says so explicitly.
 
@@ -131,7 +132,7 @@ List the pack ids first and confirm the name. Never print the token.
 
 ## 10. Update the docs
 
-After a pack is Active: re-export it into `packs/`, add a row to [PACK_CATALOG.md](PACK_CATALOG.md), note any new rejected source in [DATA_SOURCES_AND_GAPS.md](DATA_SOURCES_AND_GAPS.md), and add a [CHANGELOG](../../CHANGELOG.md) entry.
+After a pack is Active and associated: re-export it into `packs/`, add a row to [PACK_CATALOG.md](PACK_CATALOG.md), note any new rejected source in [DATA_SOURCES_AND_GAPS.md](DATA_SOURCES_AND_GAPS.md), and add a [CHANGELOG](../../CHANGELOG.md) entry.
 
 ## Changing a DMO to support a pack
 

@@ -8,7 +8,7 @@ This folder holds the 19 packs built so far, the process for building more, and 
 |---|---|
 | Org / dataspace | `jdo-gj9q5q` / `default` |
 | API | `/services/data/v68.0/ssot/agentic/context-pack-definitions` |
-| Packs | 19, all Active as of 2026-12-17 |
+| Packs | 19, all Active as of 2026-12-17. None is associated with an agent yet |
 | Profile DMO | `ssot__Individual__dlm` for every pack |
 | Account key | CRM Account id (`001…`), passed as parameter `account_id` |
 
@@ -29,6 +29,8 @@ flowchart LR
 
 The wizard check and activation happen in the Data 360 UI. Only a person runs them. The API creates and updates Drafts.
 
+Active is not the last step. A pack is used only once it is associated with a registered agent ([AGENT_MEMORY_REFERENCE.md](docs/AGENT_MEMORY_REFERENCE.md#1-a-pack-does-nothing-until-an-agent-uses-it)).
+
 ## Documentation
 
 | Doc | Read it to |
@@ -37,6 +39,7 @@ The wizard check and activation happen in the Data 360 UI. Only a person runs th
 | [docs/PACK_TEMPLATE.md](docs/PACK_TEMPLATE.md) | Copy the markdown template and the wording patterns that compile |
 | [docs/TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md) | Verify data before writing, read wizard results, fix each error code |
 | [docs/PACK_CATALOG.md](docs/PACK_CATALOG.md) | See every pack: needs, source DMOs, join keys, account coverage |
+| [docs/AGENT_MEMORY_REFERENCE.md](docs/AGENT_MEMORY_REFERENCE.md) | Understand Agent Memory itself: agent association, audience rule, limits, annotations, memory, registered agents in the org |
 | [docs/DATA_SOURCES_AND_GAPS.md](docs/DATA_SOURCES_AND_GAPS.md) | See which sources were rejected and why, and known source outages |
 | [AGENTS.md](AGENTS.md) | Conventions and traps for AI agents working here |
 
@@ -46,7 +49,7 @@ The wizard check and activation happen in the Data 360 UI. Only a person runs th
 ACE_Context_Packs/
 ├── README.md
 ├── AGENTS.md
-├── docs/            process, template, testing, catalog, gaps
+├── docs/            process, template, testing, catalog, gaps, Agent Memory reference
 ├── packs/           one .md per pack, exported from the org (source of truth is the org)
 └── tools/
     ├── q.py         run Data 360 SQL through `sf api request rest`

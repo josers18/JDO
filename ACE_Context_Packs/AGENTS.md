@@ -24,7 +24,10 @@ A context pack is markdown that declares the data an agent may pull as named nee
 - **Never validate or activate a pack through the API** unless the owner explicitly says so. Create and PUT Drafts; the owner runs **Check for Matching Data** and activates in the UI.
 - Verify physical columns and the join to the Account id before writing any need. See [TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md).
 - Profile DMO is always `ssot__Individual__dlm`. `UnifiedIndividual__dlm` collapses the compile to one failed `document` need.
-- No `{profile}` annotation on account-keyed parameters.
+- No `{profile}` annotation on account-keyed parameters. POST accepts it, but the wizard check failed with `INVALID_PARAM_BINDING` on it earlier.
+- Say who the audience is in the Purpose ("customer", "client" or "employee"). An internal role alone doesn't set it. See [docs/AGENT_MEMORY_REFERENCE.md](docs/AGENT_MEMORY_REFERENCE.md#2-audience-decides-who-a-pack-serves).
+- At most 20 needs per pack.
+- Never register an agent, associate a pack, or deregister an agent without the owner's say-so. Deregistering deletes memories irreversibly.
 - Keep every existing field mapping unchanged. Show the plan before touching mappings; map a field before creating its relationship.
 - `name` and `profileDmo` can't change after creation. To rename, create a new pack and delete the old one after listing both ids.
 - Never print access tokens.
@@ -35,10 +38,11 @@ A context pack is markdown that declares the data an agent may pull as named nee
 - Counting empty strings as filled. Check `col <> ''`.
 - Filtering on a flag column with nulls (`ssot__IsClosed__c`). Filter on stage text.
 - Unqualified columns in a join need.
+- Treating Active as done. None of the 19 packs is associated with an agent, so no agent can read them.
 - Assuming PUT on an Active pack changes the live pack. It stores `draftRawContent` and bumps the version; the owner must re-check and activate.
 - Querying a DMO fed by a dead federated DLO. Check each DLO's `COUNT(*)` before blaming the pack.
 - `sf org display --json` returns control characters and `[REDACTED]` tokens; use `show-access-token` and extract with `grep -Eo '00D[A-Za-z0-9!._-]+'`.
 
 # Related docs
 
-[docs/PACK_CATALOG.md](docs/PACK_CATALOG.md) · [docs/DATA_SOURCES_AND_GAPS.md](docs/DATA_SOURCES_AND_GAPS.md) · [docs/PACK_TEMPLATE.md](docs/PACK_TEMPLATE.md) · [../docs/INDEX.md](../docs/INDEX.md) · [../Semantic_Models/AGENTS.md](../Semantic_Models/AGENTS.md) (sibling REST-driven Data 360 project)
+[docs/AGENT_MEMORY_REFERENCE.md](docs/AGENT_MEMORY_REFERENCE.md) · [docs/PACK_CATALOG.md](docs/PACK_CATALOG.md) · [docs/DATA_SOURCES_AND_GAPS.md](docs/DATA_SOURCES_AND_GAPS.md) · [docs/PACK_TEMPLATE.md](docs/PACK_TEMPLATE.md) · [../docs/INDEX.md](../docs/INDEX.md) · [../Semantic_Models/AGENTS.md](../Semantic_Models/AGENTS.md) (sibling REST-driven Data 360 project)

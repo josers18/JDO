@@ -6,7 +6,7 @@
 # Pack_Name
 
 ## Purpose
-One or two sentences: who the agent is and what the pack lets it answer.
+One or two sentences: who the agent is, whom it serves (say "customer" or "client", or "employee") and what the pack lets it answer.
 
 ## Parameters
 - account_id: the CRM Account record id of the client (18 characters, starts with 001)
@@ -22,6 +22,8 @@ Rules the matcher is strict about:
 
 - Section order is fixed: `# Name`, `## Purpose`, `## Parameters`, `## Data Needs`.
 - Each parameter is `- name: description`. Do **not** add a `{profile}` annotation to an account-keyed parameter. It fails with `INVALID_PARAM_BINDING`.
+- At most 20 needs per pack. `Limit` defaults to 20.
+- The Purpose sets the audience. "customer", "member" or "client" gives customers; "employee" gives employees. An internal role such as "advisor" alone does not reliably set employees, and unclear defaults to customers.
 - Each need is a `### camelCaseName`, then **one prose paragraph**, then a blank line, then `Limit: N`.
 - Use the exact physical column names, including `__c`. Put the DMO API name first (`From ssot__Case__dlm, …`).
 - End the paragraph with `Return no records when none exist.`

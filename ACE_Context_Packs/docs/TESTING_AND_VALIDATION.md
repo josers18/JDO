@@ -17,7 +17,7 @@ Checklist:
 
 ## 2. Wizard check (a person runs it)
 
-**Check for Matching Data** reads each need and returns **Ready** or **Warning**. A pack is healthy when it reads "N of N data needs ready". The check takes 1 to 3 minutes. Only after that does the API show `draftDataNeeds`.
+**Check for Matching Data** reads each need and returns **Ready** or **Warning**. A pack is healthy when it reads "N of N data needs ready". The check takes 1 to 3 minutes and can time out. It needs Salesforce Catalog, Metadata Knowledge Graph and Semantic Enrichments, and the stream mappings must put the data in the catalog. Only after that does the API show `draftDataNeeds`.
 
 ## 3. Read back
 
@@ -28,7 +28,7 @@ Checklist:
 | Symptom | Cause | Fix |
 |---|---|---|
 | Whole pack compiles to one failed `document` need | Profile DMO is `UnifiedIndividual__dlm` | Use `ssot__Individual__dlm` and recreate the pack |
-| `INVALID_PARAM_BINDING` | `{profile}` annotation on an account-keyed parameter | Remove the annotation |
+| `INVALID_PARAM_BINDING` | `{profile}` annotation on an account-keyed parameter. POST accepts the text (re-tested 2026-12-17 on a deleted throwaway Draft), so it only fails at the wizard check | Remove the annotation |
 | `WAII_ERROR` HTTP 500 | A requested column exists on the DMO but has no physical data | Verify with `COUNT(col)`; drop the column. `Lead_Context` lost `ssot__LeadScore__c`, `ssot__ExpressedInterestText__c`, `ssot__PotentialValueAmt__c` and `ssot__LastActivityDate__c` this way |
 | `NOT_A_SELECT` | Wording the matcher turned into a non-SELECT; can be transient | Reword to match a need that compiled. `Retail_Client_Context.callSentiment` passed after using Commercial's column list |
 | `WAII_NO_SQL` | The matcher distrusts a flag filter and drops requested fields | Filter on text values instead. `ssot__IsClosed__c` is null on 2,084 opportunities, so `Opportunity_Pipeline_Context` filters on the stage name |
