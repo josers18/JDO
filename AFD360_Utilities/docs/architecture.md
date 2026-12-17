@@ -154,8 +154,31 @@ Tests:
   - **Cells** (`CellEditor.tsx`, CodeMirror Python): Shift+Enter runs and moves on, ⌘/Ctrl+Enter runs in place,
     Run all stops at the first error. Code (not outputs) is saved per org in `localStorage`. The starter
     notebook connects, groups `UnifiedssotAccountAcc__dlm` by risk tolerance into `df`, and charts it.
+- **Memory** (`web/src/agentMemory/`, `server/agentMemory.ts`, `server/agentMemoryRoutes.ts`, `shared/agentMemory.ts`):
+  - **Two planes.** Agent Memory's configuration (agents, packs, categories, prompts) lives on the org's Connect API
+    and isn't touched here. This module uses the runtime plane, "Beacon", at the host the token exchange returns.
+  - **Tokens.** A JWT-bearer login with the org's Agent Memory app (RS256 assertion signed with its private key),
+    then `POST /services/a360/token` with `grant_type=urn:salesforce:grant-type:external:cdp`, the login token as
+    `subject_token`, `aid` (the agent's API name; a record id returns `access_denied`) and `xid` (the customer). The
+    result's `instance_url` has no scheme. Both tokens are cached server-side per org, agent and customer.
+  - **Why a JWT app.** Reads (context, packs, conversations, memories) work with any Data Cloud scope, but writes
+    return 403 "Missing required scopes" without `cdp_ingest_api`. The JWT login also fails without the
+    `refresh_token` scope. The Agent API app can't be reused: the exchange rejects its JWT-format tokens.
+  - **Endpoints.** Under `/api/v1/agentic`: `POST /context` (default, or a pack with `context_pack` and `params`),
+    `GET /runtime-context-packs`, `POST /conversations`, `/conversations/{id}/sessions`, `.../participants`,
+    `/entries` and `/close`, `GET /conversations` and `/conversations/{id}`, `GET /memory`. The headers differ per
+    family: ingest uses `dataspace`, `owner_id` and `agent_id`, context uses `ctx-dataspace-ds_name` and `agent_id`,
+    reads use `x-sfdc-dataspace` and `agent_id`.
+  - **Writes.** Starting a conversation takes four calls (conversation, session, agent participant, entries; the
+    conversation and session share one id, as in the SDK). Closing takes two (session, conversation). Both writes
+    need `approved: true`, which the UI sends after an inline Approve. Closing is what lets extraction run: a
+    closed test conversation produced its `Wealth_Risk_Signal` memory in about a minute and a half.
+  - **Reads.** A memory category reads back only if the agent is subscribed to it (otherwise 403 "Access forbidden").
+    The customer picker reuses the Connect module's record picker on `ssot__Individual__dlm`; a pack's account
+    parameter defaults to the same id, since the Individual id is the CRM Account id in finsdc3.
 - **Admin → Orgs:** add, edit, delete, test and activate org profiles. Each org can also hold an optional Data Cloud
-  app (key and secret, encrypted like the main secret) for the Notebook.
+  app (key and secret, encrypted like the main secret) for the Notebook, and an optional Agent Memory app (key, user,
+  agent API name and PEM private key, encrypted) for the Memory module.
 - **Theme picker:** 17 runtime themes (`themes.ts`), at the foot of the rail. HXL cards follow the active theme.
 
 ## Server routes
@@ -169,6 +192,8 @@ Tests:
 | `/api/connect/catalog`, `/api/connect/call` | Read the operation catalog or send one catalog-defined Connect REST request with masked Wire telemetry |
 | `/api/query/data-spaces`, `/catalog`, `/run`, `/status`, `/rows`, `/cancel` | Data 360 Query API: data spaces, object catalog, SQL submit, polling, paging, cancel. Each response carries its `wire` entries |
 | `/api/query/read` | REST reads: data graph, calculated insight, profile, Universal ID lookup |
+| `/api/agent-memory/config`, `/packs`, `/context`, `/conversations`, `/conversation`, `/memories` | Agent Memory reads for one customer and the org's registered agent. Each response carries its `wire` entries |
+| `/api/agent-memory/send`, `/close` | Agent Memory writes (start or extend a conversation, close it). Refused without `approved: true` |
 | `/api/notebook/status`, `/run`, `/interrupt`, `/restart` | Notebook kernel for an org: status (starts it), run a cell (outputs plus masked `wire`), interrupt, restart |
 | `/api/mcp/hxl`, `/hxl-runtime` | HXL cards for an agent action output, and the HXL runtime page |
 

@@ -1,0 +1,81 @@
+import crypto from "node:crypto";
+import { describe, expect, it } from "vitest";
+import {
+  SAFE_CATEGORY,
+  SAFE_ID,
+  contextBody,
+  contextItems,
+  conversationBody,
+  entriesBody,
+  memoryItems,
+  sessionBody,
+} from "../shared/agentMemory.ts";
+import { jwtAssertion } from "../server/agentMemory.ts";
+
+const now = new Date("2026-12-17T10:00:00.000Z");
+
+describe("agent memory bodies", () => {
+  it("builds a conversation the way the SDK does", () => {
+    const b = conversationBody({ conversationId: "afd-1", ownerId: "001X", name: "Chat" });
+    expect(b).toMatchObject({ conversationId: "afd-1", conversationOwnerId: "001X", ownerType: "individual", channel: { type: "web", id: "agent-sdk" } });
+    expect(b.variable).toMatchObject({ ConversationState: "ACTIVE", ExternalRecordId: "ext-afd-1" });
+  });
+
+  it("puts the customer in the session as its owner", () => {
+    expect(sessionBody({ sessionId: "s", ownerId: "001X", now }).participants[0]).toMatchObject({ id: "001X", type: "individual", role: "owner", endTime: null });
+  });
+
+  it("orders entries a second apart and pairs each agent reply with the message before it", () => {
+    const { entries } = entriesBody({
+      sessionId: "s", ownerId: "001X", agentId: "Agent_A", now,
+      turns: [{ role: "user", text: "hi" }, { role: "agent", text: "hello" }, { role: "user", text: "more" }],
+    });
+    expect(entries.map((e) => [e.type, e.role, e.participantId, e.timestamp])).toEqual([
+      ["user_message", "owner", "001X", "2026-12-17T10:00:00.000Z"],
+      ["agent_response", "participant", "Agent_A", "2026-12-17T10:00:01.000Z"],
+      ["user_message", "owner", "001X", "2026-12-17T10:00:02.000Z"],
+    ]);
+    expect(entries[0].interactionId).toBe(entries[1].interactionId);
+    expect(entries[2].interactionId).not.toBe(entries[0].interactionId);
+  });
+
+  it("scopes the context to a pack only when one is named", () => {
+    const base = { conversationId: "c", ownerId: "001X", agentId: "Agent_A" };
+    expect(contextBody(base)).not.toHaveProperty("context_pack");
+    expect(contextBody({ ...base, pack: "Account_Profile_Context", params: { account_id: "001X" } })).toMatchObject({ context_pack: "Account_Profile_Context", params: { account_id: "001X" } });
+  });
+});
+
+describe("agent memory readers", () => {
+  it("reads a pack entry as text and a default source by its remaining fields", () => {
+    expect(contextItems({ userContext: [{ entry: "Need[1]{a}\n 1", sourceType: "Need", status: "SUCCESS" }, { sourceType: "facts", status: "SUCCESS", content: "x" }] })).toEqual([
+      { sourceType: "Need", status: "SUCCESS", text: "Need[1]{a}\n 1" },
+      { sourceType: "facts", status: "SUCCESS", text: JSON.stringify({ content: "x" }, null, 2) },
+    ]);
+    expect(contextItems(undefined)).toEqual([]);
+  });
+
+  it("tolerates an empty or odd memory list", () => {
+    expect(memoryItems({})).toEqual({ memories: [], totalCount: 0 });
+    expect(memoryItems({ memories: [{ memoryId: "m1", content: "c" }], totalCount: 4 })).toEqual({ memories: [{ memoryId: "m1", content: "c" }], totalCount: 4 });
+  });
+
+  it("only accepts ids and categories that are safe in a path or header", () => {
+    expect(SAFE_ID.test("001am00000qvjsCAAQ")).toBe(true);
+    expect(SAFE_ID.test("../x")).toBe(false);
+    expect(SAFE_ID.test("a b")).toBe(false);
+    expect(SAFE_CATEGORY.test("Wealth_Risk_Signal")).toBe(true);
+    expect(SAFE_CATEGORY.test("a&b=c")).toBe(false);
+  });
+});
+
+describe("jwt assertion", () => {
+  it("is an RS256 JWT the app's certificate can verify", () => {
+    const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const jwt = jwtAssertion("KEY", "me@org", privateKey.export({ type: "pkcs8", format: "pem" }).toString(), 1_800_000_000_000);
+    const [h, c, s] = jwt.split(".");
+    expect(JSON.parse(Buffer.from(h, "base64url").toString())).toEqual({ alg: "RS256", typ: "JWT" });
+    expect(JSON.parse(Buffer.from(c, "base64url").toString())).toEqual({ iss: "KEY", sub: "me@org", aud: "https://login.salesforce.com", exp: 1_800_000_180 });
+    expect(crypto.verify("RSA-SHA256", Buffer.from(`${h}.${c}`), publicKey, Buffer.from(s, "base64url"))).toBe(true);
+  });
+});
