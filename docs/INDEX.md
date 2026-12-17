@@ -23,6 +23,7 @@
 
 | Project | Doc index (start here) | README | Artifacts |
 |---------|------------------------|--------|-----------|
+| ACE_Context_Packs | [README](../ACE_Context_Packs/README.md) | [README](../ACE_Context_Packs/README.md) | [AGENTS.md](../ACE_Context_Packs/AGENTS.md) · [creating a pack](../ACE_Context_Packs/docs/CREATING_A_PACK.md) · [template](../ACE_Context_Packs/docs/PACK_TEMPLATE.md) · [testing](../ACE_Context_Packs/docs/TESTING_AND_VALIDATION.md) · [catalog](../ACE_Context_Packs/docs/PACK_CATALOG.md) · [gaps](../ACE_Context_Packs/docs/DATA_SOURCES_AND_GAPS.md) |
 | Customer_Hydration | [INDEX](../Customer_Hydration/docs/INDEX.md) | [README](../Customer_Hydration/README.md) | [AGENTS.md](../Customer_Hydration/AGENTS.md) (artifact context) · [briefs](../Customer_Hydration/docs/BANKER_BRIEFS.md) |
 | Customer_Documents | [DOCUMENTS](../Customer_Documents/docs/DOCUMENTS.md) | [README](../Customer_Documents/README.md) | [Artifacts](../Customer_Documents/docs/ARTIFACTS.md) · [generated PDFs](../Customer_Documents/documents/README.md) |
 | Snowflake | [README](../Snowflake/README.md) | [README](../Snowflake/README.md) | [Artifacts](../Snowflake/docs/ARTIFACTS.md) · [Architecture](../Snowflake/docs/ARCHITECTURE.md) · [Processes](../Snowflake/docs/PROCESSES.md) |
