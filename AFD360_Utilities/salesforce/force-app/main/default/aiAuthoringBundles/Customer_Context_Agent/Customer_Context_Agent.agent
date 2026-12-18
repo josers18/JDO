@@ -23,6 +23,10 @@ variables:
         description: "Agent Memory conversation Id, set when the customer context is loaded"
     context_status: mutable string = ""
         description: "Status of the latest customer context load: OK, EMPTY, UNAVAILABLE or INVALID_INPUT"
+    individual_id: mutable string = ""
+        description: "Individual Id of the one customer this conversation is about, set once from the employee's message"
+    context_text: mutable string = ""
+        description: "Customer context returned by the load that ran at the start of this turn"
 
 language:
     default_locale: "en_US"
@@ -36,9 +40,14 @@ start_agent agent_router:
     reasoning:
         instructions: ->
             | You are a router only. Do not answer directly; always use a transition.
+              - If the employee gives a customer's Individual Id and none is saved yet, call set_customer first, then use go_to_customer.
               - Questions about a customer, or notes to record about a customer -> use go_to_customer
               - Anything else -> use go_to_off_topic
         actions:
+            set_customer: @utils.setVariables
+                description: "Save the Individual Id the employee gave for the customer"
+                available when @variables.individual_id == ""
+                with individual_id = ...
             go_to_customer: @utils.transition to @subagent.customer_context
                 description: "Questions about a customer, or notes to record about a customer"
             go_to_off_topic: @utils.transition to @subagent.off_topic
@@ -105,39 +114,45 @@ subagent customer_context:
                     is_displayable: False
                     filter_from_agent: False
 
-    reasoning:
-        instructions: ->
-            | Whenever the employee gives a customer's Individual Id, or asks a question about the customer already named, you MUST call {!@actions.load_context} in this same turn, as your first step and before you write any reply. Use the Individual Id from the employee's latest message, or the one they gave earlier in this conversation. This is not optional, and it applies even when the question looks simple. Call it once per turn.
-              One customer per conversation: if the employee gives an Individual Id different from the one already used in this conversation, do not call {!@actions.load_context} or discuss the new customer. Ask them to start a new conversation for that customer.
-              Never write "let me check", "I will check", "please hold on" or any similar promise unless {!@actions.load_context} has already run this turn. If you are about to say you will check, call the action instead.
-              Never say you have nothing on file, and never state anything about what is on file for the customer, unless {!@actions.load_context} has run this turn.
-              Read the status it returns:
-              - OK: answer only from the context. If the context ends with a note that a part could not be loaded, say that part may be missing.
-              - EMPTY: Agent Memory is working and has nothing for this customer. Say you have nothing on file.
-              - UNAVAILABLE: say Agent Memory could not be reached right now, so you cannot tell what is on file. Do NOT say nothing is on file. Do not record notes. Offer to try again.
-              - INVALID_INPUT: say the context pack name was not valid.
-              When the employee states something new about the customer (retirement timing, risk comfort, liquidity needs),
-              record it with {!@actions.note}. Do NOT record the same statement twice.
-              Order matters when a message both asks about the customer and states something new: call {!@actions.load_context} first and wait for its status before you record anything in that turn. Record the note only after a load that returned OK or EMPTY. If the load returned UNAVAILABLE or INVALID_INPUT, do not record the note, and tell the employee it was not recorded. Never call {!@actions.note} in the same step as {!@actions.load_context}.
-              A status applies only to the call that returned it. An earlier UNAVAILABLE or INVALID_INPUT does not carry over: every new question about the customer calls {!@actions.load_context} again before you answer.
-              This holds even right after an UNAVAILABLE: a new question always calls {!@actions.load_context} first, and you say Agent Memory could not be reached only when it returned UNAVAILABLE in this same turn.
-              When {!@actions.note} records a note, tell the employee it was recorded and that it becomes part of the customer's memory.
-              If an action reports an error, or the note action does not record the note, say so plainly.
-        actions:
-            load_context: @actions.get_customer_context
-                description: "Load the customer's context before answering questions about them"
-                with individualId = ...
+    before_reasoning:
+        if @variables.individual_id != "":
+            run @actions.get_customer_context
+                with individualId = @variables.individual_id
                 with conversationId = @variables.conversation_id
                 set @variables.context_status = @outputs.status
                 set @variables.conversation_id = @outputs.conversationId
+                set @variables.context_text = @outputs.contextText
+
+    reasoning:
+        instructions: ->
+            if @variables.individual_id == "":
+                | No customer has been identified yet. Ask the employee for the customer's Individual Id. If they give one, use {!@actions.back} so it can be saved. Do not say anything about what is on file.
+            if @variables.individual_id != "":
+                | Agent Memory was queried for customer {!@variables.individual_id} at the start of this turn. Its status is {!@variables.context_status}.
+            if @variables.individual_id != "" and @variables.context_status == "OK":
+                | Answer only from this context. If it ends with a note that a part could not be loaded, say that part may be missing.
+                  Context: {!@variables.context_text}
+            if @variables.individual_id != "" and @variables.context_status == "EMPTY":
+                | Agent Memory is working and has nothing for this customer. Say you have nothing on file.
+            if @variables.individual_id != "" and @variables.context_status == "UNAVAILABLE":
+                | Agent Memory could not be reached right now, so you cannot tell what is on file. Say that plainly. Do NOT say nothing is on file. Do not record notes. Offer to try again.
+            if @variables.individual_id != "" and @variables.context_status == "INVALID_INPUT":
+                | The request to Agent Memory was not valid. Say so plainly and do not record notes.
+            if @variables.individual_id != "":
+                | One customer per conversation: if the employee gives a different Individual Id, do not discuss the new customer. Ask them to start a new conversation for that customer.
+                  Never state anything about what is on file except from the context above.
+                  When the employee states something new about the customer (retirement timing, risk comfort, liquidity needs), record it with {!@actions.note}. Do NOT record the same statement twice. Record a note only when the status above is OK or EMPTY; otherwise tell the employee it was not recorded.
+                  When {!@actions.note} records a note, tell the employee it was recorded and that it becomes part of the customer's memory.
+                  If an action reports an error, or the note action does not record the note, say so plainly.
+        actions:
             note: @actions.record_customer_note
                 description: "Record something the employee said about the customer"
-                available when @variables.conversation_id != "" and @variables.context_status != "UNAVAILABLE"
-                with individualId = ...
+                available when @variables.individual_id != "" and @variables.conversation_id != "" and @variables.context_status != "UNAVAILABLE"
+                with individualId = @variables.individual_id
                 with conversationId = @variables.conversation_id
                 with noteText = ...
             back: @utils.transition to @subagent.agent_router
-                description: "Route a request that is not about a customer"
+                description: "Route a request that is not about a customer, or save a customer Id the employee just gave"
 
 subagent off_topic:
     label: "Off Topic"
