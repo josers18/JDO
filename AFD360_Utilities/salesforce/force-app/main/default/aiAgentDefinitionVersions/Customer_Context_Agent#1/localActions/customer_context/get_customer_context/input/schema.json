@@ -1,0 +1,21 @@
+{
+  "required" : [ "individualId" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "contextPack" : {
+      "title" : "Context Pack",
+      "description" : "Optional context pack name; blank returns the default context",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "individualId" : {
+      "title" : "Individual Id",
+      "description" : "Individual Id of the customer",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

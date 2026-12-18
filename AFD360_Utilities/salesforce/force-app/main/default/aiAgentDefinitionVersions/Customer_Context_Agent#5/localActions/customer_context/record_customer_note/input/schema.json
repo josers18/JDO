@@ -1,0 +1,28 @@
+{
+  "required" : [ "individualId", "conversationId", "noteText" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "conversationId" : {
+      "title" : "Conversation Id",
+      "description" : "Agent Memory conversation Id from the context load",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "individualId" : {
+      "title" : "Individual Id",
+      "description" : "Individual Id of the customer",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "noteText" : {
+      "title" : "Note Text",
+      "description" : "What the employee said about the customer, in their words",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}
