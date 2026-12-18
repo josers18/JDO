@@ -55,6 +55,24 @@ describe("agent memory readers", () => {
     expect(contextItems(undefined)).toEqual([]);
   });
 
+  it("takes the source conversation and score from a memory", () => {
+    const { memories } = memoryItems({ memories: [{ memoryId: "m1", content: "x", metadata: { conversation_id: "afd-1" }, score: 0.8 }] });
+    expect(memories[0]).toMatchObject({ conversationId: "afd-1", score: 0.8 });
+  });
+
+  it("omits provenance when metadata is absent or null, without throwing", () => {
+    const { memories } = memoryItems({ memories: [{ memoryId: "m1", content: "x" }, { memoryId: "m2", content: "y", metadata: null }] });
+    expect(memories[0].conversationId).toBeUndefined();
+    expect(memories[1].conversationId).toBeUndefined();
+    expect(memories[0].score).toBeUndefined();
+  });
+
+  it("reports a failed pack data need with its status and error", () => {
+    const [item] = contextItems({ userContext: [{ dataNeedName: "personProfile", status: "Failed", errorMessage: "The data need failed." }] });
+    expect(item.status).toBe("Failed");
+    expect(item.text).toContain("The data need failed.");
+  });
+
   it("tolerates an empty or odd memory list", () => {
     expect(memoryItems({})).toEqual({ memories: [], totalCount: 0 });
     expect(memoryItems({ memories: [{ memoryId: "m1", content: "c" }], totalCount: 4 })).toEqual({ memories: [{ memoryId: "m1", content: "c" }], totalCount: 4 });
