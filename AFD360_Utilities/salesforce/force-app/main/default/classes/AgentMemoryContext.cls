@@ -24,6 +24,13 @@ public with sharing class AgentMemoryContext {
         res.hasContext = false;
         res.status = UNAVAILABLE;
         res.contextText = UNAVAILABLE_TEXT;
+        // The session's own id (if safe) is handed back on every outcome, including an outage, so the agent keeps it.
+        // Notes are kept off by the agent through status, not by clearing the id.
+        String passedId = String.isBlank(req.conversationId) ? null : req.conversationId.trim();
+        if (!AgentMemoryClient.isSafeId(passedId)) {
+            passedId = null;
+        }
+        res.conversationId = passedId;
         try {
             String pack = String.isBlank(req.contextPack) ? null : req.contextPack.trim();
             if (pack != null && !AgentMemoryClient.isSafeId(pack)) {
@@ -33,8 +40,7 @@ public with sharing class AgentMemoryContext {
             }
             AgentMemoryClient.Session session = AgentMemoryClient.open(req.individualId);
             // Reuse the id from an earlier load in this session so the session stays one Agent Memory conversation.
-            String passedId = String.isBlank(req.conversationId) ? null : req.conversationId.trim();
-            String conversationId = AgentMemoryClient.isSafeId(passedId) ? passedId : AgentMemoryClient.newConversationId();
+            String conversationId = passedId != null ? passedId : AgentMemoryClient.newConversationId();
             Map<String, Object> body = new Map<String, Object>{
                 'conversation_id' => conversationId,
                 'owner_id' => session.ownerId,
@@ -145,7 +151,7 @@ public with sharing class AgentMemoryContext {
     public class Result {
         @InvocableVariable(label='Context Text' description='What Agent Memory knows about the customer')
         public String contextText;
-        @InvocableVariable(label='Conversation Id' description='Id to pass to the note action so notes attach to this conversation')
+        @InvocableVariable(label='Conversation Id' description='Id to pass to the note action so notes attach to this conversation. On UNAVAILABLE or INVALID_INPUT it is the id that was passed in (null if none), never a new one')
         public String conversationId;
         @InvocableVariable(label='Has Context' description='True when Agent Memory returned any context')
         public Boolean hasContext;

@@ -222,13 +222,40 @@ private class AgentMemoryTest {
         System.assertEquals(out[0].conversationId, sent.get('conversation_id'));
     }
 
-    // An outage still returns no id, so notes stay off even when the session already had one.
+    // An outage hands the session's own id back (never a new one), so the agent keeps it; the agent gates notes on status.
     @IsTest
-    static void contextOutageWithPassedIdReturnsNoId() {
+    static void contextOutageWithPassedIdKeepsThePassedId() {
         BeaconMock mock = arm();
         mock.contextStatus = 500;
         AgentMemoryContext.Request req = ctxRequest(null);
         req.conversationId = 'afd-abc123';
+        Test.startTest();
+        List<AgentMemoryContext.Result> out = AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ req });
+        Test.stopTest();
+        System.assertEquals('UNAVAILABLE', out[0].status);
+        System.assertEquals(false, out[0].hasContext);
+        System.assertEquals('afd-abc123', out[0].conversationId);
+    }
+
+    @IsTest
+    static void contextTokenFailureWithPassedIdKeepsThePassedId() {
+        BeaconMock mock = arm();
+        mock.a360Status = 400;
+        AgentMemoryContext.Request req = ctxRequest(null);
+        req.conversationId = 'afd-abc123';
+        Test.startTest();
+        List<AgentMemoryContext.Result> out = AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ req });
+        Test.stopTest();
+        System.assertEquals('UNAVAILABLE', out[0].status);
+        System.assertEquals('afd-abc123', out[0].conversationId);
+    }
+
+    @IsTest
+    static void contextOutageWithUnsafePassedIdReturnsNoId() {
+        BeaconMock mock = arm();
+        mock.contextStatus = 500;
+        AgentMemoryContext.Request req = ctxRequest(null);
+        req.conversationId = 'bad id/..';
         Test.startTest();
         List<AgentMemoryContext.Result> out = AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ req });
         Test.stopTest();

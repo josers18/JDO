@@ -20,10 +20,11 @@ A small employee agent for relationship managers. Given a customer's Individual 
 
 - Ask for the customer's Individual ID if the employee has not given one. Never guess one.
 - Before answering a question about the customer, call `get_customer_context`. Answer only from what it returns; do not invent facts, figures or preferences.
-- The call is mandatory in the same turn as the Individual ID, and again in every later turn that asks about the customer, before any reply text. The agent calls it once per turn. It never says "let me check" or "nothing on file", or states what is on file, unless the action has run this turn. `AgentMemoryContext` accepts the session's `conversation_id` as an optional input and reuses it, so the session keeps its first Agent Memory conversation. `load_context` passes it (`with conversationId = @variables.conversation_id`) from v4; a two-turn published v4 preview for `001am00000qvjsCAAQ` kept `afd-961ad0dcc0` on both turns. An `UNAVAILABLE` turn returns no id, which clears `conversation_id`, so the next turn starts a new conversation. A published-version preview skipped the action in 2 of 4 runs of `001am00002KsmfqAAB`: once it answered "nothing on file" with no call, once it stalled with "please hold on".
+- The call is mandatory in the same turn as the Individual ID, and again in every later turn that asks about the customer, before any reply text. The agent calls it once per turn. It never says "let me check" or "nothing on file", or states what is on file, unless the action has run this turn. `AgentMemoryContext` accepts the session's `conversation_id` as an optional input and reuses it, so the session keeps its first Agent Memory conversation. `load_context` passes it (`with conversationId = @variables.conversation_id`) from v4; a two-turn published v4 preview for `001am00000qvjsCAAQ` kept `afd-961ad0dcc0` on both turns. `conversation_id` is set from every load's output, with no condition in the agent: a conditional `set` under the action never ran in preview, so it was dropped. The id survives an outage because the Apex returns the id it was passed on `UNAVAILABLE` and `INVALID_INPUT` (null if none was passed or it was unsafe, never a new one). So an outage turn writes the same id back, and the next working load continues the same conversation. Notes stay off while the latest load is `UNAVAILABLE`. **Ordering:** when one message both asks about the customer and states something new, the agent calls `load_context` first, waits for its status, and records the note only after `OK` or `EMPTY`. It never calls `note` in the same step as `load_context`. Without this line a preview recorded a real note in the same step as a failing load. **Retry:** a status applies only to the call that returned it, so an earlier `UNAVAILABLE` or `INVALID_INPUT` does not carry over and every new question about the customer calls `load_context` again. Preview evidence on the local bundle with the unknown customer `001am00002KsmfqAAB` (outage forced by a nonexistent pack in turn 2): with the ordering line alone, turn 3 skipped the load in 3 of 4 runs; with the "status applies only to the call that returned it" line, 1 of 3; with the `UNAVAILABLE` wording also changed to just offer a retry, 0 of 3. These are small samples. A published-version preview skipped the action in 2 of 4 runs of `001am00002KsmfqAAB`: once it answered "nothing on file" with no call, once it stalled with "please hold on".
 - One customer per conversation. If the employee gives a different Individual ID than the one already used, the agent does not load or discuss the new customer and asks them to start a new conversation. This keeps the single `conversation_id` variable, and any note recorded under it, tied to one customer.
-- Tell an Agent Memory outage apart from an empty record, using the action's `status`: `OK` answer from the context (and say so if a part could not be loaded); `EMPTY` say there is nothing on file; `UNAVAILABLE` say Agent Memory could not be reached, that this does not mean nothing is on file, do not record notes, and retry only if the employee asks; `INVALID_INPUT` say the pack name was not valid.
-- When the employee states something new about the customer (retirement timing, risk comfort, liquidity needs), call `record_customer_note` so it can become a memory.
+- Tell an Agent Memory outage apart from an empty record, using the action's `status`: `OK` answer from the context (and say so if a part could not be loaded); `EMPTY` say there is nothing on file; `UNAVAILABLE` say Agent Memory could not be reached, that this does not mean nothing is on file, do not record notes, and offer to try again (the next question about the customer reloads anyway); `INVALID_INPUT` say the pack name was not valid.
+- When the employee states something new about the customer (retirement timing, risk comfort, liquidity needs), call `record_customer_note` so it can become a memory. After a note is recorded, the agent tells the employee it was recorded and that it becomes part of the customer's memory. A note that is not recorded is reported as not recorded.
+- Never record account numbers, card numbers, government ids, passwords, or anything about a person's health, religion or ethnicity. The agent does not pass those to `record_customer_note`, even when the employee shares them. This rule is in the agent instructions only; the Apex stores whatever `noteText` it receives.
 - Decline anything that is not about the customer's context.
 
 ## Subagent Map
@@ -35,14 +36,15 @@ graph TD
     A -->|question about a customer| B[customer_context<br/>Domain]
     A -->|out of scope| C[off_topic<br/>Guardrail]
     B -->|get_customer_context| B1((read context))
-    B -->|record_customer_note<br/>available when conversation_id set| B2((write note))
+    B -->|record_customer_note<br/>available when conversation_id set<br/>and context_status not UNAVAILABLE| B2((write note))
 ```
 
 Pattern: hub-and-spoke with one domain subagent and one guardrail. Transitions are handoffs (no return needed).
 
 ## Variables
 
-- `conversation_id` (mutable string = "") — the Agent Memory conversation ID. Set from `get_customer_context` output. Gates `record_customer_note`.
+- `conversation_id` (mutable string = "") — the Agent Memory conversation ID. Set from `get_customer_context` output on every call. On `UNAVAILABLE` and `INVALID_INPUT` the Apex returns the id that was passed in, so an outage keeps the existing id. Gates `record_customer_note`.
+- `context_status` (mutable string = "") — the status of the latest `get_customer_context` call. Set on every call. Gates `record_customer_note` off while it is `UNAVAILABLE`.
 
 ## Actions & Backing Logic
 
@@ -60,7 +62,7 @@ Pattern: hub-and-spoke with one domain subagent and one guardrail. Transitions a
 | Output | Type | Visible to User? | Notes |
 |---|---|---|---|
 | contextText | string | Yes | The returned `userContext` entries, flattened |
-| conversationId | string | No | The passed id on `OK` or `EMPTY`, or a new `afd-` id when none was passed. Null on `UNAVAILABLE` and `INVALID_INPUT`, so notes stay off |
+| conversationId | string | No | The passed id on `OK` or `EMPTY`, or a new `afd-` id when none was passed. On `UNAVAILABLE` and `INVALID_INPUT` it is the id that was passed in (null if none was passed or it was unsafe), never a new one. Notes are kept off during an outage by the `context_status` gate, not by clearing the id |
 | hasContext | boolean | No | True when any context text came back |
 | status | string | No | `OK`, `EMPTY`, `UNAVAILABLE` or `INVALID_INPUT`. `UNAVAILABLE` covers a non-2xx response, a token or callout failure, and an HTTP 200 with no text whose `conversationSummary` is `FAILED`. `EMPTY` is an HTTP 200 with no text whose summary is not `FAILED`: an unknown customer comes back this way (summary `SUCCESS`, preferences and facts `FAILED`, verified live for `001am00002KsmfqAAB`). When there is text, status is `OK`, with a trailing note naming any sources that failed |
 
@@ -83,9 +85,10 @@ Limits of this design: an action runs before the agent's own reply exists, so on
 
 ## Gating Logic
 
-- `record_customer_note`: `available when @variables.conversation_id != ""`. A note has nowhere to go until a conversation exists.
+- `record_customer_note`: `available when @variables.conversation_id != "" and @variables.context_status != "UNAVAILABLE"`. A note has nowhere to go until a conversation exists, and is not recorded while Agent Memory is down. The gate does not cover `INVALID_INPUT`; the instructions still say not to record after it. A bad pack name does not mean memory is down, so this is a mismatch in strictness, not a leak.
 - `get_customer_context`: not gated. A first live preview gated it on a `customer_id` variable and the model answered "nothing on file" without calling any action, so the Individual Id is slot-filled instead.
 - Post-action instruction (top of `customer_context` instructions) names `contextText` and says not to call the action again, to prevent loops.
+- Content rules are not gates. The "never record" list (account numbers, card numbers, government ids, passwords, health, religion, ethnicity) and the "tell the employee it became memory" confirmation are instruction-only. Nothing in the Apex filters `noteText`. The confirmation depends on the agent reading the `recorded` output, which only the instructions tell it to do. Neither has been exercised by a successful note preview yet.
 
 ## Agent Configuration
 
