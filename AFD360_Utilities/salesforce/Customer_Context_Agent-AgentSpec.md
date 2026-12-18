@@ -35,18 +35,22 @@ A small employee agent for relationship managers. Given a customer's Individual 
 %%{init: {'theme':'neutral'}}%%
 graph TD
     A[start_agent<br/>agent_router]
+    A -->|set_customer<br/>available when individual_id is empty| A1((save individual_id))
     A -->|question about a customer| B[customer_context<br/>Domain]
     A -->|out of scope| C[off_topic<br/>Guardrail]
-    B -->|get_customer_context| B1((read context))
-    B -->|record_customer_note<br/>available when conversation_id set<br/>and context_status not UNAVAILABLE| B2((write note))
+    B -->|before_reasoning every turn<br/>when individual_id is set| B1((get_customer_context))
+    B -->|record_customer_note<br/>available when individual_id and conversation_id set<br/>and context_status not UNAVAILABLE| B2((write note))
+    B -->|back<br/>no customer yet, or a new Individual Id to save| A
 ```
 
-Pattern: hub-and-spoke with one domain subagent and one guardrail. Transitions are handoffs (no return needed).
+Pattern: hub-and-spoke with one domain subagent and one guardrail. Transitions are handoffs, and `back` returns to the router. In option B the context load is a `before_reasoning` step that runs every turn once `individual_id` is saved, not an action the model chooses to call.
 
 ## Variables
 
-- `conversation_id` (mutable string = "") — the Agent Memory conversation ID. Set from `get_customer_context` output on every call. On `UNAVAILABLE` and `INVALID_INPUT` the Apex returns the id that was passed in, so an outage keeps the existing id. Gates `record_customer_note`.
-- `context_status` (mutable string = "") — the status of the latest `get_customer_context` call. Set on every call. Gates `record_customer_note` off while it is `UNAVAILABLE`.
+- `individual_id` (mutable string = "") — the Individual Id of the one customer this conversation is about. Set once by the router action `set_customer` (model slot-fill from the employee's message). Drives the `before_reasoning` load, the reply branches, and the `record_customer_note` gate. `set_customer` is available only while it is empty, so it cannot be changed in the conversation.
+- `conversation_id` (mutable string = "") — the Agent Memory conversation ID. Set from `get_customer_context` output on every load. On `UNAVAILABLE` and `INVALID_INPUT` the Apex returns the id that was passed in, so an outage keeps the existing id. Gates `record_customer_note`.
+- `context_status` (mutable string = "") — the status of the latest `get_customer_context` load. Set on every load. Selects the reply branch, and gates `record_customer_note` off while it is `UNAVAILABLE`.
+- `context_text` (mutable string = "") — the `contextText` output of the latest load. The reply instructions inject it only when `context_status` is `OK`.
 
 ## Actions & Backing Logic
 
@@ -57,7 +61,7 @@ Pattern: hub-and-spoke with one domain subagent and one guardrail. Transitions a
 
 | Input | Type | Required | Source |
 |---|---|---|---|
-| individualId | string | Yes | Slot-filled from the employee's message |
+| individualId | string | Yes | `individual_id` in option B (v4 to v6: slot-filled from the employee's message) |
 | contextPack | string | No | Pack API name; blank returns the default context (facts, preferences, summary) |
 | conversationId | string | No | `conversation_id` from an earlier load in this session. When set and safe, the class reuses it instead of creating a new one. An unsafe value is ignored and a new id is created. Passed from `@variables.conversation_id` from v4 |
 
@@ -75,7 +79,7 @@ Pattern: hub-and-spoke with one domain subagent and one guardrail. Transitions a
 
 | Input | Type | Required | Source |
 |---|---|---|---|
-| individualId | string | Yes | Slot-filled from the employee's message |
+| individualId | string | Yes | `individual_id` in option B (v4 to v6: slot-filled from the employee's message) |
 | conversationId | string | Yes | `conversation_id` |
 | noteText | string | Yes | The employee's statement about the customer |
 
@@ -87,7 +91,7 @@ Limits of this design: an action runs before the agent's own reply exists, so on
 
 ## Gating Logic
 
-- `record_customer_note`: `available when @variables.conversation_id != "" and @variables.context_status != "UNAVAILABLE"`. A note has nowhere to go until a conversation exists, and is not recorded while Agent Memory is down. The gate does not cover `INVALID_INPUT`; the instructions still say not to record after it. A bad pack name does not mean memory is down, so this is a mismatch in strictness, not a leak.
+- `record_customer_note`: `available when @variables.individual_id != "" and @variables.conversation_id != "" and @variables.context_status != "UNAVAILABLE"`. A note needs a saved customer and a conversation to go into, and is not recorded while Agent Memory is down. `individualId` and `conversationId` are bound to the variables (`with individualId = @variables.individual_id`, `with conversationId = @variables.conversation_id`), so the model only fills `noteText`. The gate does not cover `INVALID_INPUT`; the instructions still say not to record after it. A bad pack name does not mean memory is down, so this is a mismatch in strictness, not a leak.
 - `get_customer_context`: not gated in option B. It runs in `before_reasoning` whenever `individual_id` is set, so the model cannot skip it. The Individual Id comes from `individual_id`, which the router saves once via `set_customer`. (v4 to v6 gated the action on a `customer_id` variable and the model answered "nothing on file" without calling it, which is why the Individual Id was slot-filled there.)
 - Option B has no post-action instruction. Its reply instructions inject `context_text` by `context_status`, so there is no action for the model to call again. The v4 to v6 instruction that named `contextText` and said not to re-call the action was for the model-called design only.
 - Content rules are not gates. The "never record" list (account numbers, card numbers, government ids, passwords, health, religion, ethnicity) and the "tell the employee it became memory" confirmation are instruction-only. Nothing in the Apex filters `noteText`. The confirmation depends on the agent reading the `recorded` output, which only the instructions tell it to do. Neither has been exercised by a successful note preview yet.
@@ -102,9 +106,20 @@ Limits of this design: an action runs before the agent's own reply exists, so on
 
 ## Unresolved, and the order I would take them
 
-1. **Token path from Apex (blocker).** Both actions need a core token with CDP scope to exchange. First test: `UserInfo.getSessionId()` as the `subject_token`. That needs a Remote Site Setting for the My Domain and an anonymous Apex run, which is an org change, so it needs your approval. If it fails, the fallback is a Named Credential / External Credential (JWT bearer) or a hosted endpoint, and I will bring that back to you instead of choosing.
-2. **Registry link.** Confirm after publish that a Bot named `Customer_Context_Agent` resolves to the registered agent (a context read with `aid=Customer_Context_Agent` returning the packs).
-3. **Capture route.** Per the connect doc, the capture route for Agentforce is the action itself. `record_customer_note` is therefore the capture path, not a stopgap. No separate test for automatic platform capture is planned, because no such path is documented.
+Settled:
+
+- **Token path from Apex.** Both actions run through `AgentMemoryClient`: a JWT bearer signed with certificate `agent_memory_jwt_signing`, the a360 exchange, then the Beacon call. Live-action previews load context and record notes with it. The earlier `UserInfo.getSessionId()` idea was not used.
+- **Registry link.** `AgentMemoryClient` hardcodes `AGENT_API_NAME = 'Customer_Context_Agent'` as the `aid` and the `agent_id` header, so the link to the registered agent does not depend on a Bot resolving by name.
+- **Capture route.** Per the connect doc, the capture route for Agentforce is the action itself. `record_customer_note` is therefore the capture path, not a stopgap. No separate test for automatic platform capture is planned, because no such path is documented.
+
+Still open, in the order I would take them:
+
+1. **Publish option B (v7) and preview the published version.** Needs your approval. The live version is v6. Published-version previews of v4 to v6 skipped the load; option B has only been previewed locally.
+2. **Outage recovery.** Not yet tested. Option B cannot force an outage with a nonexistent pack, because the model does not pass `contextPack`. The unsafe Individual Id `001am00002Ksmf!q` forces `UNAVAILABLE` but does not recover, since the Id never becomes valid in that conversation. A test needs a way to make a valid customer fail once, which I would bring back to you rather than add.
+3. **Per-customer access check.** Any employee who can use the agent can pass any Individual Id. Nothing checks that the employee may see that customer. The permission set `Agent_Memory_Customer_Context` exists but is assigned to no one.
+4. **Test notes in shared memory.** Test notes now sit in the curated profile of `001am00000qvjsCAAQ`, including a phone-calls-on-Tuesdays preference that contradicts the existing "email only" one. There is no known delete path.
+5. **`INVALID_INPUT` is not gated** (see Gating Logic). Instruction-only.
+6. **Deployed Apex is not diffed against the branch.**
 
 ## Success criteria
 
@@ -112,5 +127,5 @@ Limits of this design: an action runs before the agent's own reply exists, so on
 2. Asked about `001am00000qvjsCAAQ`, it answers from the stored memories (retire in about three years, low loss tolerance, $150,000 liquidity need) and cites nothing else.
 3. For an Individual with no context, it calls `get_customer_context` first (trace shows a FunctionStep before the reply), gets `EMPTY`, and says it has nothing on file; it does not invent. In repeated published-version previews of `001am00002KsmfqAAB`, every run has a `get_customer_context` FunctionStep and none replies with "let me check" or "please hold on" instead of an answer.
 3a. When Agent Memory is down (a non-2xx response, or `conversationSummary` is `FAILED` and nothing came back), it says it could not reach Agent Memory and does not say nothing is on file; it does not offer to record notes.
-4. A new statement from the employee, sent through `record_customer_note`, appears as a new `Wealth_Risk_Signal` memory for that Individual within a few minutes.
+4. A new statement from the employee, sent through `record_customer_note`, becomes a curated memory for that Individual within a few minutes, with no conversation close needed. Seen so far: notes written to an ACTIVE, never-closed conversation (`afd-137b2a07e1`, `001am00000qvjsCAAQ`) produced a memory 64 seconds later, and the same fact appeared in `SYS_PROFILE_PREFERENCES`. Not yet confirmed: that a note from the agent's own `record_customer_note` path extracts the same way, and that it lands in the `Wealth_Risk_Signal` pack specifically.
 5. `validate authoring-bundle` passes, live preview traces show the right subagent and action calls, and the publish checkpoint is approved by you.
