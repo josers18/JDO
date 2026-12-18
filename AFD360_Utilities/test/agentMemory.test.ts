@@ -98,10 +98,9 @@ describe("agent memory readers", () => {
     expect(memories[0].confidence).toBeUndefined();
   });
 
-  it("reports a failed pack data need with its status and error", () => {
-    const [item] = contextItems({ userContext: [{ dataNeedName: "personProfile", status: "Failed", errorMessage: "The data need failed." }] });
-    expect(item.status).toBe("Failed");
-    expect(item.text).toContain("The data need failed.");
+  it("reports a skipped pack data need by its real sourceType and status", () => {
+    const [item] = contextItems({ userContext: [{ sourceType: "planSummary", status: "SKIPPED" }] });
+    expect(item).toEqual({ sourceType: "planSummary", status: "SKIPPED", text: "" });
   });
 
   it("tolerates an empty or odd memory list", () => {
