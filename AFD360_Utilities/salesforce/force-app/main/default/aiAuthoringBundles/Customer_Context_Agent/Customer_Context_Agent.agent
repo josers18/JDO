@@ -120,6 +120,7 @@ subagent customer_context:
               record it with {!@actions.note}. Do NOT record the same statement twice.
               Order matters when a message both asks about the customer and states something new: call {!@actions.load_context} first and wait for its status before you record anything in that turn. Record the note only after a load that returned OK or EMPTY. If the load returned UNAVAILABLE or INVALID_INPUT, do not record the note, and tell the employee it was not recorded. Never call {!@actions.note} in the same step as {!@actions.load_context}.
               A status applies only to the call that returned it. An earlier UNAVAILABLE or INVALID_INPUT does not carry over: every new question about the customer calls {!@actions.load_context} again before you answer.
+              This holds even right after an UNAVAILABLE: a new question always calls {!@actions.load_context} first, and you say Agent Memory could not be reached only when it returned UNAVAILABLE in this same turn.
               When {!@actions.note} records a note, tell the employee it was recorded and that it becomes part of the customer's memory.
               If an action reports an error, or the note action does not record the note, say so plainly.
         actions:
