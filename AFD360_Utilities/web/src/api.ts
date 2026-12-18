@@ -173,8 +173,8 @@ export const memoryApi = {
   conversations: (orgId: string, ownerId: string) =>
     memoryCall<{ conversations: { id: string; name?: string; status?: string; startTime?: string }[] }>("/conversations", { orgId, ownerId }),
   conversation: (orgId: string, ownerId: string, conversationId: string) => memoryCall<{ conversation: unknown }>("/conversation", { orgId, ownerId, conversationId }),
-  memories: (orgId: string, ownerId: string, category: string) =>
-    memoryCall<{ memories: MemoryItem[]; totalCount: number }>("/memories", { orgId, ownerId, category }),
+  memories: (orgId: string, ownerId: string, category: string, pageToken?: string) =>
+    memoryCall<{ memories: MemoryItem[]; totalCount: number; nextPageToken?: string }>("/memories", { orgId, ownerId, category, ...(pageToken ? { pageToken } : {}) }),
 };
 
 export type TurnRequest = { kind: "text"; text: string } | { kind: "confirm"; decision: "approve" | "reject"; toolIds?: string[] };

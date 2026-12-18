@@ -36,7 +36,7 @@ export function AgentMemoryModule({ orgs, onOpenAdmin }: { orgs: OrgsResponse; o
   const [transcript, setTranscript] = useState<unknown>(null);
 
   const [category, setCategory] = useState("Wealth_Risk_Signal");
-  const [memories, setMemories] = useState<{ memories: MemoryItem[]; totalCount: number } | null>(null);
+  const [memories, setMemories] = useState<{ memories: MemoryItem[]; totalCount: number; nextPageToken?: string } | null>(null);
 
   useEffect(() => {
     setConfig(null);
@@ -300,9 +300,27 @@ export function AgentMemoryModule({ orgs, onOpenAdmin }: { orgs: OrgsResponse; o
                 {memories.memories.map((m) => (
                   <div key={m.memoryId} className="rounded-lg border border-line px-3 py-2 text-sm">
                     <p className="whitespace-pre-wrap break-words">{m.content}</p>
+                    <p className="mt-1 text-xs text-ink-3">
+                      {m.conversationId ? `from conversation ${m.conversationId}` : "source not reported"}
+                      {" · "}
+                      {typeof m.confidence === "number" ? `confidence ${m.confidence.toFixed(2)}` : "confidence not reported"}
+                    </p>
                     <p className="mt-1 break-all font-mono text-xs text-ink-3">{m.memoryId}</p>
                   </div>
                 ))}
+                {memories.nextPageToken && (
+                  <button
+                    disabled={!ready || !category}
+                    onClick={() =>
+                      run("Loading more memories", () => memoryApi.memories(org.id, owner, category, memories.nextPageToken), (r) =>
+                        setMemories({ memories: [...memories.memories, ...r.memories], totalCount: r.totalCount, nextPageToken: r.nextPageToken }),
+                      )
+                    }
+                    className={actionClass}
+                  >
+                    Load more
+                  </button>
+                )}
               </div>
             )}
           </Card>
