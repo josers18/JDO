@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Narrated Demo Video: How It Works</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--bg:#0f1420;--card:#171e2e;--line:#2a3550;--txt:#e8edf7;--mut:#93a0ba;--blue:#4c8dff;--amber:#ffb347;--green:#3ecf8e;--pink:#ff6fa5;--violet:#a78bfa}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:40px 48px}
+  h1{font-size:34px;margin:0 0 4px}
+  .sub{color:var(--mut);margin:0 0 32px;font-size:18px}
+  h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:36px 0 14px}
+  .flow{display:flex;align-items:stretch;gap:0;flex-wrap:nowrap}
+  .step{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;position:relative;min-width:0}
+  .step .n{font-size:12px;color:var(--mut);font-weight:700}
+  .step h3{margin:2px 0 6px;font-size:18px}
+  .step p{margin:0;color:var(--mut);font-size:14px}
+  .tag{display:inline-block;margin-top:10px;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;color:#0f1420}
+  .arrow{align-self:center;color:var(--mut);font-size:26px;padding:0 8px}
+  .s1{border-top:4px solid var(--amber)}.s2{border-top:4px solid var(--blue)}.s3{border-top:4px solid var(--green)}.s4{border-top:4px solid var(--violet)}.s5{border-top:4px solid var(--pink)}
+  .loop{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:12px 16px;color:var(--mut);font-size:14px}
+  .loop b{color:var(--txt)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+  th{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);background:#131a28}
+  tr:last-child td{border-bottom:0}
+  td:first-child{font-weight:700;white-space:nowrap}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+  .gates{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .gate{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .gate b{display:block;margin-bottom:4px}
+  .gate span{color:var(--mut);font-size:13px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .box ul{margin:6px 0 0;padding-left:18px;color:var(--mut);font-size:14px}
+  .box li{margin:3px 0}
+  code{background:#0b101a;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;color:var(--amber)}
+  .box b{color:var(--txt)}
+  .steps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .st{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .st i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#0f1420;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .st b{display:block;margin-bottom:2px}
+  .st span{color:var(--mut);font-size:14px}
+  .out{margin-top:30px;text-align:center;color:var(--mut);font-size:14px}
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .tool{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;border-left:4px solid var(--blue)}
+  .tool h3{margin:0 0 2px;font-size:17px}
+  .tool .role{color:var(--mut);font-size:13px;margin-bottom:8px}
+  .tool p{margin:6px 0;font-size:14px;color:var(--mut)}
+  .tool p b{color:var(--txt)}
+  pre{background:#0b101a;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:13px;color:#cfe3ff;margin:8px 0 0}
+  .warn{border-left-color:var(--amber)}.opt{border-left-color:var(--pink)}.ok{border-left-color:var(--green)}
+  .note{margin-top:12px;padding:12px 16px;border:1px dashed var(--amber);border-radius:12px;color:var(--mut);font-size:14px}
+  .note b{color:var(--amber)}
+</style>
+</head>
+<body>
+
+<h1>Narrated Demo Video</h1>
+<p class="sub">A markdown script in, a voiced 4K product-demo MP4 out. Fully automated and repeatable.</p>
+
+<h2>The flow</h2>
+<div class="flow">
+  <div class="step s1"><div class="n">STEP 1</div><h3>Talk track</h3><p>Markdown script: segments, on-screen actions and a "Say" paragraph for each.</p><span class="tag" style="background:var(--amber)">TALK_TRACK.md</span></div>
+  <div class="arrow">→</div>
+  <div class="step s2"><div class="n">STEP 2</div><h3>Voice</h3><p>Each paragraph becomes one narration clip in our cloned voice. Cached, so unchanged lines are free.</p><span class="tag" style="background:var(--blue)">ElevenLabs</span></div>
+  <div class="arrow">→</div>
+  <div class="step s3"><div class="n">STEP 3</div><h3>Record</h3><p>A browser drives the app, adds callouts and spotlights, and captures 4K frames timed to the voice.</p><span class="tag" style="background:var(--green)">Playwright + ffmpeg</span></div>
+  <div class="arrow">→</div>
+  <div class="step s4"><div class="n">STEP 4</div><h3>Mux</h3><p>Each clip is placed at its segment's real start time. Video is copied, not re-encoded.</p><span class="tag" style="background:var(--violet)">ffmpeg</span></div>
+  <div class="arrow">→</div>
+  <div class="step s5"><div class="n">STEP 5</div><h3>Quality gates</h3><p>Fillers, naturalness, glitches, spelling and transitions are checked before hand-off.</p><span class="tag" style="background:var(--pink)">Whisper + Laya</span></div>
+</div>
+<div class="loop"><b>Two-take convergence:</b> every run reads the previous <code>timing.json</code>, so take 2 fits the real on-screen timing. Run <code>make-video.sh</code> twice.</div>
+
+<h2>Every tool: role, what it does, how to enable it</h2>
+<div class="tools">
+  <div class="tool ok"><h3>Node.js 20+</h3><div class="role">Orchestration</div>
+    <p><b>Does:</b> runs <code>talkTrack.mjs</code> (parse, validate, timing, SRT), <code>record.mjs</code> (drive and record) and <code>voice.mjs</code> (voice and mux).</p>
+    <p><b>Enable:</b> <code>brew install node</code> &middot; check <code>node -v</code></p></div>
+  <div class="tool ok"><h3>Playwright + Chromium</h3><div class="role">Drives the app and draws the overlays</div>
+    <p><b>Does:</b> types prompts, clicks, waits for real "done" signals, and injects the story slide, spotlight with push-in, underlines, numbered notes and closing card. The mouse glides like a hand.</p>
+    <p><b>Enable:</b> in the app repo, <code>npm i -D playwright</code> then <code>npx playwright install chromium</code>. Install it in the project, since <code>record.mjs</code> imports it from there.</p></div>
+  <div class="tool ok"><h3>Chrome DevTools Protocol</h3><div class="role">4K frame capture</div>
+    <p><b>Does:</b> screencasts 2400&times;1350 CSS px with 1.6&times; zoom into a 3840&times;2160 viewport, so each frame is sharp 4K.</p>
+    <p><b>Enable:</b> nothing extra. It ships with Chromium.</p></div>
+  <div class="tool ok"><h3>ffmpeg + ffprobe</h3><div class="role">Encode, measure, mux</div>
+    <p><b>Does:</b> encodes frames to <code>demo.mp4</code>, measures each clip's length, and in mux places each clip at its real start while copying the video stream.</p>
+    <p><b>Enable:</b> <code>brew install ffmpeg</code> (installs both) &middot; check <code>ffmpeg -version</code></p></div>
+  <div class="tool"><h3>ElevenLabs</h3><div class="role">Narration voice (costs credits)</div>
+    <p><b>Does:</b> one clip per Say paragraph. Model <code>eleven_multilingual_v2</code>, stability 0.6, similarity 0.85, style 0.3, speed 0.92. Clips are chained for steady energy, cached by hash, and re-rolled up to 4 times for pace, liveliness and glitches.</p>
+    <p><b>Enable:</b> create an account (cloning needs a paid plan) and an API key, then <code>export ELEVENLABS_API_KEY=...</code> or put it in a gitignored <code>scripts/video/elevenlabs.env</code>. List voices with <code>node voice.mjs --list-voices</code>, then set <code>ELEVENLABS_VOICE_ID</code> or pass <code>--voice</code>.</p>
+    <p><b>Heads up:</b> the default voice is Jose's clone. Outside that account, set <code>ELEVENLABS_VOICE_ID</code> or pass <code>--voice</code>.</p></div>
+  <div class="tool opt"><h3>Whisper (whisper.cpp)</h3><div class="role">Gate 1: fillers</div>
+    <p><b>Does:</b> <code>fillcheck.py</code> transcribes every clip and flags um, uh, oh, stutters and improvised words. <code>--retake N</code> re-voices them.</p>
+    <p><b>Enable:</b> <code>brew install whisper-cpp</code>, then download the model to <code>~/Downloads/ggml-small.en.bin</code> (or set <code>WHISPER_MODEL</code>).</p></div>
+  <div class="tool opt"><h3>Python 3 + numpy</h3><div class="role">Gates 3 and 4, plus liveliness</div>
+    <p><b>Does:</b> <code>glitchcheck.py</code> finds clipped or dropped-out clips, <code>liveliness.py</code> scores pitch variation, <code>usspell.py</code> enforces US English. <code>voice.mjs</code> runs all three on every take.</p>
+    <p><b>Enable:</b> <code>python3 -m pip install numpy</code></p></div>
+  <div class="tool opt"><h3>Laya (local MCP, optional)</h3><div class="role">Gate 2: naturalness</div>
+    <p><b>Does:</b> rates each segment <i>natural / rushed / choppy</i> from its transcript, words per minute and sentence count. Local, offline, about 30&ndash;60 ms.</p>
+    <p><b>Enable:</b> install from <code>github.com/NandhaKishorM/laya</code> and register it as an MCP server named <code>laya</code>. Without it, treat any segment above about 215 wpm as rushed and re-voice it.</p></div>
+  <div class="tool"><h3>Claude Code</h3><div class="role">The agent that runs the skill</div>
+    <p><b>Does:</b> reads <code>SKILL.md</code>, ports the recorder, drafts the talk track, runs takes, reviews frames and applies the gates.</p>
+    <p><b>Enable:</b> copy the skill to <code>~/.claude/skills/narrated-demo-video/</code> (or <code>&lt;repo&gt;/.claude/skills/</code>) and start a new session.</p></div>
+</div>
+
+<h2>Install, start to finish</h2>
+<pre># 1. The skill
+mkdir -p ~/.claude/skills &amp;&amp; cp -R skill/narrated-demo-video ~/.claude/skills/
+
+# 2. System tools
+brew install node ffmpeg whisper-cpp python
+python3 -m pip install numpy
+curl -L -o ~/Downloads/ggml-small.en.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin
+
+# 3. In the app repo you will record
+npm i -D playwright &amp;&amp; npx playwright install chromium
+
+# 4. ElevenLabs key goes in an untracked env file (never commit it)
+#    scripts/video/elevenlabs.env  &rarr;  ELEVENLABS_API_KEY=...
+
+# 5. Verify (read-only, never prints the key)
+bash scripts/check-prereqs.sh /path/to/app-repo</pre>
+<div class="note"><b>Faster:</b> paste <code>INSTALL_AGENT_PROMPT.md</code> into Claude Code and it installs and verifies everything, asking before it spends credits.</div>
+
+<h2>Quality gates before hand-off</h2>
+<div class="gates">
+  <div class="gate"><b>1 · Fillers</b><span>Whisper transcript has no um, uh or stutters</span></div>
+  <div class="gate"><b>2 · Naturalness</b><span>Laya rates it natural, and pace stays near 200 wpm</span></div>
+  <div class="gate"><b>3 · Glitches</b><span>No clipped or popping clip endings</span></div>
+  <div class="gate"><b>4 · US English</b><span>Script, on-screen text and transcripts</span></div>
+  <div class="gate"><b>5 · Transitions</b><span>Each segment opens by answering the last one</span></div>
+</div>
+
+<h2>Creating a new one: what to provide</h2>
+<div class="two">
+  <div class="box"><b>Required inputs</b>
+    <ul>
+      <li><b>The app:</b> repo path or URL, plus how to start it</li>
+      <li><b>The story:</b> who the persona is, what they need, what is at stake, and the use-case name</li>
+      <li><b>The flow to show:</b> the screens, prompts and clicks, in order. I can draft the talk track from this and you review it</li>
+      <li><b>A clean, repeatable state:</b> mock or seeded data and a reset path, so every take starts the same</li>
+      <li><b>ElevenLabs API key:</b> in the environment or a gitignored <code>.env</code></li>
+      <li><b>Approval to spend credits:</b> the first voicing of a long track costs ElevenLabs credits</li>
+    </ul></div>
+  <div class="box"><b>Helpful, but I can work these out</b>
+    <ul>
+      <li>Which 5–6 moments deserve a spotlight</li>
+      <li>Branding rules, since customer names stay out of the product repo</li>
+      <li>Target length (default is 12–15 segments, about 4–5 minutes)</li>
+      <li>Presenter chrome to hide, such as dev badges and top bars</li>
+      <li>Where the output goes. The file is named after the use case</li>
+    </ul>
+    <ul style="margin-top:10px"><li>Prerequisites: see the tool list above. Run <code>scripts/check-prereqs.sh</code></li></ul></div>
+</div>
+
+<h2>Creating a new one: the steps</h2>
+<div class="steps">
+  <div class="st"><i>1</i><div><b>Check prerequisites</b><span>Node, Playwright and Chromium, ffmpeg, and the API key. The key is never printed.</span></div></div>
+  <div class="st"><i>2</i><div><b>Port the recorder</b><span>Copy the reference parser, recorder, voice script and checks into the project, for example <code>scripts/video/</code>. Add <code>video-out/</code> to <code>.gitignore</code>.</span></div></div>
+  <div class="st"><i>3</i><div><b>Map the app</b><span>Choose stable selectors (aria labels or test ids), the regions to search, and the real "done" signal for each async action, such as a reply badge or a spinner that disappears.</span></div></div>
+  <div class="st"><i>4</i><div><b>Write the app actions</b><span>Typing a prompt, switching tabs, clicking buttons, and an off-camera reset. The generic actions (pause, point, spot, slide, card) stay unchanged.</span></div></div>
+  <div class="st"><i>5</i><div><b>Make the state deterministic</b><span>Use seeded data and a clean start. If replies are instant, add a recording-only latency so it does not look canned. Hide presenter chrome for the recording only.</span></div></div>
+  <div class="st"><i>6</i><div><b>Write the talk track</b><span>One Say paragraph per segment, with numbers spelled out as spoken. Use the <code>voice</code> cue so narration never runs ahead of the screen. The parser rejects unknown actions before any browser launches.</span></div></div>
+  <div class="st"><i>7</i><div><b>Voice, record, mux (take 1)</b><span>Run <code>make-video.sh</code>. This take measures the real on-screen timing.</span></div></div>
+  <div class="st"><i>8</i><div><b>Review and fix</b><span>Check the overrun, late clip, silence and overlap report. Pull frames from the key moments to look for covered targets, cut-off text and blinking highlights. Fix the cue or overlay.</span></div></div>
+  <div class="st"><i>9</i><div><b>Take 2 and the quality gates</b><span>Rerun, so timing now fits and only changed lines are re-voiced. Then run the five gates and re-voice any clip that fails.</span></div></div>
+  <div class="st"><i>10</i><div><b>Hand over</b><span>Copy <code>demo-voiced.mp4</code> to a use-case name and share that path. Commit the recorder only if you approve.</span></div></div>
+</div>
+
+<h2>Why it works well</h2>
+<div class="two">
+  <div class="box"><b>Deterministic and repeatable</b>
+    <ul><li>The script is the source of truth, so edit a line and only that clip is re-voiced</li><li>Bad cues fail at parse time, not mid-recording</li><li>Waits use real app signals, never fixed sleeps</li></ul></div>
+  <div class="box"><b>Polished on screen</b>
+    <ul><li>Opening story slide, then spotlights for the 5–6 big moments</li><li>Underlines and numbered notes for smaller points</li><li>Narration never runs ahead of what is visible</li></ul></div>
+</div>
+
+<div class="out">Target result: 0 overruns · 0 late clips · 0 silences over 2 s · 0 overlaps</div>
+
+</body>
+</html>
