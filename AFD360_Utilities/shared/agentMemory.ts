@@ -13,7 +13,7 @@ export interface MemoryItem {
   content: string;
   metadata?: unknown;
   conversationId?: string;
-  score?: number;
+  confidence?: number;
 }
 
 export const OWNER_TYPE = "individual";
@@ -116,13 +116,16 @@ export function memoryItems(raw: unknown): { memories: MemoryItem[]; totalCount:
   const memories = (Array.isArray(r.memories) ? r.memories : []).map((m) => {
     const x = (m ?? {}) as Record<string, unknown>;
     const meta = x.metadata && typeof x.metadata === "object" && !Array.isArray(x.metadata) ? (x.metadata as Record<string, unknown>) : undefined;
-    const conversationId = meta?.conversation_id;
+    const ids = meta?.conversationIds;
+    const conversationId = typeof ids === "string" ? ids.split(",")[0].trim() : "";
+    const rawConfidence = meta?.confidence_score;
+    const confidence = typeof rawConfidence === "string" || typeof rawConfidence === "number" ? Number(rawConfidence) : NaN;
     return {
       memoryId: String(x.memoryId ?? ""),
       content: String(x.content ?? ""),
       ...(x.metadata !== undefined ? { metadata: x.metadata } : {}),
-      ...(typeof conversationId === "string" ? { conversationId } : {}),
-      ...(typeof x.score === "number" ? { score: x.score } : {}),
+      ...(conversationId ? { conversationId } : {}),
+      ...(Number.isFinite(confidence) ? { confidence } : {}),
     };
   });
   return { memories, totalCount: typeof r.totalCount === "number" ? r.totalCount : memories.length };

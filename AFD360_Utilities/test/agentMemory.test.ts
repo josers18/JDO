@@ -55,16 +55,37 @@ describe("agent memory readers", () => {
     expect(contextItems(undefined)).toEqual([]);
   });
 
-  it("takes the source conversation and score from a memory", () => {
-    const { memories } = memoryItems({ memories: [{ memoryId: "m1", content: "x", metadata: { conversation_id: "afd-1" }, score: 0.8 }] });
-    expect(memories[0]).toMatchObject({ conversationId: "afd-1", score: 0.8 });
+  it("takes the source conversation and confidence from live-shape metadata", () => {
+    const metadata = {
+      created_date: "2026-12-18T19:58:45.927Z",
+      agent_identifier: "Customer_Context_Agent",
+      valid_to_timestamp: "2027-03-18T19:58:43.586Z",
+      confidence_score: "0.96",
+      provenance: "inferred",
+      extractorModel: "llmgateway__OpenAIGPT51",
+      sourceMessageIds: "01a28abb-54bb-7cb1-a84f-21207734fef8",
+      sessionIds: "afd-0e92ced614",
+      conversationIds: "afd-0e92ced614",
+    };
+    const { memories } = memoryItems({ memories: [{ memoryId: "m1", content: "x", metadata }] });
+    expect(memories[0]).toMatchObject({ conversationId: "afd-0e92ced614", confidence: 0.96, metadata });
+  });
+
+  it("uses the first of several conversation ids", () => {
+    const { memories } = memoryItems({ memories: [{ memoryId: "m1", content: "x", metadata: { conversationIds: "afd-1, afd-2" } }] });
+    expect(memories[0].conversationId).toBe("afd-1");
+  });
+
+  it("omits confidence when confidence_score is not numeric", () => {
+    const { memories } = memoryItems({ memories: [{ memoryId: "m1", content: "x", metadata: { confidence_score: "high" } }] });
+    expect(memories[0].confidence).toBeUndefined();
   });
 
   it("omits provenance when metadata is absent or null, without throwing", () => {
     const { memories } = memoryItems({ memories: [{ memoryId: "m1", content: "x" }, { memoryId: "m2", content: "y", metadata: null }] });
     expect(memories[0].conversationId).toBeUndefined();
     expect(memories[1].conversationId).toBeUndefined();
-    expect(memories[0].score).toBeUndefined();
+    expect(memories[0].confidence).toBeUndefined();
   });
 
   it("reports a failed pack data need with its status and error", () => {
