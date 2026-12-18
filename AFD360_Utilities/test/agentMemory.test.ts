@@ -76,6 +76,16 @@ describe("agent memory readers", () => {
     expect(memories[0].conversationId).toBe("afd-1");
   });
 
+  it("passes the next page token through", () => {
+    const out = memoryItems({ memories: [{ memoryId: "m1", content: "x" }], totalCount: 120, nextPageToken: "tok-2" });
+    expect(out.nextPageToken).toBe("tok-2");
+  });
+
+  it("omits the token on the last page", () => {
+    const out = memoryItems({ memories: [], totalCount: 0 });
+    expect(out.nextPageToken).toBeUndefined();
+  });
+
   it("omits confidence when confidence_score is not numeric", () => {
     const { memories } = memoryItems({ memories: [{ memoryId: "m1", content: "x", metadata: { confidence_score: "high" } }] });
     expect(memories[0].confidence).toBeUndefined();

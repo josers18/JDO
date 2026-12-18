@@ -111,8 +111,8 @@ export function contextItems(raw: unknown): ContextItem[] {
   });
 }
 
-export function memoryItems(raw: unknown): { memories: MemoryItem[]; totalCount: number } {
-  const r = (raw ?? {}) as { memories?: unknown; totalCount?: unknown };
+export function memoryItems(raw: unknown): { memories: MemoryItem[]; totalCount: number; nextPageToken?: string } {
+  const r = (raw ?? {}) as { memories?: unknown; totalCount?: unknown; nextPageToken?: unknown };
   const memories = (Array.isArray(r.memories) ? r.memories : []).map((m) => {
     const x = (m ?? {}) as Record<string, unknown>;
     const meta = x.metadata && typeof x.metadata === "object" && !Array.isArray(x.metadata) ? (x.metadata as Record<string, unknown>) : undefined;
@@ -128,5 +128,9 @@ export function memoryItems(raw: unknown): { memories: MemoryItem[]; totalCount:
       ...(Number.isFinite(confidence) ? { confidence } : {}),
     };
   });
-  return { memories, totalCount: typeof r.totalCount === "number" ? r.totalCount : memories.length };
+  return {
+    memories,
+    totalCount: typeof r.totalCount === "number" ? r.totalCount : memories.length,
+    ...(typeof r.nextPageToken === "string" && r.nextPageToken ? { nextPageToken: r.nextPageToken } : {}),
+  };
 }

@@ -131,12 +131,12 @@ agentMemoryApi.post("/conversation", route(async ({ orgId, ownerId, conversation
   return { conversation: raw };
 }));
 
-agentMemoryApi.post("/memories", route(async ({ orgId, ownerId, category }, wire) => {
+agentMemoryApi.post("/memories", route(async ({ orgId, ownerId, category, pageToken }, wire) => {
   const owner = id(ownerId, "Customer ID");
   if (typeof category !== "string" || !SAFE_CATEGORY.test(category)) throw new Error("Choose a memory category.");
   const raw = await beacon(orgId, {
     owner, plane: "read", label: `Memories: ${category}`, method: "GET", path: "/memory",
-    query: { profile_id: owner, profile_type: OWNER_TYPE, category, is_unified: "false", include_metadata: "true", page_size: "50" },
+    query: { profile_id: owner, profile_type: OWNER_TYPE, category, is_unified: "false", include_metadata: "true", page_size: "50", ...(typeof pageToken === "string" && pageToken ? { page_token: pageToken } : {}) },
   }, wire);
   return memoryItems(raw);
 }));
