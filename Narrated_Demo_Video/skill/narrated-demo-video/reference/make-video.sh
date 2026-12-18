@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Voice, record and mux the demo video. Needs the app's dev server up (default :4335; record.mjs --url to change).
-# Usage: make-video.sh <app-repo-path>   (needs ELEVENLABS_VOICE_ID set, or add --voice to the first voice.mjs call)
+# Usage: make-video.sh <app-repo-path>   (voice: Jose's clone by default; set ELEVENLABS_VOICE_ID to use another)
 # Each take reads the last take's timing.json (--measured) so segments with slow actions get the room they need.
 set -euo pipefail
 [ $# -eq 1 ] || { echo "usage: $0 <app-repo-path>" >&2; exit 2; }

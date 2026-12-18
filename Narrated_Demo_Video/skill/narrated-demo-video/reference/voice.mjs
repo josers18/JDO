@@ -5,7 +5,7 @@
 //   node voice.mjs mux                                     lays each clip at its segment's real start (timing.json) -> demo-voiced.mp4
 // Common: [--video-dir ./video-out] [--voice <voiceId>]; also --list-voices.
 // Key: ELEVENLABS_API_KEY from the environment or ./elevenlabs.env (never printed).
-// Voice: --voice <id> or ELEVENLABS_VOICE_ID (required for clips; find ids with --list-voices).
+// Voice: --voice <id> or ELEVENLABS_VOICE_ID; defaults to Jose's cloned voice (find other ids with --list-voices).
 // Clips are cached by a hash of voice, model, settings, pace and text, so only changed Say lines are re-voiced.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -50,7 +50,7 @@ if (args.includes("--list-voices")) {
 }
 
 const dir = resolve(opt("--video-dir", join(HERE, "video-out")));
-const voiceId = opt("--voice", process.env.ELEVENLABS_VOICE_ID); // no default: set ELEVENLABS_VOICE_ID or pass --voice
+const voiceId = opt("--voice", process.env.ELEVENLABS_VOICE_ID ?? "n7jD9bTX5SyieU570qQS"); // Jose's cloned voice
 const model = process.env.ELEVENLABS_MODEL ?? "eleven_multilingual_v2";
 // Presenter delivery: stability 0.6 keeps a cloned voice clean (lower lets it improvise ums and repeats),
 // style 0.3 gives it lift; the script's punctuation (! and dashes) carries the energy. Approved recipe (UC-12 v9, "perfect"): keep these defaults. Override with ELEVENLABS_STABILITY / _SIMILARITY / _STYLE (0-1) and _SPEED (0.7-1.2).
@@ -75,7 +75,6 @@ const probe = (file) =>
   Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]).toString()) * 1000;
 
 if (step === "clips") {
-  if (!voiceId) throw new Error("No voice ID. Set ELEVENLABS_VOICE_ID or pass --voice <id> (list them with --list-voices).");
   const { parseTalkTrack } = await import(join(HERE, "talkTrack.mjs"));
   const trackPath = resolve(opt("--track", join(HERE, "TALK_TRACK_VIDEO.md")));
   // US English only, before any credits are spent: usspell.py lists each British spelling and exits 1.

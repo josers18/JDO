@@ -46,8 +46,8 @@ TALK_TRACK.md ──voice.mjs clips──▶ voice/*.mp3 + clips.json     (Eleve
   1. Create an ElevenLabs account. Voice cloning needs a paid plan. A stock voice works on any plan.
   2. Create an API key (Profile, API Keys).
   3. Put it in the environment (`export ELEVENLABS_API_KEY=...`) or in a gitignored `scripts/video/elevenlabs.env` as `ELEVENLABS_API_KEY=...`.
-  4. Pick a voice: `node scripts/video/voice.mjs --list-voices`, then pass `--voice <id>` or set `ELEVENLABS_VOICE_ID`.
-- **Voice ID:** `voice.mjs` has no default voice. `clips` fails until you set `ELEVENLABS_VOICE_ID` or pass `--voice <id>`. The API key is read from the environment or `./elevenlabs.env` next to `voice.mjs`.
+  4. Pick a voice: `node scripts/video/voice.mjs --list-voices`, then pass `--voice <id>` or set `ELEVENLABS_VOICE_ID`. Skip this to use the default.
+- **Voice ID:** `voice.mjs` defaults to Jose's cloned voice (`n7jD9bTX5SyieU570qQS`). Override it with `ELEVENLABS_VOICE_ID` or `--voice <id>`. **If you are not using Jose's ElevenLabs account, that ID does not exist for you, so set your own.** The API key is read from the environment or `./elevenlabs.env` next to `voice.mjs`.
 - **Cost:** the first voicing of a long track spends credits. Reruns of unchanged lines are free (cached).
 
 ### Whisper (filler gate)
@@ -111,7 +111,7 @@ Target result: 0 overruns, 0 late clips, 0 silences over 2 s, 0 overlaps.
 
 ## 6. Known portability points
 
-- `voice.mjs` has no default voice ID: set `ELEVENLABS_VOICE_ID` or pass `--voice`.
+- `voice.mjs` defaults to Jose's cloned voice (`n7jD9bTX5SyieU570qQS`). In any other ElevenLabs account, set `ELEVENLABS_VOICE_ID` or pass `--voice`.
 - `make-video.sh` takes the app repo path: `bash make-video.sh /path/to/app-repo`. It reads `TALK_TRACK_VIDEO.md` from its own folder and writes to `<app-repo>/video-out`.
 - `record.mjs` has app-specific parts (`SCOPES`, `NAMED`, `openDemo`, `send`, the app cases in `run()`, `DEMO_DAY`, `DEMO_TZ`, `REPLY_BADGE`). The generic parts (overlay, capture, timing) stay as they are.
 - `fillcheck.py` expects the Whisper model at `~/Downloads/ggml-small.en.bin` unless `WHISPER_MODEL` is set.

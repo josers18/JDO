@@ -91,7 +91,7 @@
   <div class="tool"><h3>ElevenLabs</h3><div class="role">Narration voice (costs credits)</div>
     <p><b>Does:</b> one clip per Say paragraph. Model <code>eleven_multilingual_v2</code>, stability 0.6, similarity 0.85, style 0.3, speed 0.92. Clips are chained for steady energy, cached by hash, and re-rolled up to 4 times for pace, liveliness and glitches.</p>
     <p><b>Enable:</b> create an account (cloning needs a paid plan) and an API key, then <code>export ELEVENLABS_API_KEY=...</code> or put it in a gitignored <code>scripts/video/elevenlabs.env</code>. List voices with <code>node voice.mjs --list-voices</code>, then set <code>ELEVENLABS_VOICE_ID</code> or pass <code>--voice</code>.</p>
-    <p><b>Heads up:</b> there is no default voice. <code>voice.mjs clips</code> needs <code>ELEVENLABS_VOICE_ID</code> or <code>--voice</code>.</p></div>
+    <p><b>Heads up:</b> the default voice is Jose's clone. Outside that account, set <code>ELEVENLABS_VOICE_ID</code> or pass <code>--voice</code>.</p></div>
   <div class="tool opt"><h3>Whisper (whisper.cpp)</h3><div class="role">Gate 1: fillers</div>
     <p><b>Does:</b> <code>fillcheck.py</code> transcribes every clip and flags um, uh, oh, stutters and improvised words. <code>--retake N</code> re-voices them.</p>
     <p><b>Enable:</b> <code>brew install whisper-cpp</code>, then download the model to <code>~/Downloads/ggml-small.en.bin</code> (or set <code>WHISPER_MODEL</code>).</p></div>
