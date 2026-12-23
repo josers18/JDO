@@ -76,6 +76,8 @@ function structure(overrides: Record<string, unknown> = {}) {
     focus: page(focus),
     children: page(),
     standard: page(),
+    standardReverse: page(),
+    fscReverse: page(),
     fsc: page(),
     relations: page(),
     contacts: page(),
@@ -101,7 +103,8 @@ it('keeps regular Contacts distinct, matches Person Contacts, and normalizes rec
   crm.mockImplementation(async q => {
     if (q.includes('NetworkStructure'))
       return structure({
-        fsc: page(outgoing, outgoing, incoming),
+        fsc: page(outgoing, outgoing),
+        fscReverse: page(incoming),
         children: page(subsidiary),
         standard: page({
           Account: focus,

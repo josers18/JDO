@@ -5,6 +5,8 @@
     <label>Demo Standard Access</label>
     <permissionSets>Access</permissionSets>
     <permissionSets>Access_Agentforce_Default_Agent_PS</permissionSets>
+    <permissionSets>Account_Network_Access</permissionSets>
+    <permissionSets>Account_Network_Relationship_Read</permissionSets>
     <permissionSets>FinServ__Advisor</permissionSets>
     <permissionSets>agentcreator__AgentCreator</permissionSets>
     <permissionSets>CumulusOfferTilesAccess</permissionSets>

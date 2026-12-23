@@ -18,6 +18,16 @@ Paths below are relative to [force-app/main/default](force-app/main/default/).
 
 ## Release verification
 
+### December 23, 2026 — Lightning and demo permissions
+
+JDO validation `0Afam00002WDHcHCAX` and deployment `0Afam00002WDHfVCAX` covered the native LWC. Deployment `0Afam00002WDHpBCAX` installed the [read-only permission set](../DemoUserProvisioning/RUNBOOK.md#relationship-network-access). Both network permission sets were added to Demo Standard Access. After recalculation, both active demo users had effective AccountAccountRelation read access.
+
+The final Login As test checked the demo identity on each Person Account before and after expansion. The first graph grew from 2 to 4 visible connections and the second from 3 to 12. Neither showed a missing-source warning, Apex denial or GraphQL dialog. These counts describe the test records at verification time.
+
+All 14 network Jest tests passed, including missing wire responses and incoming links. Vitest passed in Wealth (153), Retail (178) and Commercial (96). The V2 apps were not redeployed in this Lightning release.
+
+### December 15 baseline
+
 December 15, 2026, Eastern time. The table records the checks for this release. Current results depend on the viewer, permissions and available data.
 
 | Check | Result |

@@ -1,3 +1,4 @@
+// Keep each direction separate to avoid list-valued OR filters on optional Lightning queries.
 // sync-network.mjs also emits this document as a static Lightning gql template.
 export const structureQuery = /* GraphQL */ `
   query NetworkStructure($id: ID!) {
@@ -39,7 +40,41 @@ export const structureQuery = /* GraphQL */ `
           first: 1000
           where: {
             IsActive: { eq: true }
-            or: [{ AccountId: { eq: $id } }, { RelatedAccountId: { eq: $id } }]
+            AccountId: { eq: $id }
+          }
+        ) @optional {
+          pageInfo {
+            hasNextPage
+          }
+          edges {
+            node {
+              Id
+              Account @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+              RelatedAccount @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+              PartyRoleRelation @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+            }
+          }
+        }
+        standardReverse: AccountAccountRelation(
+          first: 1000
+          where: {
+            IsActive: { eq: true }
+            RelatedAccountId: { eq: $id }
           }
         ) @optional {
           pageInfo {
@@ -73,7 +108,41 @@ export const structureQuery = /* GraphQL */ `
           first: 1000
           where: {
             FinServ__Active__c: { eq: true }
-            or: [{ FinServ__Account__c: { eq: $id } }, { FinServ__RelatedAccount__c: { eq: $id } }]
+            FinServ__Account__c: { eq: $id }
+          }
+        ) @optional {
+          pageInfo {
+            hasNextPage
+          }
+          edges {
+            node {
+              Id
+              FinServ__Account__r @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+              FinServ__RelatedAccount__r @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+              FinServ__Role__r @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+            }
+          }
+        }
+        fscReverse: FinServ__AccountAccountRelation__c(
+          first: 1000
+          where: {
+            FinServ__Active__c: { eq: true }
+            FinServ__RelatedAccount__c: { eq: $id }
           }
         ) @optional {
           pageInfo {

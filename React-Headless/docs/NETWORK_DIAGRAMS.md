@@ -12,6 +12,10 @@ flowchart LR
     CRM -->|UI API| G["GraphQL structure and product reads"]
     Products --> G
     D360 --> Bridge["DcBridgeRest"]
+    Demo["Demo Standard Access"] --> Access["Account Network Access"]
+    Access -->|Run Apex| Controller
+    Demo --> Read["Account Network Relationship Read"]
+    Read -->|Read visible account links| CRM
     D360 --> Controller["AccountNetworkController"]
     Bridge --> React["Wealth, Commercial and Retail V2"]
     Controller --> Native["Account Relationship Network LWC"]

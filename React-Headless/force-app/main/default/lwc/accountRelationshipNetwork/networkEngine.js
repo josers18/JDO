@@ -480,9 +480,15 @@ function structureFor(id, data) {
   const names = /* @__PURE__ */ new Map();
   const edges = [];
   if (!query || focus?.Id !== id || !focus.Name?.value) return { names, edges, partial: true };
-  const partial = [query.children, query.standard, query.fsc, query.relations, query.contacts].some(
-    (page) => !page || page.pageInfo?.hasNextPage
-  );
+  const partial = [
+    query.children,
+    query.standard,
+    query.standardReverse,
+    query.fsc,
+    query.fscReverse,
+    query.relations,
+    query.contacts
+  ].some((page) => !page || page.pageInfo?.hasNextPage);
   function add(account, peer, kind, role, title, period = null) {
     if (
       !account?.Name?.value ||
@@ -502,9 +508,9 @@ function structureFor(id, data) {
   }
   add(focus.Parent, focus, "SUBSIDIARY");
   for (const { node } of query.children?.edges ?? []) add(focus, node, "SUBSIDIARY");
-  for (const { node } of query.standard?.edges ?? [])
+  for (const { node } of [...(query.standard?.edges ?? []), ...(query.standardReverse?.edges ?? [])])
     company(node.Account, node.RelatedAccount, node.PartyRoleRelation?.Name?.value);
-  for (const { node } of query.fsc?.edges ?? [])
+  for (const { node } of [...(query.fsc?.edges ?? []), ...(query.fscReverse?.edges ?? [])])
     company(node.FinServ__Account__r, node.FinServ__RelatedAccount__r, node.FinServ__Role__r?.Name?.value);
   for (const { node } of query.relations?.edges ?? []) {
     const contact = node.Contact;
@@ -573,6 +579,7 @@ export {
   structureFor
 };
 
+// Keep each direction separate to avoid list-valued OR filters on optional Lightning queries.
 // sync-network.mjs also emits this document as a static Lightning gql template.
 export const structureQuery = gql`
   query NetworkStructure($id: ID!) {
@@ -612,10 +619,38 @@ export const structureQuery = gql`
         }
         standard: AccountAccountRelation(
           first: 1000
-          where: {
-            IsActive: { eq: true }
-            or: [{ AccountId: { eq: $id } }, { RelatedAccountId: { eq: $id } }]
+          where: { IsActive: { eq: true }, AccountId: { eq: $id } }
+        ) @optional {
+          pageInfo {
+            hasNextPage
           }
+          edges {
+            node {
+              Id
+              Account @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+              RelatedAccount @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+              PartyRoleRelation @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+            }
+          }
+        }
+        standardReverse: AccountAccountRelation(
+          first: 1000
+          where: { IsActive: { eq: true }, RelatedAccountId: { eq: $id } }
         ) @optional {
           pageInfo {
             hasNextPage
@@ -646,10 +681,38 @@ export const structureQuery = gql`
         }
         fsc: FinServ__AccountAccountRelation__c(
           first: 1000
-          where: {
-            FinServ__Active__c: { eq: true }
-            or: [{ FinServ__Account__c: { eq: $id } }, { FinServ__RelatedAccount__c: { eq: $id } }]
+          where: { FinServ__Active__c: { eq: true }, FinServ__Account__c: { eq: $id } }
+        ) @optional {
+          pageInfo {
+            hasNextPage
           }
+          edges {
+            node {
+              Id
+              FinServ__Account__r @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+              FinServ__RelatedAccount__r @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+              FinServ__Role__r @optional {
+                Id
+                Name @optional {
+                  value
+                }
+              }
+            }
+          }
+        }
+        fscReverse: FinServ__AccountAccountRelation__c(
+          first: 1000
+          where: { FinServ__Active__c: { eq: true }, FinServ__RelatedAccount__c: { eq: $id } }
         ) @optional {
           pageInfo {
             hasNextPage

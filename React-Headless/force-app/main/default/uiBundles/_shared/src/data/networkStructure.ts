@@ -9,7 +9,9 @@ export type StructureData = {
     query: {
       focus: Page<Named & { Parent?: Named; IsPersonAccount?: Value<boolean> }>;
       children?: Page<Named>;
+      standardReverse?: StructureData['uiapi']['query']['standard'];
       standard?: Page<{ Account?: Named; RelatedAccount?: Named; PartyRoleRelation?: Named }>;
+      fscReverse?: StructureData['uiapi']['query']['fsc'];
       fsc?: Page<{
         FinServ__Account__r?: Named;
         FinServ__RelatedAccount__r?: Named;
@@ -27,7 +29,7 @@ export function structureFor(id: string, data?: StructureData) {
   const names = new Map<string, string>();
   const edges: Connection[] = [];
   if (!query || focus?.Id !== id || !focus.Name?.value) return { names, edges, partial: true };
-  const partial = [query.children, query.standard, query.fsc, query.relations, query.contacts].some(
+  const partial = [query.children, query.standard, query.standardReverse, query.fsc, query.fscReverse, query.relations, query.contacts].some(
     page => !page || page.pageInfo?.hasNextPage
   );
   function add(
@@ -57,9 +59,9 @@ export function structureFor(id: string, data?: StructureData) {
   }
   add(focus.Parent, focus, 'SUBSIDIARY');
   for (const { node } of query.children?.edges ?? []) add(focus, node, 'SUBSIDIARY');
-  for (const { node } of query.standard?.edges ?? [])
+  for (const { node } of [...(query.standard?.edges ?? []), ...(query.standardReverse?.edges ?? [])])
     company(node.Account, node.RelatedAccount, node.PartyRoleRelation?.Name?.value);
-  for (const { node } of query.fsc?.edges ?? [])
+  for (const { node } of [...(query.fsc?.edges ?? []), ...(query.fscReverse?.edges ?? [])])
     company(node.FinServ__Account__r, node.FinServ__RelatedAccount__r, node.FinServ__Role__r?.Name?.value);
 
   for (const { node } of query.relations?.edges ?? []) {

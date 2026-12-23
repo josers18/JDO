@@ -33,6 +33,10 @@ Additive only: assigns the 9 PSGs, 49 PSLs, WebMessagingQueue, and Demo_Users gr
 jdoe@salesforce.com" or "bring bob.jones up to baseline" and it runs and verifies the right
 flow for you.
 
+## Relationship network access
+
+The **Demo Standard Access** permission set group includes the controller and CRM read permissions for the Account page. Adding someone only to the **Demo Users** public group does not assign these permissions. Follow the [deployment and verification steps](RUNBOOK.md#relationship-network-access) when setting up a new org or investigating a missing graph.
+
 ## Grant new access to ALL demo users
 - **A permission set:** add it to the `Demo_Standard_Access` permission set group
   (edit `force-app/main/default/permissionsetgroups/Demo_Standard_Access.permissionsetgroup-meta.xml`,

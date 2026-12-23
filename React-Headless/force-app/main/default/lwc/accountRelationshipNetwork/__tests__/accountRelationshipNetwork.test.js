@@ -39,6 +39,8 @@ function emitStructure(id, sources = {}) {
           focus: page({ ...named(id, data.names[id] || "Company"), IsPersonAccount: { value: false } }),
           children: page(),
           standard: page(),
+          standardReverse: page(),
+          fscReverse: page(),
           fsc: page(),
           relations: page(),
           contacts: page(),
@@ -339,4 +341,35 @@ it("uses Salesforce household types and calculates visible members on expansion 
   button(el, "Collapse all").click();
   await flush();
   expect(bucket()).toBeNull();
+});
+
+it("renders Apex paths when Lightning never delivers a structure response", async () => {
+  jest.useFakeTimers({ doNotFake: ["nextTick"] });
+  try {
+    const el = mount();
+    await Promise.resolve();
+    jest.advanceTimersByTime(15000);
+    await new Promise((resolve) => process.nextTick(resolve));
+    expect(nodes(el)).toHaveLength(2);
+    expect(el.shadowRoot.textContent).toContain("relationships may be missing");
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it("keeps incoming standard and FSC relationships without outgoing records", async () => {
+  network.mockResolvedValueOnce({ root, names: data.names, edges: [] });
+  const el = mount();
+  const focus = named(root, data.names[root]);
+  await Promise.resolve();
+  emitStructure(root, {
+    standardReverse: page({ Account: named("001000000000011AAA", "First"), RelatedAccount: focus }),
+    fscReverse: page({
+      FinServ__Account__r: named("001000000000012AAA", "Second"),
+      FinServ__RelatedAccount__r: focus
+    })
+  });
+  await flush();
+  expect(nodes(el)).toHaveLength(3);
+  expect(el.shadowRoot.textContent).not.toContain("relationships may be missing");
 });

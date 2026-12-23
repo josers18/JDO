@@ -181,12 +181,31 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
   readStructure(id) {
     return new Promise((resolve) => {
       this.structureRequests.push({ id, resolve });
-      if (this.structureRequests.length === 1) this.structureVariables = { id };
+      if (this.structureRequests.length === 1) this.startStructure();
     });
+  }
+  startStructure() {
+    const request = this.structureRequests[0];
+    this.structureVariables = request ? { id: request.id } : undefined;
+    if (!request) return;
+    // Some Lightning failures show a page dialog without notifying the wire.
+    // eslint-disable-next-line @lwc/lwc/no-async-operation -- bound the wire wait and cancel on completion or disconnect
+    request.timer = setTimeout(() => {
+      if (this.structureRequests[0] === request) this.finishStructure(structureFor(request.id));
+    }, 15000);
+  }
+  finishStructure(structure) {
+    const request = this.structureRequests.shift();
+    clearTimeout(request.timer);
+    request.resolve(structure);
+    this.startStructure();
   }
   clearStructure() {
     this.structureVariables = undefined;
-    for (const request of this.structureRequests.splice(0)) request.resolve(structureFor(request.id));
+    for (const request of this.structureRequests.splice(0)) {
+      clearTimeout(request.timer);
+      request.resolve(structureFor(request.id));
+    }
   }
   @wire(graphql, { query: structureQuery, variables: "$structureVariables" })
   receiveStructure({ data, errors }) {
@@ -196,10 +215,7 @@ export default class AccountRelationshipNetwork extends NavigationMixin(Lightnin
     if (focus && focus !== request.id && !(request.id.length === 15 && focus.startsWith(request.id))) return;
     const structure = structureFor(focus || request.id, data);
     structure.partial ||= !!errors?.length;
-    this.structureRequests.shift();
-    request.resolve(structure);
-    const next = this.structureRequests[0];
-    this.structureVariables = next ? { id: next.id } : undefined;
+    this.finishStructure(structure);
   }
   async readNetwork(recordId, directOnly) {
     const [result, structure] = await Promise.all([

@@ -179,3 +179,30 @@ If you have Claude Code open in this repo, you can skip the commands and just as
   [`docs/superpowers/specs/2026-09-24-demo-user-provisioning-design.md`](../docs/superpowers/specs/2026-09-24-demo-user-provisioning-design.md)
 - **Who to contact:** Jose Sifontes (repo owner) for access, seat expansion, or anything
   this runbook doesn't cover.
+
+## Relationship network access
+
+Assign the **Demo Standard Access** permission set group to demo users through the provisioning flow. It contains two complementary permission sets.
+
+| Permission set | Purpose |
+| --- | --- |
+| [Account Network Access](../React-Headless/force-app/main/default/permissionsets/Account_Network_Access.permissionset-meta.xml) | Runs the AccountNetworkController Apex class. |
+| [Account Network Relationship Read](force-app/main/default/permissionsets/Account_Network_Relationship_Read.permissionset-meta.xml) | Reads AccountAccountRelation and IsActive. Salesforce also requires read access to Account, Contact and PartyRoleRelation. Record sharing still applies. |
+
+The second set grants no create, edit, delete, View All or Modify All permissions. Keeping it separate limits the additional object access to users assigned this set through the group or directly. The 97 direct controller assignments made in JDO on December 23 remain in place.
+
+### Install and verify
+
+1. Deploy the [native network component and controller](../React-Headless/docs/DEPLOYMENT_GUIDE.md#updating-the-relationship-network) and its controller permission set first. Confirm the target has all other prerequisites in the [group definition](force-app/main/default/permissionsetgroups/Demo_Standard_Access.permissionsetgroup-meta.xml).
+2. Compare the current group with the tracked XML before deploying. Preserve any additional members. From DemoUserProvisioning, set TARGET_ORG to the verified alias and validate the deployment below. Remove the dry-run flag after reviewing the result.
+
+```bash
+sf project deploy start --dry-run --target-org "$TARGET_ORG" --api-version 67.0 \
+  --source-dir force-app/main/default/permissionsets/Account_Network_Relationship_Read.permissionset-meta.xml \
+  --source-dir force-app/main/default/permissionsetgroups/Demo_Standard_Access.permissionsetgroup-meta.xml
+```
+
+3. Wait for the group status to reach **Updated**. Check the viewer's effective read access to AccountAccountRelation and its AccountId, RelatedAccountId, PartyRoleRelationId and IsActive fields.
+4. Use **Login As** for an active demo user. Open the **Network** tab on a Person Account with known relationships. Verify the login banner before and after **Expand all**. Check for new nodes, missing-source warnings, Apex errors and Salesforce error dialogs. Log out of the demo session.
+
+For rollback, remove only the new read permission set from the group and verify recalculation. Direct controller assignments remain effective. See [network troubleshooting](../React-Headless/docs/ACCOUNT_RELATIONSHIP_NETWORK.md#data-and-troubleshooting) if connections are incomplete.
