@@ -15,7 +15,7 @@ import type { Agent, Conversation, Message, OrgsResponse, WireEntry } from "../.
 
 const CUSTOMER_KEY = "afd360.memory.customer";
 // Memories take about a minute to extract; look again at these seconds after a turn that wrote a note.
-const WATCH_AT = [20, 45, 75, 105];
+const WATCH_EVERY_MS = 10_000; // extraction takes about a minute; keep asking until the memory shows
 
 const loadCustomer = (): Customer => {
   try {
@@ -229,18 +229,21 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     const wrote = streamsByTurn(c.wire).some((w) => w.turn === c.messages.at(-1)?.turn && turnSteps(w).wrote);
     if (isStale() || !list || !wrote) return;
     const seen = newMemoryIds(before, list).size;
+    // One loop at a time: a newer write restarts it, so it ends at the next new memory.
+    clearTimers();
     setWaiting(true);
-    WATCH_AT.forEach((sec, i) => {
-      timers.current.push(
+    const watch = () => {
+      timers.current = [
         window.setTimeout(async () => {
           if (epoch.current !== mine) return;
           const now = await readMemories(customer.id, category, mine);
-          const found = now && newMemoryIds(before, now).size > seen;
-          if (found || i === WATCH_AT.length - 1) setWaiting(false);
-          if (found) clearTimers();
-        }, sec * 1000),
-      );
-    });
+          if (epoch.current !== mine) return;
+          if (now && newMemoryIds(before, now).size > seen) setWaiting(false);
+          else watch();
+        }, WATCH_EVERY_MS),
+      ];
+    };
+    watch();
   };
 
   const send = async () => {

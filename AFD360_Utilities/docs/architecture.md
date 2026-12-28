@@ -175,8 +175,9 @@ Tests:
     routes remain for direct calls (four calls to start, two to close, `approved: true` required).
   - **Finding what the agent wrote.** Before the first message the tab lists the customer's Beacon conversations; the
     new id after the turn is the agent's. Read and write steps are inferred from the agent's progress labels
-    (`stepKind` in `shared/memoryDemo.ts`). After a write it re-reads the memory category at 20, 45, 75 and 105 s,
-    since extraction takes about a minute and needs no close.
+    (`stepKind` in `shared/memoryDemo.ts`). After a write it re-reads the memory category every 10 s until a new memory
+    appears (extraction takes about a minute and needs no close). The Wire's usage lookup retries every 10 s too, with
+    no time limit and through failed lookups, until Data 360 has the turn's tokens; Chat keeps its 30 s / 10 min default.
   - **Reads.** A memory category reads back only if the agent is subscribed to it (otherwise 403 "Access forbidden").
     Customer search runs the Query module's record search on `ssot__Individual__dlm`. Two customers are pinned
     read-only in `shared/memoryDemo.ts` (the empty client and the one holding curated notes), so Send is off for them.
