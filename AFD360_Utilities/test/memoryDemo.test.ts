@@ -10,6 +10,7 @@ import {
   newMemoryIds,
   stepKind,
   stripLead,
+  wireKpis,
   writeBlock,
 } from "../shared/memoryDemo.ts";
 import type { WireEntry } from "../shared/types.ts";
@@ -103,5 +104,32 @@ describe("what's new", () => {
     ];
     expect(agentConversation(new Set(["old"]), list)).toBe("n2");
     expect(agentConversation(new Set(["old", "n1", "n2"]), list)).toBeNull();
+  });
+});
+
+describe("wire KPIs", () => {
+  const stream = (turn: number, at: string, trace: string, labels: string[], durationMs: number): WireEntry => ({
+    ...entry("Send message", at, turn, "https://x/agent/v1/sessions/1/messages/stream"),
+    durationMs,
+    streamEvents: labels.map((label, i) => ({ t: i, event: "PROGRESS", data: { originEventId: "1000", timestamp: 1000 + i * 100, traceId: trace, message: { type: "ProgressIndicator", message: label } } })),
+  });
+  const wire = [
+    entry("Agent Memory: Memories: Customer_Memory", "2026-01-01T00:00:00Z", null),
+    stream(1, "2026-01-01T00:00:01Z", "t1", ["Loading customer context...", "Recording the note..."], 8000),
+    stream(2, "2026-01-01T00:01:00Z", "t2", ["Loading customer context..."], 4000),
+  ];
+
+  it("counts turns, calls, reads, writes and the average reply", () => {
+    const k = wireKpis(wire, () => undefined);
+    expect(k).toMatchObject({ turns: 2, calls: 3, contextReads: 2, memoryWrites: 1, avgReplyMs: 6000 });
+  });
+
+  it("sums only the tokens that have landed and says how many turns they cover", () => {
+    const k = wireKpis(wire, (t) => (t === "t1" ? 1200 : undefined));
+    expect(k).toMatchObject({ tokens: 1200, tokenTurns: 1 });
+  });
+
+  it("has nothing to average before the first turn", () => {
+    expect(wireKpis([], () => undefined)).toMatchObject({ turns: 0, calls: 0, avgReplyMs: null, tokens: 0 });
   });
 });

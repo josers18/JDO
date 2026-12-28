@@ -37,7 +37,7 @@ export function MemoryCards({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="text-base font-semibold">Memories</h2>
         <span className="text-sm text-ink-3">{memories ? `${total} in ${category}` : ""}</span>
-        {waiting && <span className="text-sm text-ink-2">Waiting for extraction, about a minute.</span>}
+        {waiting && <span className="text-sm text-ink-2">Waiting for the new memory, checking every 10 seconds.</span>}
         <form
           className="ml-auto flex items-center gap-2"
           onSubmit={(e) => {
@@ -167,12 +167,10 @@ function MemoryDialog({
           </button>
         </dd>
       </dl>
-      {memory.metadata !== undefined && memory.metadata !== null && (
-        <details className="mx-6 mt-3 text-sm">
-          <summary className="cursor-pointer text-ink-2">Raw metadata</summary>
-          <pre className="mt-2 max-h-48 overflow-auto rounded-xl bg-console p-3 font-mono text-xs text-console-ink">{JSON.stringify(memory.metadata, null, 2)}</pre>
-        </details>
-      )}
+      <details className="mx-6 mt-3 text-sm">
+        <summary className="cursor-pointer text-ink-2">Raw memory</summary>
+        <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-console p-3 font-mono text-xs text-console-ink">{JSON.stringify(memory, null, 2)}</pre>
+      </details>
       <div className="flex items-center gap-2 px-6 pb-5 pt-4">
         <button onClick={() => onMove(index - 1)} disabled={index === 0} className={nav}>
           <ArrowLeft size={14} /> Previous

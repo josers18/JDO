@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, ChevronRight, Clock, KeyRound, ListTree, MessageSquare, PenLine, PlayCircle, Power, Search } from "lucide-react";
-import { IdRow, fmt, secs, usageCache, useTurnUsage } from "../chat/TurnStats";
+import { Activity, BookOpen, ChevronRight, Clock, Coins, KeyRound, ListTree, MessageSquare, MessagesSquare, PenLine, PlayCircle, Power, Search, Timer } from "lucide-react";
+import { IdRow, fmt, secs, usageCache, useTurnUsage, type UsagePoll } from "../chat/TurnStats";
 import { ProviderIcon } from "../chat/ProviderIcon";
 import { WireDetail, isError, time } from "../chat/WirePanel";
-import { describeWire, groupWire, turnSteps, type RowKind } from "../../../shared/memoryDemo";
+import { describeWire, groupWire, turnSteps, wireKpis, type RowKind, type WireKpis } from "../../../shared/memoryDemo";
 import { streamsByTurn, turnStats } from "../../../shared/turnStats";
 import type { WireEntry } from "../../../shared/types";
 
@@ -44,19 +44,18 @@ export function MemoryWire({
     end.current?.scrollIntoView({ block: "end" });
   }, [wire.length]);
 
-  const tokens = streams.reduce((n, w) => n + (usageCache.get(turnStats(w).traceId ?? "")?.totalTokens ?? 0), 0);
-  const turns = groups.filter((g) => g.turn > 0).length;
+  const kpis = wireKpis(wire, (id) => usageCache.get(id)?.totalTokens);
   const lastTurn = groups.at(-1)?.turn ?? 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="px-4 pb-3 pt-4">
         <h2 className="text-base font-semibold">Wire</h2>
-        <p className="mt-0.5 text-sm text-ink-2">
-          {wire.length === 0
-            ? "Every call to Salesforce and Agent Memory appears here."
-            : `${turns} ${turns === 1 ? "turn" : "turns"}, ${wire.length} calls${tokens ? `, ${fmt(tokens)} tokens so far` : ""}`}
-        </p>
+        {wire.length === 0 ? (
+          <p className="mt-0.5 text-sm text-ink-2">Every call to Salesforce and Agent Memory appears here.</p>
+        ) : (
+          <Kpis k={kpis} />
+        )}
       </div>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-ground px-3 pb-4 pt-3">
         {groups.map((g) => {
@@ -85,6 +84,29 @@ export function MemoryWire({
         <div ref={end} />
       </div>
     </div>
+  );
+}
+
+function Kpis({ k }: { k: WireKpis }) {
+  const partial = k.tokenTurns < k.turns;
+  const items: [string, string, React.ReactNode][] = [
+    ["Turns", String(k.turns), <MessagesSquare size={13} />],
+    ["Calls", String(k.calls), <Activity size={13} />],
+    [partial ? "Tokens so far" : "Tokens", k.tokenTurns ? fmt(k.tokens) : "…", <Coins size={13} />],
+    ["Context reads", String(k.contextReads), <BookOpen size={13} />],
+    ["Memory writes", String(k.memoryWrites), <PenLine size={13} />],
+    ["Avg reply", k.avgReplyMs === null ? "—" : secs(k.avgReplyMs), <Timer size={13} />],
+  ];
+  return (
+    <dl className="mt-2 grid grid-cols-3 gap-2" aria-label="Summary">
+      {items.map(([label, value, icon]) => (
+        <div key={label} className="relative flex flex-col-reverse rounded-xl bg-tint px-3 py-2">
+          <span aria-hidden className="absolute right-2.5 top-2.5 text-ink-3">{icon}</span>
+          <dt className="text-xs text-ink-2">{label}</dt>
+          <dd className="text-lg font-semibold tabular-nums leading-tight">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -185,8 +207,11 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "ok
   );
 }
 
+// Usage lands minutes after the turn, so keep asking until it does, even through a failed lookup.
+const LIVE_USAGE: UsagePoll = { everyMs: 10_000, forMs: Infinity, retry: true };
+
 function UsageCard({ conversationId, traceId, turn, onWire }: { conversationId: string; traceId: string; turn: number | null; onWire: (entries: WireEntry[]) => void }) {
-  const { usage, loading, error, polling, load } = useTurnUsage(conversationId, traceId, turn, onWire);
+  const { usage, loading, error, polling, load } = useTurnUsage(conversationId, traceId, turn, onWire, LIVE_USAGE);
   const have = usage && usage.rows > 0 ? usage : null;
   const inShare = have && have.totalTokens ? Math.round((have.inputTokens / have.totalTokens) * 100) : 0;
   return (
@@ -195,13 +220,14 @@ function UsageCard({ conversationId, traceId, turn, onWire }: { conversationId: 
         <h4 className="text-sm font-semibold">Usage</h4>
         <span className="text-xs text-ink-3">from Data 360</span>
       </div>
-      {error ? (
+      {error && !polling ? (
         <p className="mt-2 text-xs text-err">{error}</p>
-      ) : !usage ? (
+      ) : !usage && !error ? (
         <p className="mt-2 text-xs text-ink-3">{loading ? "Looking up…" : "—"}</p>
       ) : !have ? (
         <div className="mt-2 text-xs text-ink-2">
-          <p>Not in Data 360 yet. Usage lands a few minutes after the turn. {polling ? "Checking every 30 seconds." : "Stopped checking after 10 minutes."}</p>
+          {error && <p className="text-err">{error}</p>}
+          <p>{error ? "Trying again" : "Not in Data 360 yet. Usage lands a few minutes after the turn. Checking"} every {LIVE_USAGE.everyMs! / 1000} seconds.</p>
           <button onClick={load} disabled={loading} className="mt-1.5 rounded-md bg-tint px-2 py-1 font-medium text-ink-2 hover:text-ink disabled:opacity-50">
             Check now
           </button>

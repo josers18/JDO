@@ -154,8 +154,16 @@ function lookupUsage(conversationId: string, traceId: string, turn: number | nul
   return p;
 }
 
-// One turn's Data 360 usage: looked up on mount, then re-checked every 30s for up to 10 minutes while it has no rows.
-export function useTurnUsage(conversationId: string, traceId: string, turn: number | null, onWire: (entries: WireEntry[]) => void) {
+// How long and how often to re-check. Chat keeps the default; the Memory tab asks for a loop that retries errors and never gives up.
+export interface UsagePoll {
+  everyMs?: number;
+  forMs?: number;
+  retry?: boolean;
+}
+
+// One turn's Data 360 usage: looked up on mount, then re-checked (every 30s for up to 10 minutes by default) while it has no rows.
+export function useTurnUsage(conversationId: string, traceId: string, turn: number | null, onWire: (entries: WireEntry[]) => void, poll: UsagePoll = {}) {
+  const { everyMs = POLL_EVERY_MS, forMs = POLL_FOR_MS, retry = false } = poll;
   const [usage, setUsage] = useState<TurnUsage | null>(() => usageCache.get(traceId) ?? null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -175,14 +183,14 @@ export function useTurnUsage(conversationId: string, traceId: string, turn: numb
     if (!cached) load();
   }, [traceId, load]);
 
-  const waiting = !!usage && usage.rows === 0 && !error;
+  const waiting = !(usage && usage.rows > 0) && (retry || (!!usage && !error));
   if (waiting && !pollStarted.has(traceId)) pollStarted.set(traceId, Date.now());
-  const polling = waiting && Date.now() - pollStarted.get(traceId)! < POLL_FOR_MS;
+  const polling = waiting && Date.now() - pollStarted.get(traceId)! < forMs;
   useEffect(() => {
     if (!polling || loading) return;
-    const t = setTimeout(load, POLL_EVERY_MS);
+    const t = setTimeout(load, everyMs);
     return () => clearTimeout(t);
-  }, [polling, loading, load]);
+  }, [polling, loading, load, everyMs]);
 
   return { usage, loading, error, polling, load };
 }
