@@ -38,8 +38,13 @@ Local test bench for Agentforce and Data 360 APIs, built for SEs to demo live to
   render under each cell with a one-line summary (time, rows, Data Cloud vs transfer time, size, HTTP calls). The
   connector's HTTP calls show in the Wire panel, masked, and the Stats tab next to it breaks a cell down by query
   (rows, columns, pages, `queryId`, trace ID, rate limit) with totals across cells.
-- **Admin → Orgs.** Org profiles (My Domain plus External Client App key and secret, and an optional Data Cloud app
-  for the Notebook): test them and switch.
+- **Memory (Agent Memory).** Pick a customer (an Individual), then read what the agent is told about them, write a
+  conversation for them, and read the memories Agent Memory extracts. It lists the agent's context packs and reads
+  one (or the default summary, preferences and facts), starts a conversation and adds messages, closes it so memories
+  can be extracted, lists and reads conversations, and reads a memory category. Writes need an explicit approval.
+  Every call shows in the Wire panel with tokens masked.
+- **Admin → Orgs.** Org profiles (My Domain plus External Client App key and secret, an optional Data Cloud app
+  for the Notebook, and an optional Agent Memory app): test them and switch.
 - **17 themes.** Pick one with the picker at the bottom of the rail. HXL cards follow the theme.
 
 ```bash
@@ -60,6 +65,15 @@ npm run notebook:setup   # once, for the Notebook: .venv with the connector, pan
   enter its key and secret under **Data Cloud app (optional)** in Admin → Orgs. In finsdc3 it's
   `AFD360_Data_Cloud_Client`. Don't add more scopes to the Agent API app: with `cdp_profile_api` added, every token
   request failed with "too many scopes requested".
+
+- **Memory:** it needs a third app, a JWT-bearer External Client App with a certificate. Enter its key, the user it
+  logs in as, the agent's **API name** (not its record id) and the PEM private key under **Agent Memory app
+  (optional)** in Admin → Orgs. The key is stored encrypted and never sent back to the browser. The app needs the
+  scopes `api`, `cdp_api`, `cdp_query_api`, `cdp_profile_api`, `cdp_ingest_api` and `refresh_token`, pre-authorized
+  for that user. Reads work with a client-credentials app, but writing a conversation needs `cdp_ingest_api`, and a
+  JWT login fails without `refresh_token`. It can't reuse the Agent API app: the token exchange rejects that app's
+  JWT-format tokens. The agent has to be an Enterprise Agent registered with Agent Memory, and a memory category
+  only reads back if the agent is subscribed to it. The JDO setup is in `../ACE_Context_Packs`.
 
 **HXL cards live:** chat with **Cumulus Assistant** in finsdc3 (v26) and ask "Show me Omega, Inc. and its top open
 opportunity". The Search Agent (Coworker) only returns text, so it shows no cards.

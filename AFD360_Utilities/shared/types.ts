@@ -8,6 +8,10 @@ export interface OrgSummary {
   secretLast4: string;
   dataCloudClientId?: string; // optional second app for the Notebook's Data Cloud connector (standard, non-JWT tokens)
   dataCloudSecretLast4?: string;
+  agentMemoryClientId?: string; // optional JWT-bearer app for the Agent Memory module (needs CDPIngest and RefreshToken scopes)
+  agentMemorySubject?: string; // the user the JWT logs in as
+  agentMemoryAgent?: string; // API name of the agent registered with Agent Memory
+  agentMemoryKeySaved?: boolean; // the app's private key is stored (never sent back)
   createdAt: string;
 }
 
@@ -23,6 +27,10 @@ export interface OrgInput {
   clientSecret?: string; // optional on update = keep existing
   dataCloudClientId?: string; // blank = none
   dataCloudClientSecret?: string; // optional on update = keep existing
+  agentMemoryClientId?: string; // blank = none
+  agentMemorySubject?: string;
+  agentMemoryAgent?: string;
+  agentMemoryPrivateKey?: string; // PEM; optional on update = keep existing
 }
 
 export interface OrgTestResult {

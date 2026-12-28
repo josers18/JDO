@@ -3,7 +3,7 @@ import { CheckCircle2, Loader2, Pencil, Plus, Trash2, XCircle } from "lucide-rea
 import { api } from "../api";
 import type { OrgInput, OrgSummary, OrgTestResult, OrgsResponse } from "../../../shared/types";
 
-const EMPTY: OrgInput = { name: "", myDomain: "", clientId: "", clientSecret: "", dataCloudClientId: "", dataCloudClientSecret: "" };
+const EMPTY: OrgInput = { name: "", myDomain: "", clientId: "", clientSecret: "", dataCloudClientId: "", dataCloudClientSecret: "", agentMemoryClientId: "", agentMemorySubject: "", agentMemoryAgent: "", agentMemoryPrivateKey: "" };
 
 export function OrgsPage({ orgs, onChange }: { orgs: OrgsResponse; onChange: () => Promise<void> }) {
   const [editing, setEditing] = useState<{ id: string | null; form: OrgInput } | null>(null);
@@ -101,6 +101,11 @@ export function OrgsPage({ orgs, onChange }: { orgs: OrgsResponse; onChange: () 
                         + Data Cloud app
                       </span>
                     )}
+                    {o.agentMemoryClientId && (
+                      <span className="mt-1 block font-sans text-ink-3" title={`Agent Memory app ${o.agentMemoryClientId}`}>
+                        + Agent Memory app
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <button onClick={() => test(o.id)} className="rounded border border-line px-2 py-1 text-xs hover:bg-tint">
@@ -120,7 +125,7 @@ export function OrgsPage({ orgs, onChange }: { orgs: OrgsResponse; onChange: () 
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button
-                      onClick={() => setEditing({ id: o.id, form: { name: o.name, myDomain: o.myDomain, clientId: o.clientId, clientSecret: "", dataCloudClientId: o.dataCloudClientId ?? "", dataCloudClientSecret: "" } })}
+                      onClick={() => setEditing({ id: o.id, form: { name: o.name, myDomain: o.myDomain, clientId: o.clientId, clientSecret: "", dataCloudClientId: o.dataCloudClientId ?? "", dataCloudClientSecret: "", agentMemoryClientId: o.agentMemoryClientId ?? "", agentMemorySubject: o.agentMemorySubject ?? "", agentMemoryAgent: o.agentMemoryAgent ?? "", agentMemoryPrivateKey: "" } })}
                       className="p-1 text-ink-3 hover:text-ink-2"
                       title="Edit"
                     >
@@ -139,7 +144,7 @@ export function OrgsPage({ orgs, onChange }: { orgs: OrgsResponse; onChange: () 
 
       {editing && (
         <div className="fixed inset-0 z-20 flex items-center justify-center bg-console/40 p-4" onClick={() => setEditing(null)}>
-          <div className="w-full max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-lift" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-lift" onClick={(e) => e.stopPropagation()}>
             <h2 className="mb-4 text-lg font-semibold">{editing.id ? "Edit org" : "Add org"}</h2>
             <div className="space-y-3">
               <Field label="Name" value={editing.form.name} onChange={(v) => setEditing({ ...editing, form: { ...editing.form, name: v } })} placeholder="finsdc3 (JDO demo)" />
@@ -181,6 +186,44 @@ export function OrgsPage({ orgs, onChange }: { orgs: OrgsResponse; onChange: () 
                 mono
                 hint={editing.id && orgs.orgs.find((o) => o.id === editing.id)?.dataCloudClientId ? "Leave blank to keep the saved secret" : undefined}
               />
+              <div className="border-t border-line pt-3">
+                <p className="text-sm font-medium text-ink-2">Agent Memory app (optional)</p>
+                <p className="mt-0.5 text-xs text-ink-3">
+                  For the Memory module: a JWT-bearer External Client App with a certificate and the Api, CDP, CDPIngest, CDPProfile,
+                  CDPQuery and RefreshToken scopes, pre-authorized for the user below. Paste the PEM private key that matches its
+                  certificate.
+                </p>
+              </div>
+              <Field
+                label="Consumer key"
+                value={editing.form.agentMemoryClientId ?? ""}
+                onChange={(v) => setEditing({ ...editing, form: { ...editing.form, agentMemoryClientId: v } })}
+                mono
+                hint="Clear it to remove the Agent Memory app"
+              />
+              <Field label="Username to log in as" value={editing.form.agentMemorySubject ?? ""} onChange={(v) => setEditing({ ...editing, form: { ...editing.form, agentMemorySubject: v } })} />
+              <Field
+                label="Agent API name"
+                value={editing.form.agentMemoryAgent ?? ""}
+                onChange={(v) => setEditing({ ...editing, form: { ...editing.form, agentMemoryAgent: v } })}
+                hint="The agent registered with Agent Memory, by API name, not record id"
+                mono
+              />
+              <label className="block">
+                <span className="text-sm font-medium text-ink-2">Private key (PEM)</span>
+                <textarea
+                  value={editing.form.agentMemoryPrivateKey ?? ""}
+                  onChange={(e) => setEditing({ ...editing, form: { ...editing.form, agentMemoryPrivateKey: e.target.value } })}
+                  rows={3}
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder="-----BEGIN PRIVATE KEY-----"
+                  className="mt-1 w-full rounded-xl border border-line px-3 py-2 font-mono text-xs focus:border-ink-3 focus:outline-none"
+                />
+                {editing.id && orgs.orgs.find((o) => o.id === editing.id)?.agentMemoryKeySaved && (
+                  <span className="mt-1 block text-xs text-ink-3">Leave blank to keep the saved key</span>
+                )}
+              </label>
             </div>
             {error && <p className="mt-3 text-sm text-err">{error}</p>}
             <div className="mt-6 flex justify-end gap-2">
