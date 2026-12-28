@@ -35,7 +35,7 @@ export function AgentMemoryModule({ orgs, onOpenAdmin }: { orgs: OrgsResponse; o
   const [conversations, setConversations] = useState<{ id: string; name?: string; status?: string }[] | null>(null);
   const [transcript, setTranscript] = useState<unknown>(null);
 
-  const [category, setCategory] = useState("Wealth_Risk_Signal");
+  const [category, setCategory] = useState("Customer_Memory");
   const [memories, setMemories] = useState<{ memories: MemoryItem[]; totalCount: number; nextPageToken?: string } | null>(null);
 
   useEffect(() => {
