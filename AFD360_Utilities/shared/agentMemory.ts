@@ -134,3 +134,14 @@ export function memoryItems(raw: unknown): { memories: MemoryItem[]; totalCount:
     ...(typeof r.nextPageToken === "string" && r.nextPageToken ? { nextPageToken: r.nextPageToken } : {}),
   };
 }
+
+export type MemoryPage = ReturnType<typeof memoryItems>;
+
+// Beacon reports totalCount on the first page; later pages report 0, so the first page's count stays.
+export function appendMemoryPage(current: MemoryPage, next: MemoryPage): MemoryPage {
+  return {
+    memories: [...current.memories, ...next.memories],
+    totalCount: current.totalCount,
+    ...(next.nextPageToken ? { nextPageToken: next.nextPageToken } : {}),
+  };
+}

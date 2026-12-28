@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   SAFE_CATEGORY,
   SAFE_ID,
+  appendMemoryPage,
   contextBody,
   contextItems,
   conversationBody,
@@ -101,6 +102,18 @@ describe("agent memory readers", () => {
   it("reports a skipped pack data need by its real sourceType and status", () => {
     const [item] = contextItems({ userContext: [{ sourceType: "planSummary", status: "SKIPPED" }] });
     expect(item).toEqual({ sourceType: "planSummary", status: "SKIPPED", text: "" });
+  });
+
+  it("appends the next page and keeps the first page's total, since the last page reports 0", () => {
+    const first = { memories: [{ memoryId: "m1", content: "a" }], totalCount: 2, nextPageToken: "t1" };
+    const last = { memories: [{ memoryId: "m2", content: "b" }], totalCount: 0 };
+    expect(appendMemoryPage(first, last)).toEqual({ memories: [first.memories[0], last.memories[0]], totalCount: 2 });
+  });
+
+  it("carries the next page token forward while more pages remain", () => {
+    const first = { memories: [{ memoryId: "m1", content: "a" }], totalCount: 3, nextPageToken: "t1" };
+    const middle = { memories: [{ memoryId: "m2", content: "b" }], totalCount: 0, nextPageToken: "t2" };
+    expect(appendMemoryPage(first, middle).nextPageToken).toBe("t2");
   });
 
   it("tolerates an empty or odd memory list", () => {

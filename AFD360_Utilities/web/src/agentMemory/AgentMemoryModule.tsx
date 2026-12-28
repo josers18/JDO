@@ -4,7 +4,7 @@ import { AgentMemoryError, memoryApi, type ContextPack } from "../api";
 import { WirePanel } from "../chat/WirePanel";
 import { CustomerRecordPicker } from "../connect/CustomerRecordPicker";
 import type { ContextItem, MemoryItem } from "../../../shared/agentMemory";
-import { SAFE_ID } from "../../../shared/agentMemory";
+import { SAFE_ID, appendMemoryPage } from "../../../shared/agentMemory";
 import type { OrgsResponse, WireEntry } from "../../../shared/types";
 
 const inputClass = "w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink";
@@ -313,7 +313,7 @@ export function AgentMemoryModule({ orgs, onOpenAdmin }: { orgs: OrgsResponse; o
                     disabled={!ready || !category}
                     onClick={() =>
                       run("Loading more memories", () => memoryApi.memories(org.id, owner, category, memories.nextPageToken), (r) =>
-                        setMemories({ memories: [...memories.memories, ...r.memories], totalCount: r.totalCount, nextPageToken: r.nextPageToken }),
+                        setMemories(appendMemoryPage(memories, r)),
                       )
                     }
                     className={actionClass}
