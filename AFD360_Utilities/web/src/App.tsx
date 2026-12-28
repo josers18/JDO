@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Braces, Blocks, Brain, Check, DatabaseZap, MessagesSquare, Palette, Settings2 } from "lucide-react";
-import { ConnectModule } from "./connect/ConnectModule";
 import { api } from "./api";
 import { ChatModule } from "./chat/ChatModule";
-import { OrgsPage } from "./admin/OrgsPage";
-import { McpModule } from "./mcp/McpModule";
-import { QueryModule } from "./query/QueryModule";
-import { NotebookModule } from "./notebook/NotebookModule";
-import { AgentMemoryModule } from "./agentMemory/AgentMemoryModule";
 import { THEMES, tokens, useTheme } from "./themes";
 import type { OrgsResponse } from "../../shared/types";
+
+// Only Chat is the landing view; the rest load on first visit to keep the entry chunk small.
+const ConnectModule = lazy(() => import("./connect/ConnectModule").then((m) => ({ default: m.ConnectModule })));
+const OrgsPage = lazy(() => import("./admin/OrgsPage").then((m) => ({ default: m.OrgsPage })));
+const McpModule = lazy(() => import("./mcp/McpModule").then((m) => ({ default: m.McpModule })));
+const QueryModule = lazy(() => import("./query/QueryModule").then((m) => ({ default: m.QueryModule })));
+const NotebookModule = lazy(() => import("./notebook/NotebookModule").then((m) => ({ default: m.NotebookModule })));
+const AgentMemoryModule = lazy(() => import("./agentMemory/AgentMemoryModule").then((m) => ({ default: m.AgentMemoryModule })));
 
 type Module = "chat" | "mcp" | "query" | "notebook" | "connect" | "memory" | "admin";
 const MODULES: Module[] = ["chat", "mcp", "query", "notebook", "connect", "memory", "admin"];
@@ -69,21 +71,23 @@ export function App() {
         </div>
       </nav>
       <main className="min-w-0 flex-1">
-        {module === "chat" ? (
-          <ChatModule orgs={orgs} onSwitchOrg={switchOrg} onOpenAdmin={() => setModule("admin")} />
-        ) : module === "mcp" ? (
-          <McpModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
-        ) : module === "query" ? (
-          <QueryModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
-        ) : module === "connect" ? (
-          <ConnectModule key={orgs.activeOrgId} orgs={orgs} />
-        ) : module === "notebook" ? (
-          <NotebookModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
-        ) : module === "memory" ? (
-          <AgentMemoryModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
-        ) : (
-          <OrgsPage orgs={orgs} onChange={reloadOrgs} />
-        )}
+        <Suspense fallback={null}>
+          {module === "chat" ? (
+            <ChatModule orgs={orgs} onSwitchOrg={switchOrg} onOpenAdmin={() => setModule("admin")} />
+          ) : module === "mcp" ? (
+            <McpModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
+          ) : module === "query" ? (
+            <QueryModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
+          ) : module === "connect" ? (
+            <ConnectModule key={orgs.activeOrgId} orgs={orgs} />
+          ) : module === "notebook" ? (
+            <NotebookModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
+          ) : module === "memory" ? (
+            <AgentMemoryModule orgs={orgs} onOpenAdmin={() => setModule("admin")} />
+          ) : (
+            <OrgsPage orgs={orgs} onChange={reloadOrgs} />
+          )}
+        </Suspense>
       </main>
     </div>
   );

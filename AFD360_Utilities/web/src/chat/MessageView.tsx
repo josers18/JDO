@@ -1,30 +1,21 @@
-import { useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { lazy, Suspense, useState } from "react";
+import type { Components } from "react-markdown";
 import { Check, CheckCircle2, Copy, Loader2, Search, X, Zap } from "lucide-react";
 import type { Message, Part, Tool } from "../../../shared/types";
 import { ApprovalCard, type ConfirmDecision } from "./ApprovalCard";
 import { CardHead } from "./CardHead";
 import { HxlOutput } from "./HxlCard";
 
-// Agents write a single newline to mean a line break, and some put <br> in table cells: render both as breaks.
-// Any other raw HTML stays literal text; it is never parsed as HTML.
-type MdNode = { type: string; value?: string; children?: MdNode[] };
-const BR = /^<br\s*\/?>$/i;
-function remarkLineBreaks() {
-  const walk = (node: MdNode) => {
-    if (!node.children) return;
-    node.children = node.children.flatMap((c): MdNode[] => {
-      if (c.type === "html" && BR.test(c.value!.trim())) return node.type === "root" ? [] : [{ type: "break" }];
-      if (c.type === "text" && c.value!.includes("\n"))
-        return c.value!.split("\n").flatMap((v, i) => [...(i ? [{ type: "break" }] : []), ...(v ? [{ type: "text", value: v }] : [])]);
-      walk(c);
-      return [c];
-    });
-  };
-  return walk;
+const MarkdownBody = lazy(() => import("./MarkdownBody").then((m) => ({ default: m.MarkdownBody })));
+
+// Until the markdown stack loads, show the raw text so the answer is readable straight away.
+function LazyMarkdown({ text, components }: { text: string; components?: Components }) {
+  return (
+    <Suspense fallback={<div className="whitespace-pre-wrap">{text}</div>}>
+      <MarkdownBody components={components}>{text}</MarkdownBody>
+    </Suspense>
+  );
 }
-const REMARK = [remarkGfm, remarkLineBreaks];
 
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
@@ -70,7 +61,7 @@ export function MessageView({
       >
         <CardHead lane={message.role} who={isError ? "Error" : "System"} time={clock(message.createdAt)} />
         <div className="prose prose-sm max-w-none text-inherit [&_p]:my-0">
-          <ReactMarkdown remarkPlugins={REMARK}>{message.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join("")}</ReactMarkdown>
+          <LazyMarkdown text={message.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join("")} />
         </div>
       </article>
     );
@@ -214,8 +205,8 @@ function mergeToolParts(parts: Part[]): Part[] {
 function Markdown({ text, myDomain }: { text: string; myDomain: string }) {
   return (
     <div className="prose max-w-none text-[15px] leading-relaxed prose-p:my-2 prose-p:max-w-[70ch] prose-li:max-w-[70ch] prose-table:text-sm prose-th:bg-tint prose-th:px-2 prose-td:px-2">
-      <ReactMarkdown
-        remarkPlugins={REMARK}
+      <LazyMarkdown
+        text={text}
         components={{
           // Agent links are org-relative (/lightning/r/...): point them at the org, open in a new tab.
           a: ({ href, children }) => (
@@ -229,9 +220,7 @@ function Markdown({ text, myDomain }: { text: string; myDomain: string }) {
             </div>
           ),
         }}
-      >
-        {text}
-      </ReactMarkdown>
+      />
     </div>
   );
 }
