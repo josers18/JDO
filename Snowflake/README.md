@@ -133,6 +133,7 @@ CALL DATA_JEDAIS.FINS__PUBLIC.SP_DAILY_JOB_REPORT();
 | Document | Description |
 |----------|-------------|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | ER diagrams, data flow, sequence diagrams, design decisions |
+| [December 28 task review](docs/TASK_REVIEW_2026-12-28.md) | 30-day failure history, recovery evidence and graph deployment precautions |
 | [docs/PROCESSES.md](docs/PROCESSES.md) | Operational runbook: schedules, monitoring, deployment, error handling |
 | [docs/ARTIFACTS.md](docs/ARTIFACTS.md) | Complete inventory of all DATA_JEDAIS.FINS__PUBLIC database objects |
 | [docs/DIAGRAMS.md](docs/DIAGRAMS.md) | Consolidated Mermaid diagram reference |

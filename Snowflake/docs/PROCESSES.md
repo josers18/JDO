@@ -79,6 +79,38 @@ ORDER BY scheduled_time DESC;
 
 ## Monitoring
 
+### Review the last 30 days
+
+Use Account Usage for the full window and check recent executions separately for reporting delays. Count task runs once. The procedure log can contain several attempts for one scheduled run. See the [December 28 review](TASK_REVIEW_2026-12-28.md) for a worked example and the deployment warning for the graph generator.
+
+```sql
+SET cutoff = CURRENT_TIMESTAMP();
+
+SELECT database_name, schema_name, name, scheduled_from, state,
+       COUNT(*) AS runs, MAX(scheduled_time) AS latest,
+       MAX_BY(error_message, scheduled_time) AS latest_error
+FROM SNOWFLAKE.ACCOUNT_USAGE.TASK_HISTORY
+WHERE scheduled_time >= DATEADD(day, -30, $cutoff)
+  AND scheduled_time < $cutoff
+GROUP BY 1, 2, 3, 4, 5
+ORDER BY state, database_name, schema_name, name;
+
+SELECT name, state, scheduled_from, scheduled_time, completed_time, error_message
+FROM TABLE(DATA_JEDAIS.INFORMATION_SCHEMA.TASK_HISTORY(
+    SCHEDULED_TIME_RANGE_START => DATEADD(hour, -6, CURRENT_TIMESTAMP()),
+    SCHEDULED_TIME_RANGE_END => CURRENT_TIMESTAMP(),
+    RESULT_LIMIT => 10000
+))
+ORDER BY scheduled_time DESC;
+```
+
+If the recent check returns 10,000 rows, split the interval into smaller windows before drawing conclusions. For a staging privilege error, inspect the procedure owner and live definition before changing privileges or deploying code.
+
+```sql
+SHOW GRANTS ON PROCEDURE DATA_JEDAIS.FINS__PUBLIC.SP_GENERATE_SYNTH_RELATIONSHIP_GRAPH(DATE);
+SELECT GET_DDL('PROCEDURE', 'DATA_JEDAIS.FINS__PUBLIC.SP_GENERATE_SYNTH_RELATIONSHIP_GRAPH(DATE)');
+```
+
 ### Execution Log
 
 The primary monitoring mechanism. All procedures log to `TASK_EXECUTION_LOG`:
