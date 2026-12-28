@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseSse } from "../server/sse.ts";
-import { streamsByTurn, trimWire, turnStats } from "../shared/turnStats.ts";
+import { upsertWire } from "../server/conversationStore.ts";
+import { streamsByTurn, trimWire, turnStats, usageWireId } from "../shared/turnStats.ts";
 import type { WireEntry } from "../shared/types.ts";
 
 // Builds a stream wire entry from a recorded fixture; our clock runs 200ms behind Salesforce's (network).
@@ -63,5 +64,24 @@ describe("streamsByTurn / trimWire", () => {
     const wire = [w("s1", 1, STREAM, 1), ...Array.from({ length: 5 }, (_, i) => w(`u${i}`, 1, "https://x/query", 2 + i)), w("s2", 2, STREAM, 9)];
     expect(trimWire(wire, 4).map((e) => e.id)).toEqual(["s1", "u3", "u4", "s2"]);
     expect(trimWire(wire, 10)).toBe(wire);
+  });
+});
+
+describe("usageWireId", () => {
+  const lookup = (id: string, startedAt: string): WireEntry => ({ id, startedAt, label: "Turn usage (Data 360)", method: "POST", url: "/ssot/query-sql", turn: 2, requestHeaders: {} });
+
+  it("makes repeated usage lookups for one turn update a single wire row", () => {
+    const c = { wire: [] as WireEntry[] } as Parameters<typeof upsertWire>[0];
+    for (const [i, at] of ["10:00:00", "10:00:10", "10:00:20"].entries()) {
+      const w = lookup(`random-${i}`, at);
+      upsertWire(c, { ...w, id: usageWireId("abc123", w.label) });
+    }
+    expect(c.wire).toHaveLength(1);
+    expect(c.wire[0].startedAt).toBe("10:00:20");
+  });
+
+  it("keeps different turns and different calls apart", () => {
+    expect(usageWireId("abc", "Turn usage (Data 360)")).not.toBe(usageWireId("def", "Turn usage (Data 360)"));
+    expect(usageWireId("abc", "Turn usage (Data 360)")).not.toBe(usageWireId("abc", "OAuth token"));
   });
 });
