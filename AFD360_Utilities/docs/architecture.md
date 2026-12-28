@@ -169,13 +169,17 @@ Tests:
     `/entries` and `/close`, `GET /conversations` and `/conversations/{id}`, `GET /memory`. The headers differ per
     family: ingest uses `dataspace`, `owner_id` and `agent_id`, context uses `ctx-dataspace-ds_name` and `agent_id`,
     reads use `x-sfdc-dataspace` and `agent_id`.
-  - **Writes.** Starting a conversation takes four calls (conversation, session, agent participant, entries; the
-    conversation and session share one id, as in the SDK). Closing takes two (session, conversation). Both writes
-    need `approved: true`, which the UI sends after an inline Approve. Closing is what lets extraction run: a
-    closed test conversation produced its `Wealth_Risk_Signal` memory in about a minute and a half.
+  - **Writes.** The Memory tab doesn't write to Beacon itself. It sends the customer's words to the agent through
+    the Chat routes (`/api/conversations`), and the agent's own actions read context and record notes. The first
+    message starts with `Individual ID <id>.` because the session carries no variables. The `/send` and `/close`
+    routes remain for direct calls (four calls to start, two to close, `approved: true` required).
+  - **Finding what the agent wrote.** Before the first message the tab lists the customer's Beacon conversations; the
+    new id after the turn is the agent's. Read and write steps are inferred from the agent's progress labels
+    (`stepKind` in `shared/memoryDemo.ts`). After a write it re-reads the memory category at 20, 45, 75 and 105 s,
+    since extraction takes about a minute and needs no close.
   - **Reads.** A memory category reads back only if the agent is subscribed to it (otherwise 403 "Access forbidden").
-    The customer picker reuses the Connect module's record picker on `ssot__Individual__dlm`; a pack's account
-    parameter defaults to the same id, since the Individual id is the CRM Account id in finsdc3.
+    Customer search runs the Query module's record search on `ssot__Individual__dlm`. Two customers are pinned
+    read-only in `shared/memoryDemo.ts` (the empty client and the one holding curated notes), so Send is off for them.
 - **Admin → Orgs:** add, edit, delete, test and activate org profiles. Each org can also hold an optional Data Cloud
   app (key and secret, encrypted like the main secret) for the Notebook, and an optional Agent Memory app (key, user,
   agent API name and PEM private key, encrypted) for the Memory module.

@@ -6,10 +6,10 @@ type Filter = "all" | "requests" | "stream" | "errors";
 type Order = "desc" | "asc";
 
 const ORDER_KEY = "afd360.wireOrder";
-const time = (iso: string) =>
+export const time = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
-const isError = (w: WireEntry) => Boolean(w.error) || (w.status !== undefined && w.status >= 400);
+export const isError = (w: WireEntry) => Boolean(w.error) || (w.status !== undefined && w.status >= 400);
 
 // Reconstructs a runnable curl; the token and client secret stay placeholders.
 function toCurl(w: WireEntry): string {
@@ -29,7 +29,7 @@ function toCurl(w: WireEntry): string {
   return lines.join(" \\\n");
 }
 
-function shortPath(url: string) {
+export function shortPath(url: string) {
   try {
     const u = new URL(url);
     // Drop the host and common API prefixes, shorten ids: /sessions/01a11734…/messages/stream reads at a glance.
@@ -112,15 +112,8 @@ export function WirePanel({ wire, highlightTurn, title }: { wire: WireEntry[]; h
 
 function WireRow({ entry: w, highlighted }: { entry: WireEntry; highlighted: boolean }) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const status = w.error ? "ERR" : w.status ?? "…";
   const statusColor = isError(w) ? "text-err" : w.status ? "text-ok" : "text-ink-3";
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(toCurl(w));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1200);
-  };
 
   return (
     <div
@@ -154,39 +147,50 @@ function WireRow({ entry: w, highlighted }: { entry: WireEntry; highlighted: boo
           <span className="block whitespace-nowrap text-ink-3">{w.durationMs !== undefined ? `${(w.durationMs / 1000).toFixed(1)}s` : "…"}</span>
         </span>
       </button>
-      {open && (
-        <div className="space-y-2 px-2.5 pb-2.5">
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <span className="break-all font-mono text-xs text-ink-3">{w.url}</span>
-            <button onClick={copy} className="flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-0.5 font-medium text-ink-2 hover:bg-tint">
-              <Copy size={11} /> {copied ? "Copied" : "curl"}
-            </button>
+      {open && <WireDetail entry={w} />}
+    </div>
+  );
+}
+
+// A call's request and response sides, with a curl copy button.
+export function WireDetail({ entry: w }: { entry: WireEntry }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard.writeText(toCurl(w));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+  return (
+    <div className="space-y-2 px-2.5 pb-2.5">
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <span className="break-all font-mono text-xs text-ink-3">{w.url}</span>
+        <button onClick={copy} className="flex shrink-0 items-center gap-1 rounded-lg border border-line px-2 py-0.5 font-medium text-ink-2 hover:bg-tint">
+          <Copy size={11} /> {copied ? "Copied" : "curl"}
+        </button>
+      </div>
+      <Side direction="out" label={`→ Sent to Salesforce · ${w.method}`}>
+        <Block title="Request headers" value={w.requestHeaders} />
+        {w.requestBody !== undefined && <Block title="Request body" value={w.requestBody} />}
+      </Side>
+      <Side
+        direction="in"
+        label={`← From Salesforce · ${w.error ? "error" : (w.status ?? "pending")}${w.durationMs !== undefined ? ` · ${w.durationMs}ms` : ""}`}
+      >
+        {w.responseHeaders && <Block title="Response headers" value={w.responseHeaders} collapsed />}
+        {w.responseBody !== undefined && <Block title="Response body" value={w.responseBody} />}
+        {w.error && <Block title="Error" value={w.error} />}
+        {w.streamEvents && (
+          <div>
+            <div className="mb-1 font-semibold">Stream events ({w.streamEvents.length})</div>
+            <div className="space-y-0.5">
+              {w.streamEvents.map((e, i) => (
+                <StreamEventRow key={i} t={e.t} event={e.event} data={e.data} />
+              ))}
+            </div>
           </div>
-          <Side direction="out" label={`→ Sent to Salesforce · ${w.method}`}>
-            <Block title="Request headers" value={w.requestHeaders} />
-            {w.requestBody !== undefined && <Block title="Request body" value={w.requestBody} />}
-          </Side>
-          <Side
-            direction="in"
-            label={`← From Salesforce · ${w.error ? "error" : (w.status ?? "pending")}${w.durationMs !== undefined ? ` · ${w.durationMs}ms` : ""}`}
-          >
-            {w.responseHeaders && <Block title="Response headers" value={w.responseHeaders} collapsed />}
-            {w.responseBody !== undefined && <Block title="Response body" value={w.responseBody} />}
-            {w.error && <Block title="Error" value={w.error} />}
-            {w.streamEvents && (
-              <div>
-                <div className="mb-1 font-semibold">Stream events ({w.streamEvents.length})</div>
-                <div className="space-y-0.5">
-                  {w.streamEvents.map((e, i) => (
-                    <StreamEventRow key={i} t={e.t} event={e.event} data={e.data} />
-                  ))}
-                </div>
-              </div>
-            )}
-            {!w.responseHeaders && !w.error && <div className="opacity-80">Waiting for response…</div>}
-          </Side>
-        </div>
-      )}
+        )}
+        {!w.responseHeaders && !w.error && <div className="opacity-80">Waiting for response…</div>}
+      </Side>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import type { TurnUsage, WireEntry } from "../../../shared/types";
 import { streamsByTurn, turnStats } from "../../../shared/turnStats";
 import { ProviderIcon } from "./ProviderIcon";
 
-const secs = (ms: number | null) => (ms === null ? "—" : `${(ms / 1000).toFixed(2)}s`);
+export const secs = (ms: number | null) => (ms === null ? "—" : `${(ms / 1000).toFixed(2)}s`);
 
 const sum = (xs: (number | null)[]) => (xs.some((x) => x !== null) ? xs.reduce<number>((a, x) => a + (x ?? 0), 0) : null);
 
@@ -131,8 +131,8 @@ export function IdRow({ label, value }: { label: string; value: string | null })
   );
 }
 
-const fmt = (n: number) => n.toLocaleString();
-const usageCache = new Map<string, TurnUsage>(); // traceId -> usage, once Data 360 has it
+export const fmt = (n: number) => n.toLocaleString();
+export const usageCache = new Map<string, TurnUsage>(); // traceId -> usage, once Data 360 has it
 const pollStarted = new Map<string, number>(); // traceId -> when we first found no rows
 const pending = new Map<string, Promise<TurnUsage>>(); // one lookup per trace at a time, so the wire logs no duplicates
 const POLL_EVERY_MS = 30_000;
@@ -154,18 +154,8 @@ function lookupUsage(conversationId: string, traceId: string, turn: number | nul
   return p;
 }
 
-// Tokens per turn from Data 360 usage telemetry, which lands minutes after the turn.
-function UsageRow({
-  conversationId,
-  traceId,
-  turn,
-  onWire,
-}: {
-  conversationId: string;
-  traceId: string;
-  turn: number | null;
-  onWire: (entries: WireEntry[]) => void;
-}) {
+// One turn's Data 360 usage: looked up on mount, then re-checked every 30s for up to 10 minutes while it has no rows.
+export function useTurnUsage(conversationId: string, traceId: string, turn: number | null, onWire: (entries: WireEntry[]) => void) {
   const [usage, setUsage] = useState<TurnUsage | null>(() => usageCache.get(traceId) ?? null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -185,7 +175,6 @@ function UsageRow({
     if (!cached) load();
   }, [traceId, load]);
 
-  // While Data 360 has no rows yet, check again every 30s for up to 10 minutes.
   const waiting = !!usage && usage.rows === 0 && !error;
   if (waiting && !pollStarted.has(traceId)) pollStarted.set(traceId, Date.now());
   const polling = waiting && Date.now() - pollStarted.get(traceId)! < POLL_FOR_MS;
@@ -194,6 +183,23 @@ function UsageRow({
     const t = setTimeout(load, POLL_EVERY_MS);
     return () => clearTimeout(t);
   }, [polling, loading, load]);
+
+  return { usage, loading, error, polling, load };
+}
+
+// Tokens per turn from Data 360 usage telemetry, which lands minutes after the turn.
+function UsageRow({
+  conversationId,
+  traceId,
+  turn,
+  onWire,
+}: {
+  conversationId: string;
+  traceId: string;
+  turn: number | null;
+  onWire: (entries: WireEntry[]) => void;
+}) {
+  const { usage, loading, error, polling, load } = useTurnUsage(conversationId, traceId, turn, onWire);
 
   const retry = (
     <button onClick={load} disabled={loading} title="Check Data 360 again" className="rounded-md p-0.5 text-ink-3 hover:bg-tint hover:text-ink disabled:opacity-40">
