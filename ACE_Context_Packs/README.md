@@ -8,7 +8,7 @@ This folder holds the 19 packs built so far, the process for building more, and 
 |---|---|
 | Org / dataspace | `jdo-gj9q5q` / `default` |
 | API | `/services/data/v68.0/ssot/agentic/context-pack-definitions` |
-| Packs | 19, all Active as of 2026-12-17. None is associated with an agent yet: they need an Enterprise Agent registered in the UI |
+| Packs | 19, all Active as of 2026-12-17, associated with the registered Enterprise Agent `Customer_Context_Agent` (memory on) |
 | Profile DMO | `ssot__Individual__dlm` for every pack |
 | Account key | CRM Account id (`001…`), passed as parameter `account_id` |
 
@@ -40,6 +40,7 @@ Active is not the last step. A pack is used only once it is associated with a re
 | [docs/TESTING_AND_VALIDATION.md](docs/TESTING_AND_VALIDATION.md) | Verify data before writing, read wizard results, fix each error code |
 | [docs/PACK_CATALOG.md](docs/PACK_CATALOG.md) | See every pack: needs, source DMOs, join keys, account coverage |
 | [docs/AGENT_MEMORY_REFERENCE.md](docs/AGENT_MEMORY_REFERENCE.md) | Understand Agent Memory itself: agent association, audience rule, limits, annotations, memory, registered agents in the org |
+| [docs/AGENT_MEMORY_CONNECTIVITY.md](docs/AGENT_MEMORY_CONNECTIVITY.md) | Call the agent from code: the two External Client Apps, the JWT and a360 token flow, Beacon endpoints and headers, verified memory extraction |
 | [docs/DATA_SOURCES_AND_GAPS.md](docs/DATA_SOURCES_AND_GAPS.md) | See which sources were rejected and why, and known source outages |
 | [AGENTS.md](AGENTS.md) | Conventions and traps for AI agents working here |
 
@@ -49,7 +50,8 @@ Active is not the last step. A pack is used only once it is associated with a re
 ACE_Context_Packs/
 ├── README.md
 ├── AGENTS.md
-├── docs/            process, template, testing, catalog, gaps, Agent Memory reference
+├── .env.example     template for the agent-connectivity variables (copy to .env, gitignored)
+├── docs/            process, template, testing, catalog, gaps, Agent Memory reference and connectivity
 ├── packs/           one .md per pack, exported from the org (source of truth is the org)
 └── tools/
     ├── q.py         run Data 360 SQL through `sf api request rest`
@@ -76,3 +78,4 @@ Details per pack are in [docs/PACK_CATALOG.md](docs/PACK_CATALOG.md).
 - `sf` CLI authenticated to `jdo-gj9q5q` (`sf org display --target-org jdo-gj9q5q`).
 - Python 3.11+ for the helpers in `tools/` (stdlib only). Run them with `python3 -I`.
 - Permission to run **Check for Matching Data** and activate packs in Data 360 Setup.
+- For code that calls the agent: copy [`.env.example`](.env.example) to `.env` and fill in the placeholders. `.env` is gitignored. The External Client Apps and token flow are in [docs/AGENT_MEMORY_CONNECTIVITY.md](docs/AGENT_MEMORY_CONNECTIVITY.md).

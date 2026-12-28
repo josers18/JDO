@@ -38,6 +38,7 @@
 | Cumulus_Assistant | [AGENTS](../Cumulus_Assistant/AGENTS.md) | [README](../Cumulus_Assistant/README.md) | Agentforce agent bundle for Cumulus Bank — consumes `c__markdownResponse` renderer |
 | DC_Query_to_Table_LWC | [INDEX](../DC_Query_to_Table_LWC/docs/INDEX.md) | [README](../DC_Query_to_Table_LWC/README.md) | [artifacts](../DC_Query_to_Table_LWC/artifacts.md) |
 | Web_Engagements_RT_Timeline | [README](../Web_Engagements_RT_Timeline/README.md) (no `docs/INDEX.md`; spec + plans in `docs/superpowers/`) | [README](../Web_Engagements_RT_Timeline/README.md) | [artifacts](../Web_Engagements_RT_Timeline/artifacts.md) |
+| Narrated_Demo_Video | [README](../Narrated_Demo_Video/README.md) — pipeline, every tool and how to enable it | [Guide (HTML)](../Narrated_Demo_Video/narrated-demo-video-flow.html) · [PDF](../Narrated_Demo_Video/narrated-demo-video-flow.pdf) | [Agent install prompt](../Narrated_Demo_Video/INSTALL_AGENT_PROMPT.md) · [skill copy](../Narrated_Demo_Video/skill/narrated-demo-video/SKILL.md) · [prereq check](../Narrated_Demo_Video/scripts/check-prereqs.sh) |
 
 **Diagrams & properties (per project):** open `docs/ARCHITECTURE.md` and `docs/COMPONENT_REFERENCE.md` inside each folder from the project **INDEX**.
 
