@@ -7,6 +7,7 @@ import * as store from "./conversationStore.ts";
 import { endSession, listAgents, startSession, streamMessage } from "./agentApi.ts";
 import { TurnNormalizer } from "./normalize.ts";
 import { turnUsage } from "./usage.ts";
+import { usageWireId } from "../shared/turnStats.ts";
 import { SfError, forgetToken, getToken, sfJson } from "./salesforce.ts";
 import type { AppEvent, Conversation, CreateConversationInput, Message, OrgInput, Part, TurnUsageResult, WireEntry } from "../shared/types.ts";
 
@@ -78,7 +79,9 @@ api.get("/conversations/:id/usage/:traceId", wrap(async (req): Promise<TurnUsage
   const id = String(req.params.id);
   const turn = Number.isInteger(Number(req.query.turn)) ? Number(req.query.turn) : null;
   const entries = new Map<string, WireEntry>();
-  const usage = await turnUsage(store.getConversation(id).orgId, String(req.params.traceId), (w) => entries.set(w.id, w), turn);
+  const traceId = String(req.params.traceId);
+  const stable = (w: WireEntry) => { const sid = usageWireId(traceId, w.label); entries.set(sid, { ...w, id: sid }); };
+  const usage = await turnUsage(store.getConversation(id).orgId, traceId, stable, turn);
   // Re-read before saving; skip while a turn is in flight, since that turn saves its own copy when it ends.
   if (!busy.has(id)) {
     const c = store.getConversation(id);

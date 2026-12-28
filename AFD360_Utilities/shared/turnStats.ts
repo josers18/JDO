@@ -92,3 +92,6 @@ export function trimWire(wire: WireEntry[], max: number): WireEntry[] {
   const kept = wire.filter((w) => isStream(w) || extra-- <= 0);
   return kept.length > max ? kept.slice(-max) : kept;
 }
+
+// Re-checking a turn's usage reuses one wire id per call, so the entry updates in place instead of adding a row per check.
+export const usageWireId = (traceId: string, label: string) => `usage:${traceId}:${label}`;
