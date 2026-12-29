@@ -1,7 +1,8 @@
 import { Router, type Request, type Response } from "express";
 import { agentMemoryConfig, beacon, newConversationId } from "./agentMemory.ts";
 import type { WireSink } from "./wire.ts";
-import { SfError } from "./salesforce.ts";
+import { SfError, restUrl, sfJson } from "./salesforce.ts";
+import { getOrgCredentials } from "./orgStore.ts";
 import {
   OWNER_TYPE,
   SAFE_CATEGORY,
@@ -12,6 +13,7 @@ import {
   conversationBody,
   entriesBody,
   memoryItems,
+  personAccountSoql,
   sessionBody,
   type Turn,
 } from "../shared/agentMemory.ts";
@@ -50,6 +52,20 @@ const turns = (value: unknown): Turn[] => {
   if (!list.length) throw new Error("Write at least one message.");
   return list.map((t) => ({ role: t.role, text: t.text.trim() }));
 };
+
+// The Memory tab's customer search: person accounts by name. Read-only; the Wire records the SOQL call.
+agentMemoryApi.post("/customers", route(async ({ orgId, text }, wire) => {
+  if (typeof text !== "string" || !text.trim()) throw new Error("Type a name to search.");
+  const { myDomain } = getOrgCredentials(orgId);
+  const body = await sfJson<{ records: { Id: string; Name: string }[] }>({
+    orgId,
+    label: "Search customers (SOQL)",
+    method: "GET",
+    url: restUrl(myDomain, `/query?q=${encodeURIComponent(personAccountSoql(text.slice(0, 100)))}`),
+    wire,
+  });
+  return { customers: body.records.map((r) => ({ id: r.Id, name: r.Name })) };
+}));
 
 agentMemoryApi.post("/config", route(async ({ orgId }) => {
   const { agent, subject } = agentMemoryConfig(orgId);
