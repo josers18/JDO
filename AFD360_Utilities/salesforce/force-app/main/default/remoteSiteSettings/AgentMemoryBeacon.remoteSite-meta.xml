@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RemoteSiteSetting xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Agent Memory runtime (Beacon) host for Customer_Context_Agent (finsdc3)</description>
+    <disableProtocolSecurity>false</disableProtocolSecurity>
+    <isActive>true</isActive>
+    <url>https://m8zg89bsg-ztkzrtmyzw0ntbge.c360a.salesforce.com</url>
+</RemoteSiteSetting>

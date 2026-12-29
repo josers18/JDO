@@ -76,6 +76,21 @@ variables:
     transactions_result: mutable object = {}
         description: "Holds the raw output from the transactions summary tool for optional post-processing."
         visibility: "Internal"
+    memory_status: mutable string = ""
+        description: "Status returned by the Agent Memory read: OK, EMPTY, UNAVAILABLE or INVALID_INPUT."
+        visibility: "Internal"
+    memory_context: mutable string = ""
+        description: "Dated facts and preferences Agent Memory returned for the open client."
+        visibility: "Internal"
+    recall_status: mutable string = ""
+        description: "Status of the latest-updates memory read: OK, EMPTY, UNAVAILABLE or INVALID_INPUT."
+        visibility: "Internal"
+    recall_text: mutable string = ""
+        description: "Dated notes the latest-updates memory read returned, newest first."
+        visibility: "Internal"
+    recall_account: mutable object = {}
+        description: "Account facts for the latest-updates summary."
+        visibility: "Internal"
 
 knowledge:
     rag_feature_config_id: "ARFPC_1JDam0000036kmPGAQ"
@@ -89,7 +104,7 @@ start_agent agent_router:
         model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
     reasoning:
         instructions: ->
-            | Route a request to show or summarize one household, company, account, lead, or deal to GeneralCRM for its record snapshot. Treat a household or company as an Account and a deal as an Opportunity. Use CustomerData360 for a client's risk and fraud questions: why a client is flagged, risk drivers, flagged transactions or amounts, and high-risk merchant-category (MCC) exposure. Use SemanticDataAnalysis only for portfolio-wide risk metrics, dashboards, and breakdowns or rankings across clients. Use CustomerData360 for everything else held in a client's Data 360 tables that is not a CRM record, such as trades, web and digital engagement, marketing engagement, propensity or attrition scores, CSAT, service cases, balances and contact points, including lists of recent records and totals or counts over them, or when the banker asks what Data 360 knows about a client. The word transactions alone does not mean risk: the question needs a risk word such as flagged, fraud, risk or MCC. A request for a client's recent trades or trade totals always goes to CustomerData360. Use Data360Search to look up what the bank's documents say, such as KYC forms, uploaded bank and partner documents, or a client company's 10-Q filing, and to find what was said in a client's conversation summaries, meeting notes or CSAT comments. Send questions about Cumulus products, their rates, fees, features and eligibility to Product_Questions, even when a client record is open. Send questions about bank policies, procedures and how-to steps, such as disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit or power of attorney, to GeneralFAQ.
+            | Route a request to show or summarize one household, company, account, lead, or deal to GeneralCRM for its record snapshot. Treat a household or company as an Account and a deal as an Opportunity. Use CustomerData360 for a client's risk and fraud questions: why a client is flagged, risk drivers, flagged transactions or amounts, and high-risk merchant-category (MCC) exposure. Use SemanticDataAnalysis only for portfolio-wide risk metrics, dashboards, and breakdowns or rankings across clients. Use CustomerData360 for everything else held in a client's Data 360 tables that is not a CRM record, such as trades, web and digital engagement, marketing engagement, propensity or attrition scores, CSAT, service cases, balances and contact points, including lists of recent records and totals or counts over them, or when the banker asks what Data 360 knows about a client. The word transactions alone does not mean risk: the question needs a risk word such as flagged, fraud, risk or MCC. A request for a client's recent trades or trade totals always goes to CustomerData360. Use Data360Search to look up what the bank's documents say, such as KYC forms, uploaded bank and partner documents, or a client company's 10-Q filing, and to find what was said in a client's conversation summaries, meeting notes or CSAT comments. Use CustomerMemory only when the banker asks what a client has said or what is remembered about a client from the client's own chat sessions with the bank's customer-facing assistant, or asks for a pre-call brief or customer summary that should recall those sessions. A question such as "what do we remember about this client", "what has this client told us" or "what did the client say in chat" goes to CustomerMemory, even when a client record is open. Use LatestUpdates, not GeneralCRM, when the banker asks for the latest updates, what is new, or to catch up on one client, such as \"give me the latest updates on this customer\". A request to remember a fact or preference about a client, such as "remember that this client likes bonds", also goes to CustomerMemory, which explains that memories cannot be saved from here; a request to create a task, follow-up or case is not a memory request. A question about how a client can apply for or open a product, or about a product's rates, fees, features or eligibility, never goes to CustomerMemory or Data360Search; it stays with Product_Questions. Send questions about Cumulus products, their rates, fees, features and eligibility to Product_Questions, even when a client record is open. Send questions about bank policies, procedures and how-to steps, such as disputes, lost or stolen cards, fraud, KYC, Regulation D, wires, direct deposit or power of attorney, to GeneralFAQ.
               When the banker's message answers a question the assistant just asked, such as the issue for a case it is creating, send it back to the subagent that asked, such as Create_a_Case. When the banker declines or cancels a case, or asks a new question, do not send it to Create_a_Case: route the new question by its topic. Always hand off to a subagent; do not answer the banker or ask for details yourself.
               For "this household", "this deal", or "this record", use the current record ID and matching object type when available. An explicit record ID or named record in the request takes precedence, including a follow-up from an earlier card. Without an identifiable record, ask which record the banker means. Do not infer a record from the banker's book.
         actions:
@@ -116,6 +131,8 @@ start_agent agent_router:
             go_to_SemanticDataAnalysis: @utils.transition to @subagent.SemanticDataAnalysis
             go_to_CustomerData360: @utils.transition to @subagent.CustomerData360
             go_to_Data360Search: @utils.transition to @subagent.Data360Search
+            go_to_CustomerMemory: @utils.transition to @subagent.CustomerMemory
+            go_to_LatestUpdates: @utils.transition to @subagent.LatestUpdates
 
 subagent off_topic:
     label: "Off Topic"
@@ -3265,6 +3282,129 @@ subagent GeneralFAQ:
             outputs:
                 result: string
                     description: "JSON with status, message and articles, each with articleNumber, title, type, question, answer and url"
+                    is_displayable: False
+                    filter_from_agent: False
+
+subagent LatestUpdates:
+    label: "Latest Updates"
+    description: "Catch the banker up on one client: the client's Account card plus what the client recently told the bank's customer-facing assistant, with dates. Use when the banker asks for the latest updates, what is new, or to catch up on a client. Read-only."
+    reasoning:
+        instructions: ->
+            | This topic is read-only and never saves, changes or deletes anything. Do not show a card: answer in a short written summary.
+            set @variables.recall_status = ""
+            if @variables.currentRecordId is None or @variables.currentRecordId == "":
+                | Ask the banker to open the client's Account record first, or to name the client.
+            if @variables.currentRecordId is not None and @variables.currentRecordId != "":
+                run @actions.get_account_facts
+                    with accountId=@variables.currentRecordId
+                    set @variables.recall_account = @outputs.account
+                run @actions.recall_customer_memories
+                    with accountId=@variables.currentRecordId
+                    set @variables.recall_status = @outputs.status
+                    set @variables.recall_text = @outputs.memoriesText
+                | Account facts for the open client: {!@variables.recall_account}
+            if @variables.recall_status == "OK":
+                | Write one short paragraph for the banker that starts with what the client recently told us, using only the dated entries below, naming their dates and saying they came from the client's own conversations with the bank's assistant. Then add a sentence with two or three account facts from the account facts above, such as location, open pipeline and open opportunities. Use only values given and never invent details. Do not use lists.
+                  {!@variables.recall_text}
+            if @variables.recall_status == "UNAVAILABLE":
+                | Say once that the client's recent notes could not be loaded, then give two or three account facts from the account facts above in one short paragraph.
+            if @variables.recall_status == "EMPTY":
+                | Give two or three account facts from the account facts above in one short paragraph and say the client has no recent notes from their own conversations.
+        actions:
+            go_to_GeneralCRM: @utils.transition to @subagent.GeneralCRM
+
+    actions:
+        get_account_facts:
+            description: "Get an Account by Id with its open pipeline, for the written summary. Read-only."
+            label: "Get Account Facts"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Looking up the account..."
+            target: "apex://AFD360AccountSnapshot"
+            inputs:
+                accountId: string
+                    description: "18-character Account Id"
+                    is_required: True
+            outputs:
+                account: object
+                    complex_data_type_name: "c__afd360AccountSnapshotCard"
+                    description: "Account details and open pipeline"
+                    is_displayable: False
+                    filter_from_agent: False
+        recall_customer_memories:
+            description: "List what the customer recently told the customer-facing agent in earlier conversations, newest first, with dates. Read-only."
+            label: "Recall Customer Memories"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Checking the customer's recent notes..."
+            target: "apex://AgentMemoryRead"
+            inputs:
+                accountId: string
+                    description: "Id of the customer's Account (starts with 001), from the current record or the record identified by name"
+                    is_required: True
+            outputs:
+                memoriesText: string
+                    description: "One dated line per memory, newest first"
+                    is_displayable: False
+                    filter_from_agent: False
+                count: integer
+                    description: "How many memories were returned"
+                    is_displayable: False
+                    filter_from_agent: False
+                status: string
+                    description: "OK, EMPTY, UNAVAILABLE or INVALID_INPUT"
+                    is_displayable: False
+                    filter_from_agent: False
+
+subagent CustomerMemory:
+    label: "Customer Memory"
+    description: "Recall what the bank's customer-facing assistant remembers about a client from the client's own chat sessions: facts, preferences, life events, goals, risk views and open service complaints. Use it for a pre-call brief or customer summary that should recall those sessions. Read-only."
+    reasoning:
+        instructions: ->
+            | This topic is read-only and cannot save anything. If the banker asks to remember, save, note or record something, reply only that this assistant cannot save memories because they come from the client's own chat sessions, and stop. Never say that you noted, saved or will remember it, and do not answer from memory in that reply.
+            if @variables.currentRecordId is None or @variables.currentRecordId == "":
+                | Ask the banker to open the client's Account record first, because Agent Memory is looked up for the open client. Do not look a client up by name.
+            if @variables.currentRecordId is not None and @variables.currentRecordId != "":
+                run @actions.GetCustomerMemory
+                    with individualId=@variables.currentRecordId
+                    set @variables.memory_status = @outputs.status
+                    set @variables.memory_context = @outputs.contextText
+            if @variables.memory_status == "UNAVAILABLE":
+                | Tell the banker in plain words that Agent Memory could not be reached, so this is a service problem and not an empty record. Do not answer from any other source.
+            if @variables.memory_status == "EMPTY":
+                | Tell the banker that the assistant has not recorded anything about this client yet. Do not fill the gap from other sources.
+            if @variables.memory_status == "OK":
+                | What Agent Memory has recorded about this client (each entry is something the client told the assistant, with the date it was recorded):
+                  {!@variables.memory_context}
+
+                  Answer only from the entries above and never invent details. Name the date of an entry when it matters, such as when a complaint was recorded.
+                  For "what do we remember about this client" or a customer summary, group what you found under life events, goals and risk preferences, open service issues, and contact or product preferences, and skip any group with nothing in it.
+                  For a pre-call brief, write a short briefing for the banker: what has changed in the client's life, what the client complained about and may still be waiting on, preferences to respect, and two or three talking points drawn only from these entries.
+            | If the banker also asks for balances, accounts or CRM details, call go_to_CustomerData360 or go_to_GeneralCRM for that part.
+        actions:
+            go_to_CustomerData360: @utils.transition to @subagent.CustomerData360
+            go_to_GeneralCRM: @utils.transition to @subagent.GeneralCRM
+
+    actions:
+        GetCustomerMemory:
+            description: "Load what Agent Memory has recorded about the client from the client's own chat sessions: dated facts and preferences. Read-only."
+            label: "Get Customer Memory"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Recalling what we know about this client..."
+            target: "apex://AgentMemoryContext"
+            inputs:
+                individualId: string
+                    description: "Id of the client's Account, which is the record the banker has open"
+                    is_required: True
+                    is_user_input: False
+            outputs:
+                contextText: string
+                    description: "Dated facts and preferences the client has told the assistant"
+                    is_displayable: False
+                    filter_from_agent: False
+                status: string
+                    description: "OK, EMPTY (nothing recorded for this client), UNAVAILABLE (Agent Memory failed) or INVALID_INPUT"
                     is_displayable: False
                     filter_from_agent: False
 
