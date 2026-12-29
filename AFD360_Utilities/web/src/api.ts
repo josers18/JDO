@@ -161,6 +161,7 @@ export const memoryApi = {
   conversation: (orgId: string, ownerId: string, conversationId: string) => memoryCall<{ conversation: unknown }>("/conversation", { orgId, ownerId, conversationId }),
   memories: (orgId: string, ownerId: string, category: string, pageToken?: string) =>
     memoryCall<{ memories: MemoryItem[]; totalCount: number; nextPageToken?: string }>("/memories", { orgId, ownerId, category, ...(pageToken ? { pageToken } : {}) }),
+  customers: (orgId: string, text: string) => memoryCall<{ customers: { id: string; name: string }[] }>("/customers", { orgId, text }),
 };
 
 export type TurnRequest = { kind: "text"; text: string } | { kind: "confirm"; decision: "approve" | "reject"; toolIds?: string[] };

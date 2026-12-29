@@ -9,6 +9,7 @@ import {
   conversationBody,
   entriesBody,
   memoryItems,
+  personAccountSoql,
   sessionBody,
 } from "../shared/agentMemory.ts";
 import { jwtAssertion } from "../server/agentMemory.ts";
@@ -138,5 +139,25 @@ describe("jwt assertion", () => {
     expect(JSON.parse(Buffer.from(h, "base64url").toString())).toEqual({ alg: "RS256", typ: "JWT" });
     expect(JSON.parse(Buffer.from(c, "base64url").toString())).toEqual({ iss: "KEY", sub: "me@org", aud: "https://login.salesforce.com", exp: 1_800_000_180 });
     expect(crypto.verify("RSA-SHA256", Buffer.from(`${h}.${c}`), publicKey, Buffer.from(s, "base64url"))).toBe(true);
+  });
+});
+
+describe("customer search SOQL", () => {
+  it("lists person accounts only and requires every typed word in the name", () => {
+    expect(personAccountSoql("nigel morris")).toBe(
+      "SELECT Id, Name FROM Account WHERE IsPersonAccount = true AND Name LIKE '%nigel%' AND Name LIKE '%morris%' ORDER BY Name LIMIT 20",
+    );
+  });
+
+  it("keeps apostrophes and drops wildcards and backslashes so typed text can't change the query", () => {
+    expect(personAccountSoql("O'Brien %_\\")).toBe(
+      "SELECT Id, Name FROM Account WHERE IsPersonAccount = true AND Name LIKE '%O\\'Brien%' ORDER BY Name LIMIT 20",
+    );
+  });
+
+  it("ignores extra spaces and caps the number of words", () => {
+    const soql = personAccountSoql("  a   b c d e f g  ", 5);
+    expect(soql.match(/Name LIKE/g)).toHaveLength(5);
+    expect(soql.endsWith("LIMIT 5")).toBe(true);
   });
 });

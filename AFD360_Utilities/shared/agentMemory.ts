@@ -145,3 +145,16 @@ export function appendMemoryPage(current: MemoryPage, next: MemoryPage): MemoryP
     ...(next.nextPageToken ? { nextPageToken: next.nextPageToken } : {}),
   };
 }
+
+// Person accounts are the Memory tab's customers, keyed by their 001 account ID. Each word typed must appear in the
+// name. Characters that could change the query (wildcards, backslashes, punctuation) are dropped, not escaped.
+export function personAccountSoql(text: string, limit = 20): string {
+  const terms = text
+    .trim()
+    .split(/\s+/)
+    .map((t) => t.replace(/[^\p{L}\p{N}'.-]/gu, "").replace(/'/g, "\\'"))
+    .filter(Boolean)
+    .slice(0, 5);
+  const where = ["IsPersonAccount = true", ...terms.map((t) => `Name LIKE '%${t}%'`)];
+  return `SELECT Id, Name FROM Account WHERE ${where.join(" AND ")} ORDER BY Name LIMIT ${limit}`;
+}

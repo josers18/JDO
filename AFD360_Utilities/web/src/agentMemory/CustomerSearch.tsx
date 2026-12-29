@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2, Search, X } from "lucide-react";
-import { api, QueryCallError } from "../api";
-import { rootSearch } from "../../../shared/sqlAssist";
+import { AgentMemoryError, memoryApi } from "../api";
 import { KNOWN_CUSTOMERS, initials, writeBlock } from "../../../shared/memoryDemo";
-import type { QueryGraphRoot, WireEntry } from "../../../shared/types";
+import type { WireEntry } from "../../../shared/types";
 
 export interface Customer {
   id: string;
@@ -29,7 +28,7 @@ const tagFor = (id: string) => (writeBlock(id) ? (id.endsWith("CAAQ") ? "Do not 
 
 type Group = { title: string; people: Customer[]; count?: number };
 
-// The customer in the top bar, and the search that opens under it: by name or Individual ID, with the rehearsal
+// The customer in the top bar, and the search that opens under it: by name or account ID, with the rehearsal
 // customers pinned and the last few picks under Recent.
 export function CustomerSearch({
   orgId,
@@ -46,7 +45,6 @@ export function CustomerSearch({
 }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  const [root, setRoot] = useState<QueryGraphRoot | null>(null);
   const [found, setFound] = useState<Customer[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -55,28 +53,9 @@ export function CustomerSearch({
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
 
-  // The Individual DMO's key and name fields, once, the first time the search opens.
-  useEffect(() => {
-    if (!open || root) return;
-    let live = true;
-    api
-      .recordObject(orgId, "", "ssot__Individual__dlm", false)
-      .then((r) => {
-        append(r.wire);
-        if (live) r.object?.root ? setRoot(r.object.root) : setError("Customer search isn't available for this org.");
-      })
-      .catch((e) => {
-        if (e instanceof QueryCallError) append(e.wire);
-        if (live) setError((e as Error).message);
-      });
-    return () => {
-      live = false;
-    };
-  }, [open, root, orgId, append]);
-
   const query = text.trim();
   useEffect(() => {
-    if (!open || !root || !query) {
+    if (!open || !query) {
       setFound(null);
       setLoading(false);
       return;
@@ -84,20 +63,14 @@ export function CustomerSearch({
     let live = true;
     setLoading(true);
     const timer = setTimeout(async () => {
-      const q = rootSearch(root, query);
       try {
-        const r = await api.queryRun(orgId, q.sql, "", 20, { sqlParameters: q.sqlParameters });
+        const r = await memoryApi.customers(orgId, query);
         append(r.wire);
         if (!live) return;
         setError("");
-        setFound(
-          (r.page.data ?? []).map((row) => ({
-            id: String(row[0]),
-            name: row.slice(1).filter(Boolean).join(" ").trim() || String(row[0]),
-          })),
-        );
+        setFound(r.customers);
       } catch (e) {
-        if (e instanceof QueryCallError) append(e.wire);
+        if (e instanceof AgentMemoryError) append(e.wire);
         if (live) setError((e as Error).message);
       } finally {
         if (live) setLoading(false);
@@ -107,7 +80,7 @@ export function CustomerSearch({
       live = false;
       clearTimeout(timer);
     };
-  }, [open, root, query, orgId, append]);
+  }, [open, query, orgId, append]);
 
   const groups = useMemo<Group[]>(() => {
     if (query) return found ? [{ title: "Results", people: found, count: found.length }] : [];
@@ -213,7 +186,7 @@ export function CustomerSearch({
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={onKey}
-              placeholder="Search by name or Individual ID"
+              placeholder="Search by name or account ID"
               spellCheck={false}
               autoComplete="off"
               className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-ink outline-none"
@@ -245,7 +218,7 @@ export function CustomerSearch({
             {query && !loading && found?.length === 0 && !asTyped && !error && (
               <div className="px-3 py-3">
                 <p className="text-sm font-semibold">No customers match "{query}"</p>
-                <p className="mt-0.5 text-sm text-ink-3">Try a first or last name, or paste a full Individual ID.</p>
+                <p className="mt-0.5 text-sm text-ink-3">Try a first or last name, or paste a full account ID.</p>
               </div>
             )}
           </div>
