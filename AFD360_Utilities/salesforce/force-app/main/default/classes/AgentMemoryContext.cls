@@ -49,7 +49,7 @@ public with sharing class AgentMemoryContext {
             };
             if (pack != null) {
                 body.put('context_pack', pack);
-                body.put('params', new Map<String, Object>());
+                body.put('params', packParams(req.individualId));
             }
             HttpResponse http = AgentMemoryClient.send(session, 'POST', '/context', AgentMemoryClient.Plane.CONTEXT, body);
             if (!AgentMemoryClient.ok(http)) {
@@ -77,6 +77,14 @@ public with sharing class AgentMemoryContext {
             System.debug(LoggingLevel.WARN, 'AgentMemoryContext failed: ' + e.getTypeName() + (e instanceof AgentMemoryClient.MemoryException ? ' ' + e.getMessage() : ''));
         }
         return res;
+    }
+
+    // Packs key their data needs on the CRM Account Id (parameter account_id). The customer Id the agent holds is that 001
+    // Account Id; without it every data need comes back SKIPPED. Any other Id sends no parameter, as before.
+    @TestVisible
+    private static Map<String, Object> packParams(String customerId) {
+        String id = String.isBlank(customerId) ? '' : customerId.trim();
+        return id.startsWith('001') ? new Map<String, Object>{ 'account_id' => id } : new Map<String, Object>();
     }
 
     // The default context reports summary/preferences/facts; a pack reports one entry per data need.
