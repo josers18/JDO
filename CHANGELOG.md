@@ -46,6 +46,11 @@ Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [
 
 ### Changed
 
+- **finsdc3** Cumulus Assistant now opens first in the Agentforce panel. **Channel Expert** (`slack_cka_aea`, built by Slack) and **Helper Agent** (`WebinarDemoAgent`) are deactivated, org-wide, because the panel opens the oldest active employee agent the user can access and those two were older than Cumulus Assistant. No setting, field or API sets the order. Verified on Amanda's account page. Anything in Slack that relies on Channel Expert stops working while it is inactive. To undo, run the commands below; reactivating puts both ahead of Cumulus Assistant again.
+  ```bash
+  sf agent activate -o jdo-gj9q5q -n slack_cka_aea
+  sf agent activate -o jdo-gj9q5q -n WebinarDemoAgent
+  ```
 - **Cumulus_Assistant v66–v68** (PRs [#254](https://github.com/josers18/JDO/pull/254), [#255](https://github.com/josers18/JDO/pull/255), [#256](https://github.com/josers18/JDO/pull/256)). v68 is live in `jdo-gj9q5q` as of 2026-12-15, and v67 is the rollback.
   - **v66:** `Product_Questions` always searches the knowledge articles for document and process questions.
   - **v67:** when the question or the conversation already names a product, `Product_Questions` and `Data360Search` answer for it instead of asking which product or type. v67 failed the done bar: `Product_Questions` still ended 2 of 6 commercial-loan apply answers with "which loan type?".
