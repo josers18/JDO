@@ -24,6 +24,11 @@ describe("topics", () => {
     expect(Object.keys(TOPICS).length).toBeGreaterThanOrEqual(8);
     for (const lines of Object.values(TOPICS)) expect(lines.length).toBeGreaterThanOrEqual(3);
   });
+
+  it("never repeats a statement, since the panel keys its buttons on the text", () => {
+    const all = Object.values(TOPICS).flat();
+    expect(new Set(all).size).toBe(all.length);
+  });
 });
 
 describe("first message", () => {
