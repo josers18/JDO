@@ -38,7 +38,7 @@ Local test bench for Agentforce and Data 360 APIs, built for SEs to demo live to
   render under each cell with a one-line summary (time, rows, Data Cloud vs transfer time, size, HTTP calls). The
   connector's HTTP calls show in the Wire panel, masked, and the Stats tab next to it breaks a cell down by query
   (rows, columns, pages, `queryId`, trace ID, rate limit) with totals across cells.
-- **Memory (Agent Memory).** Pick a customer, insert something they might say from 10 topics (life events, travel,
+- **Memory (Agent Memory).** Pick a customer, insert something they might say from 15 topics (life events, travel,
   fraud, investments and more) and send it to the org's real memory agent, which replies and may record a note.
   Memories for the customer show below, and each opens as a card. The Wire panel groups the calls by turn, marks memory
   reads and writes, and shows timing and token usage like the Chat module. Every call is masked.
