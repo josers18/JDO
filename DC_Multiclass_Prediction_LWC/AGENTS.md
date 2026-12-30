@@ -32,6 +32,7 @@ DC_Multiclass_Prediction_LWC/
 │   │   ├── multiclassPredictionLwc.css             ← reuses --wp-* tokens; ~590 lines
 │   │   ├── multiclassPredictionLwc.js-meta.xml     ← THREE targetConfig blocks (RecordPage, AppPage, HomePage) — keep all in sync
 │   │   └── predictionThemes.js                     ← 43 theme presets; parity with classificationModelLwc
+│   ├── lwc/rtdg2EngagementTimeline/                ← Real Time Digital Engagements (RTDG2) / EngagementRTOM tab; fork of webEngagementData in Web_Engagements_RT_Timeline. Memories section is a copy — port changes to both. Has Jest tests (`npm test`)
 │   └── permissionsets/DC_Multiclass_Prediction_User.permissionset-meta.xml
 ├── docs/                                           ← INDEX.md is the entry point
 ├── README.md

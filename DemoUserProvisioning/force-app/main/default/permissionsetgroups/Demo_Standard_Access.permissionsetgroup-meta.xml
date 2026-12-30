@@ -30,4 +30,5 @@
     <permissionSets>Use_Flow_Automation_Agent</permissionSets>
     <permissionSets>View_Flows</permissionSets>
     <permissionSets>xDO_Service_Knowledge_Access</permissionSets>
+    <permissionSets>Agent_Memory_Timeline_Read</permissionSets>
 </PermissionSetGroup>

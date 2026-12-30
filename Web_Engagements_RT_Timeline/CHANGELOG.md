@@ -8,10 +8,38 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 [![Salesforce DX](https://img.shields.io/badge/Salesforce-DX-00A1E0?style=for-the-badge&logo=salesforce&logoColor=white)](https://developer.salesforce.com/developer-centers/salesforce-dx)
 [![API v66.0](https://img.shields.io/badge/API-v66.0-1589F0?style=for-the-badge)](sfdx-project.json)
-[![Updated](https://img.shields.io/badge/Updated-Jun_1_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
+[![Updated](https://img.shields.io/badge/Updated-Dec_30_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
 [![Monorepo CHANGELOG](https://img.shields.io/badge/Monorepo-CHANGELOG-181717?style=for-the-badge&logo=github&logoColor=white)](../CHANGELOG.md)
 
 </div>
+
+---
+
+## [2026-12-30] — Memory timestamps
+
+### Fixed
+
+- **Memories lead-in with a UTC timestamp.** When the extractor copies the entry's full timestamp into the note ("On 2026-12-30T05:30:08.000Z, the customer stated…"), `toMemoryEntry` now drops it and the card shows the note text with the viewer's local day ("Dec 30"). Before, the card showed "T05:30:08.000Z, the customer stated…". `memoryDayLabel` reads a timestamp as an instant and formats it in the viewer's time zone; date-only leads work as before. Jest 37/37.
+
+### Added
+
+- **`AgentMemoryClient.localIso()`** (AFD360_Utilities): the current time in the running user's time zone with an offset (`2026-12-30T00:41:33-05:00`). `AgentMemoryRecordNote` uses it for the entry timestamp, so the extractor sees local time, not Zulu. The conversation name and participants still use `nowIso()`. `AgentMemoryCard` (the tearsheet memory card) gets the same lead-in fix, with a new test; `AgentMemoryTest` 24/24 and `AgentMemoryCardTest` 9/9 pass.
+- **`Agent_Memory_Timeline_Read`** permission set in `DemoUserProvisioning`, added to the `Demo_Standard_Access` group. It grants read access to `AgentMemoryRead` and `AgentMemoryTimelineController`, so non-admin demo users can load Memories on the Engagement and EngagementRTOM tabs. Deployed to finsdc3; not yet tried as a non-admin user.
+
+---
+
+## [2026-12-29] — Memories section
+
+### Added
+
+- **Memories section** above the chip bar: a bordered card with a brain icon, a count pill and a dated pill per note; the notes `Customer_Context_Agent` recorded for the customer, newest three first with a "Show all N / Show fewer" toggle, each dated from the extractor's "On YYYY-MM-DD, it was noted that" lead-in (otherwise "Saved <date>"). Empty answers show "No memories recorded for this customer yet."; a failed read shows "Couldn't load memories." with Retry. Not bounded by the lookback dropdown; the refresh button reloads it.
+- **`AgentMemoryTimelineController.getMemories(Id recordId)`** (`with sharing`) and `AgentMemoryTimelineControllerTest` (3 tests). It returns `INVALID_INPUT` unless the Id is an Account the user can see, so the section is hidden on Contact pages. It calls `AgentMemoryRead.recall`, which **lives in `AFD360_Utilities/salesforce`** and must be deployed to the org (it is in finsdc3).
+- **`toMemoryEntry`** in `timelineMappers.js` plus Jest coverage; **`hideMemories`** App Builder property (Boolean, default off) to remove the section.
+
+### Docs
+
+- README, AGENTS.md and artifacts.md describe the section, the new Apex dependency and the property.
+- Apex tests in this org need `Test.startTest()` before the callout, or it fails with "uncommitted work pending" and `AgentMemoryRead` reports UNAVAILABLE.
 
 ---
 

@@ -1,4 +1,4 @@
-import { parseDataGraphResponse, mergeAndSort, groupByDay } from '../timelineMappers';
+import { parseDataGraphResponse, mergeAndSort, groupByDay, toMemoryEntry } from '../timelineMappers';
 
 describe('parseDataGraphResponse', () => {
     it('returns empty array for empty input', () => {
@@ -259,5 +259,26 @@ describe('groupByDay', () => {
         const result = groupByDay(events);
 
         expect(result.map(g => g.dayKey)).toEqual(['2026-05-04', '2026-05-03', '2026-05-02']);
+    });
+});
+
+describe('toMemoryEntry', () => {
+    it('uses the date the customer spoke and drops the extractor lead-in', () => {
+        expect(toMemoryEntry({ day: '2025-12-28', text: 'On 2025-12-27, it was noted that the customer moves in March.' }, 0))
+            .toEqual({ key: 'memory-0', dateLabel: 'Dec 27, 2025', text: 'The customer moves in March.' });
+    });
+
+    it('drops a UTC timestamp from the lead-in and shows the viewer\'s local day', () => {
+        expect(toMemoryEntry({ day: '2025-12-30', text: 'On 2025-12-30T12:00:00.000Z, the customer stated that they want to roll over their 401(k).' }, 0))
+            .toEqual({ key: 'memory-0', dateLabel: 'Dec 30, 2025', text: 'The customer stated that they want to roll over their 401(k).' });
+    });
+
+    it('falls back to the saved date when the text has no lead-in', () => {
+        expect(toMemoryEntry({ day: '2025-12-01', text: 'prefers email.' }, 2))
+            .toEqual({ key: 'memory-2', dateLabel: 'Saved Dec 1, 2025', text: 'Prefers email.' });
+    });
+
+    it('keeps "undated" and survives missing text', () => {
+        expect(toMemoryEntry({ day: 'undated', text: null }, 1).dateLabel).toBe('Saved undated');
     });
 });

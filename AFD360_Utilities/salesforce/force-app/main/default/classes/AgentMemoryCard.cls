@@ -9,7 +9,7 @@ global with sharing class AgentMemoryCard {
     private static final List<String> MONTHS = new List<String>{ 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' };
 
     // The extractor opens most notes with "On 2026-12-28, it was noted that ..."; that date is the day the customer spoke.
-    private static final Pattern LEAD_IN = Pattern.compile('(?is)^\\s*On (\\d{4}-\\d{2}-\\d{2}),?\\s*(?:it was (?:noted|recorded|mentioned|reported) that\\s+)?(.*)$');
+    private static final Pattern LEAD_IN = Pattern.compile('(?is)^\\s*On (\\d{4}-\\d{2}-\\d{2}(?:T[\\d:.]+(?:Z|[+-]\\d{2}:?\\d{2}))?),?\\s*(?:it was (?:noted|recorded|mentioned|reported) that\\s+)?(.*)$');
     private static final Pattern REPORTED = Pattern.compile('(?is)^it was (?:also )?(?:noted|recorded|mentioned|reported) that\\s+(.*)$');
     // "the customer travels ..." / "the customer has accepted ..." lose the subject; "is", "has a" and the like keep it.
     private static final Pattern SUBJECT = Pattern.compile('(?is)^the (?:customer|client)\\s+(?:also\\s+)?(?:(?:has|had)\\s+)?((?!(?:is|was|are|were|has|had|does|did|will|would|can|been|not|a|an|the|no)\\b)[a-z]+(?:s|ed|en)\\b.*)$');
@@ -162,7 +162,16 @@ global with sharing class AgentMemoryCard {
     }
 
     // 'YYYY-MM-DD' becomes 'Dec 28' (or 'Dec 28, 2025' outside the current year); anything else (such as 'undated') is shown as is.
+    // A UTC timestamp ('2026-12-30T05:30:08.000Z') becomes the running user's local day.
     private static String dayLabel(String day) {
+        if (day != null && day.length() > 10 && day.substring(10, 11) == 'T') {
+            try {
+                Datetime at = Datetime.valueOfGmt(day.substring(0, 10) + ' ' + day.substring(11, 19));
+                return at.format(at.yearGmt() == Date.today().year() ? 'MMM d' : 'MMM d, yyyy');
+            } catch (Exception e) {
+                return day;
+            }
+        }
         if (day == null || day.length() != 10) {
             return day;
         }

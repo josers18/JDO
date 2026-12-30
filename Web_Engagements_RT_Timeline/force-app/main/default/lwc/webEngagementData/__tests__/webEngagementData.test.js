@@ -2,12 +2,17 @@ import { createElement } from 'lwc';
 import WebEngagementData from 'c/webEngagementData';
 import getWebEngagementsWithBackfill from '@salesforce/apex/DataCloudWebEngagementController.getWebEngagementsWithBackfill';
 import getCrmTimelineEvents from '@salesforce/apex/CrmTimelineController.getCrmTimelineEvents';
+import getMemories from '@salesforce/apex/AgentMemoryTimelineController.getMemories';
 
 jest.mock('@salesforce/apex/DataCloudWebEngagementController.getWebEngagementsWithBackfill', () => {
     return { default: jest.fn() };
 }, { virtual: true });
 
 jest.mock('@salesforce/apex/CrmTimelineController.getCrmTimelineEvents', () => {
+    return { default: jest.fn() };
+}, { virtual: true });
+
+jest.mock('@salesforce/apex/AgentMemoryTimelineController.getMemories', () => {
     return { default: jest.fn() };
 }, { virtual: true });
 
@@ -237,6 +242,71 @@ describe('c-web-engagement-data', () => {
             const cards = el.shadowRoot.querySelectorAll('.stream-card');
             expect(cards[0].style.borderLeftColor).not.toBe('');
             expect(cards[1].style.borderLeftColor).not.toBe('');
+        });
+    });
+    describe('Memories section', () => {
+        const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+        const notes = [
+            { day: '2025-12-28', text: 'On 2025-12-27, it was noted that the customer accepted a job in Denver.' },
+            { day: '2025-12-20', text: 'Prefers email.' },
+            { day: '2025-12-10', text: 'Asked about a HELOC.' },
+            { day: '2025-12-01', text: 'Older note.' }
+        ];
+
+        afterEach(() => getMemories.mockReset());
+
+        it('lists the newest three with their dates and collapses the rest behind Show all', async () => {
+            getMemories.mockResolvedValue({ status: 'OK', count: 4, notes });
+            const el = await buildElement({ recordId: '001000000000001AAA' });
+            await flush();
+            const items = el.shadowRoot.querySelectorAll('.memory-item');
+            expect(items).toHaveLength(3);
+            expect(items[0].querySelector('.memory-date').textContent).toBe('Dec 27, 2025');
+            expect(items[0].querySelector('.memory-text').textContent).toBe('The customer accepted a job in Denver.');
+            const toggle = el.shadowRoot.querySelector('.memories-toggle');
+            expect(toggle.textContent).toBe('Show all 4');
+            toggle.click();
+            await flush();
+            expect(el.shadowRoot.querySelectorAll('.memory-item')).toHaveLength(4);
+        });
+
+        it('says so when the customer has no memories', async () => {
+            getMemories.mockResolvedValue({ status: 'EMPTY', count: 0, notes: [] });
+            const el = await buildElement({ recordId: '001000000000001AAA' });
+            await flush();
+            expect(el.shadowRoot.querySelector('.memories-note').textContent).toContain('No memories');
+        });
+
+        it('shows a retry when Agent Memory is unavailable, and retrying reloads', async () => {
+            getMemories.mockResolvedValue({ status: 'UNAVAILABLE', count: 0, notes: [] });
+            const el = await buildElement({ recordId: '001000000000001AAA' });
+            await flush();
+            const retry = el.shadowRoot.querySelector('.memories .slds-alert_warning button');
+            expect(retry).not.toBeNull();
+            getMemories.mockResolvedValue({ status: 'OK', count: 1, notes: [notes[1]] });
+            retry.click();
+            await flush();
+            expect(el.shadowRoot.querySelectorAll('.memory-item')).toHaveLength(1);
+        });
+
+        it('treats a failed call as unavailable', async () => {
+            getMemories.mockRejectedValue(new Error('boom'));
+            const el = await buildElement({ recordId: '001000000000001AAA' });
+            await flush();
+            expect(el.shadowRoot.querySelector('.memories .slds-alert_warning')).not.toBeNull();
+        });
+
+        it('is hidden for a Contact (INVALID_INPUT) and when hideMemories is set', async () => {
+            getMemories.mockResolvedValue({ status: 'INVALID_INPUT', count: 0, notes: [] });
+            const contact = await buildElement({ recordId: '003000000000001AAA' });
+            await flush();
+            expect(contact.shadowRoot.querySelector('.memories')).toBeNull();
+
+            getMemories.mockClear();
+            const hidden = await buildElement({ recordId: '001000000000001AAA', hideMemories: true });
+            await flush();
+            expect(hidden.shadowRoot.querySelector('.memories')).toBeNull();
+            expect(getMemories).not.toHaveBeenCalled();
         });
     });
 });

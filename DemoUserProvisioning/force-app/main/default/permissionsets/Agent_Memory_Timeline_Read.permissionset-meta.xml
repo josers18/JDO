@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>AgentMemoryRead</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>AgentMemoryTimelineController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>Lets users see the Memories section on the Engagement and EngagementRTOM tabs (webEngagementData, rtdg2EngagementTimeline). Read only: it does not grant AgentMemoryClient or AgentMemoryRecordNote.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Agent Memory Timeline Read</label>
+</PermissionSet>

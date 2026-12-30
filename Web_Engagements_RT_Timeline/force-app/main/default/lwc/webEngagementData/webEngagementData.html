@@ -32,6 +32,58 @@
             <lightning-button-icon icon-name="utility:refresh" onclick={handleRefresh} alternative-text="Refresh"></lightning-button-icon>
         </div>
         
+        <!-- Memories: what the customer told Customer Context Agent, newest first. Own section, not a timeline source,
+             so the chips and lookback don't filter it. Hidden on Contact pages and when hideMemories is set. -->
+        <template lwc:if={showMemoriesSection}>
+            <section class="slds-p-top_x-small slds-m-bottom_small memories" aria-label="Memories">
+                <div class="memories-card">
+                    <div class="memories-head">
+                        <span class="memories-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"></path>
+                                <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"></path>
+                                <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"></path>
+                                <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"></path>
+                                <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"></path>
+                                <path d="M3.477 10.896a4 4 0 0 1 .585-.396"></path>
+                                <path d="M19.938 10.5a4 4 0 0 1 .585.396"></path>
+                                <path d="M6 18a4 4 0 0 1-1.967-.516"></path>
+                                <path d="M19.967 17.484A4 4 0 0 1 18 18"></path>
+                            </svg>
+                        </span>
+                        <span class="memories-title">Memories</span>
+                        <template lwc:if={memoriesHasNotes}>
+                            <span class="memories-count">{memoriesCountLabel}</span>
+                        </template>
+                    </div>
+                    <template lwc:if={memoriesHasNotes}>
+                        <ul class="memories-list">
+                            <template for:each={memoryEntries} for:item="memory">
+                                <li key={memory.key} class="memory-item">
+                                    <span class="memory-date">{memory.dateLabel}</span>
+                                    <span class="memory-text">{memory.text}</span>
+                                </li>
+                            </template>
+                        </ul>
+                        <template lwc:if={hasMoreMemories}>
+                            <button class="slds-button memories-toggle" type="button" onclick={handleToggleMemories}>{memoriesToggleLabel}</button>
+                        </template>
+                    </template>
+                    <template lwc:if={memoriesIsEmpty}>
+                        <p class="slds-text-color_weak memories-note">No memories recorded for this customer yet.</p>
+                    </template>
+                    <template lwc:if={memoriesUnavailable}>
+                        <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">
+                            <span class="slds-text-body_small">Couldn't load memories.</span>
+                            <button class="slds-button slds-button_neutral slds-m-left_small"
+                                    type="button"
+                                    onclick={handleRetryMemories}>Retry</button>
+                        </div>
+                    </template>
+                </div>
+            </section>
+        </template>
+
         <!-- Chip bar — only renders when at least one source has events -->
         <template lwc:if={hasAnyEvents}>
             <div class="slds-p-horizontal_medium slds-p-top_x-small chip-bar">

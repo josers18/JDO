@@ -32,6 +32,12 @@ public with sharing class AgentMemoryClient {
         return Datetime.now().formatGmt('yyyy-MM-dd\'T\'HH:mm:ss\'Z\'');
     }
 
+    // The same instant in the running user's time zone ("2026-12-29T21:30:08-08:00"). Entry timestamps use this so the
+    // extractor's "On <date>" is the day the employee spoke, not the next UTC day, and never reads like Zulu time.
+    public static String localIso() {
+        return Datetime.now().format('yyyy-MM-dd\'T\'HH:mm:ssXXX');
+    }
+
     // Exchanges a fresh core token for an a360 token scoped to this customer (xid) and the agent (aid).
     public static Session open(String ownerId) {
         if (!isSafeId(ownerId)) {
