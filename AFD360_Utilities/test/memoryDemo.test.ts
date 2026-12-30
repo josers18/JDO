@@ -1,13 +1,19 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  CLAUDE_INSTRUCTIONS,
+  CONTEXT_PACKS,
   KNOWN_CUSTOMERS,
+  SCENARIOS,
   TOPICS,
   agentConversation,
   describeWire,
+  fillPrompt,
   firstMessage,
   groupWire,
   initials,
   newMemoryIds,
+  scenariosMarkdown,
   stepKind,
   stripLead,
   wireKpis,
@@ -136,5 +142,56 @@ describe("wire KPIs", () => {
 
   it("has nothing to average before the first turn", () => {
     expect(wireKpis([], () => undefined)).toMatchObject({ turns: 0, calls: 0, avgReplyMs: null, tokens: 0 });
+  });
+});
+
+describe("scenarios", () => {
+  const customerPacks = CONTEXT_PACKS.filter((p) => p.audience === "customer").map((p) => p.name);
+
+  it("has unique ids", () => {
+    const ids = SCENARIOS.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("gives every customer scenario a seed and a request", () => {
+    for (const s of SCENARIOS.filter((s) => s.audience === "customer")) {
+      expect(s.earlier.length, s.id).toBeGreaterThanOrEqual(1);
+      expect(s.today, s.id).not.toBe("");
+    }
+  });
+
+  it("uses only customer-safe packs in customer scenarios", () => {
+    expect(customerPacks).toHaveLength(6);
+    for (const s of SCENARIOS.filter((s) => s.audience === "customer"))
+      for (const p of s.packs) expect(customerPacks, s.id).toContain(p);
+  });
+
+  it("answers retirement from the wealth pack only", () => {
+    expect(SCENARIOS.find((s) => s.title === "Retirement check-in")?.packs).toEqual(["Wealth_Client_Context"]);
+  });
+
+  it("keeps names, amounts and case numbers out of the lines shown for any customer", () => {
+    for (const s of SCENARIOS)
+      for (const line of [...s.earlier, s.today, s.lookFor])
+        for (const bad of [/\$\d/, /\b0000\d{4}\b/, /Nigel|Morris|Rachel|Julie/]) expect(line, s.id).not.toMatch(bad);
+  });
+
+  it("fills the name and account ID", () => {
+    expect(fillPrompt("{name} ({accountId})", { name: "Ann Lee", id: "001X" })).toBe("Ann Lee (001X)");
+  });
+
+  it("fills literally, with no second substitution", () => {
+    expect(fillPrompt("{name}", { name: "A $& {accountId}", id: "001X" })).toBe("A $& {accountId}");
+  });
+
+  it("names every pack in the Claude instructions", () => {
+    expect(CONTEXT_PACKS).toHaveLength(9);
+    for (const p of CONTEXT_PACKS) expect(CLAUDE_INSTRUCTIONS).toContain(p.name);
+  });
+});
+
+describe("scenarios docs page", () => {
+  it("matches the library; run npm run docs:scenarios after changing SCENARIOS", () => {
+    expect(readFileSync(new URL("../docs/context-pack-scenarios.md", import.meta.url), "utf8")).toBe(scenariosMarkdown());
   });
 });
