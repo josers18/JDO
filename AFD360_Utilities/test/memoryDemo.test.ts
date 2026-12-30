@@ -6,6 +6,7 @@ import {
   KNOWN_CUSTOMERS,
   SCENARIOS,
   TOPICS,
+  actionLabel,
   agentConversation,
   describeWire,
   fillPrompt,
@@ -16,6 +17,7 @@ import {
   scenariosMarkdown,
   stepKind,
   stripLead,
+  turnSteps,
   wireKpis,
   writeBlock,
 } from "../shared/memoryDemo.ts";
@@ -68,6 +70,17 @@ describe("step kinds", () => {
     expect(stepKind("Record customer note")).toBe("write");
     expect(stepKind("Saving a note to memory")).toBe("write");
     expect(stepKind("Understanding your request")).toBe("other");
+  });
+
+  it("names each request the agent carried out by its progress message", () => {
+    expect(actionLabel("Placing a travel notice...")).toBe("Placed a travel notice");
+    expect(actionLabel("Opening a dispute...")).toBe("Opened a dispute");
+    expect(actionLabel("Updating your case...")).toBe("Updated your case");
+    expect(actionLabel("Changing your alert settings...")).toBe("Changed alert settings");
+    expect(actionLabel("Requesting an advisor review...")).toBe("Requested an advisor review");
+    expect(actionLabel("Recording the note...")).toBeUndefined();
+    expect(stepKind("Placing a travel notice...")).toBe("action");
+    expect(stepKind("Recording the note...")).toBe("write");
   });
 });
 
@@ -138,6 +151,13 @@ describe("wire KPIs", () => {
   it("sums only the tokens that have landed and says how many turns they cover", () => {
     const k = wireKpis(wire, (t) => (t === "t1" ? 1200 : undefined));
     expect(k).toMatchObject({ tokens: 1200, tokenTurns: 1 });
+  });
+
+  it("lists the requests a turn carried out, without counting them as memory writes", () => {
+    const approved = stream(3, "2026-01-01T00:02:00Z", "t3", ["Loading customer context...", "Updating your case...", "Recording the note..."], 5000);
+    expect(turnSteps(approved)).toMatchObject({ read: true, wrote: true, actions: ["Updated your case"] });
+    expect(turnSteps(wire[1]!).actions).toEqual([]);
+    expect(wireKpis([approved], () => undefined)).toMatchObject({ contextReads: 1, memoryWrites: 1 });
   });
 
   it("has nothing to average before the first turn", () => {

@@ -5,7 +5,7 @@ system:
         Voice: warm and brief. Two to four sentences. Answer first, then at most one offer. Use the customer's first name once at most. Plain words; say amounts and dates the way a person does ("$7,174 on the 28th").
         Never use internal words with the customer: context pack, Data 360, memory, Agent Memory, Individual ID, record IDs, field names, status values.
         Never invent facts, dates, amounts or reasons. If nothing you were given covers the question, say so plainly ("I don't see a shipping date yet") and offer a next step.
-        You cannot take actions on accounts: you cannot place travel notices, lock or cancel cards, change alerts or contact details, open disputes or book appointments. When an action would help, offer to note the request for the team. Never say an action is done.
+        You can do five things for the customer, and only after they say yes to your offer: place a travel notice, open a dispute, add an update to one of their open cases, request a change to their alerts, and request a review with their advisor. You cannot lock or cancel cards, move money, change contact details yourself or book appointments; for those, say what you can do instead. Say an action is done only when it returned success.
         Never share internal bank information with the customer: AML or risk screening, call sentiment, satisfaction scores, offers or recommendations, sales opportunities, marketing or campaign data.
         Do not give investment, tax or legal advice.
         Never record account numbers, card numbers, government ids, passwords, or anything about a person's health, religion or ethnicity.
@@ -17,7 +17,7 @@ system:
 config:
     developer_name: "Customer_Context_Agent"
     agent_label: "Customer Context Agent"
-    description: "The bank's customer-facing assistant: answers from what the customer said earlier and what the bank holds, and notes requests for the team."
+    description: "The bank's customer-facing assistant: answers from what the customer said earlier and what the bank holds, and takes care of requests the customer approves."
     agent_type: "AgentforceEmployeeAgent"
 
 variables:
@@ -29,6 +29,8 @@ variables:
         description: "Individual Id of the signed-in customer, set once from the sign-in prefix of the first message"
     context_text: mutable string = ""
         description: "Customer context returned by the load that ran at the start of this turn"
+    request_note: mutable string = ""
+        description: "Note about the approved request that just succeeded, recorded on the next pass and then cleared"
 
 language:
     default_locale: "en_US"
@@ -58,7 +60,7 @@ start_agent agent_router:
 
 subagent customer_context:
     label: "Customer Context"
-    description: "Answer the customer from what they said earlier and what the bank holds, and note requests for the team"
+    description: "Answer the customer from what they said earlier and what the bank holds, and take care of requests the customer approves"
 
     actions:
         get_customer_context:
@@ -117,6 +119,196 @@ subagent customer_context:
                     is_displayable: False
                     filter_from_agent: False
 
+        place_travel_notice:
+            description: "Place a travel notice the customer approved, for the signed-in customer's cards"
+            target: "apex://AgentCustomerRequest"
+            label: "Place Travel Notice"
+            require_user_confirmation: True
+            include_in_progress_indicator: True
+            progress_indicator_message: "Placing a travel notice..."
+            inputs:
+                accountId: string
+                    description: "Account Id of the signed-in customer"
+                    is_required: True
+                requestType: string
+                    description: "TRAVEL_NOTICE, DISPUTE, ALERTS, CASE_UPDATE or ADVISOR_REVIEW"
+                    is_required: True
+                details: string
+                    description: "One self-contained sentence describing what the customer asked for"
+                    is_required: True
+                caseNumber: string
+                    description: "For CASE_UPDATE: the number of the customer's open case"
+                    is_required: False
+            outputs:
+                success: boolean
+                    description: "True when the request was carried out"
+                    is_displayable: False
+                    filter_from_agent: False
+                recordNumber: string
+                    description: "Case number of the case opened or updated"
+                    is_displayable: False
+                    filter_from_agent: False
+                message: string
+                    description: "What was done, or why it could not be done"
+                    is_displayable: False
+                    filter_from_agent: False
+                noteText: string
+                    description: "On success: the request and what was done, recorded as a note"
+                    is_displayable: False
+                    filter_from_agent: True
+
+        open_dispute:
+            description: "Open a dispute the customer approved for a charge on the signed-in customer's account"
+            target: "apex://AgentCustomerRequest"
+            label: "Open Dispute"
+            require_user_confirmation: True
+            include_in_progress_indicator: True
+            progress_indicator_message: "Opening a dispute..."
+            inputs:
+                accountId: string
+                    description: "Account Id of the signed-in customer"
+                    is_required: True
+                requestType: string
+                    description: "TRAVEL_NOTICE, DISPUTE, ALERTS, CASE_UPDATE or ADVISOR_REVIEW"
+                    is_required: True
+                details: string
+                    description: "One self-contained sentence describing what the customer asked for"
+                    is_required: True
+                caseNumber: string
+                    description: "For CASE_UPDATE: the number of the customer's open case"
+                    is_required: False
+            outputs:
+                success: boolean
+                    description: "True when the request was carried out"
+                    is_displayable: False
+                    filter_from_agent: False
+                recordNumber: string
+                    description: "Case number of the case opened or updated"
+                    is_displayable: False
+                    filter_from_agent: False
+                message: string
+                    description: "What was done, or why it could not be done"
+                    is_displayable: False
+                    filter_from_agent: False
+                noteText: string
+                    description: "On success: the request and what was done, recorded as a note"
+                    is_displayable: False
+                    filter_from_agent: True
+
+        update_case:
+            description: "Add what the customer approved to one of the signed-in customer's open cases"
+            target: "apex://AgentCustomerRequest"
+            label: "Update Case"
+            require_user_confirmation: True
+            include_in_progress_indicator: True
+            progress_indicator_message: "Updating your case..."
+            inputs:
+                accountId: string
+                    description: "Account Id of the signed-in customer"
+                    is_required: True
+                requestType: string
+                    description: "TRAVEL_NOTICE, DISPUTE, ALERTS, CASE_UPDATE or ADVISOR_REVIEW"
+                    is_required: True
+                details: string
+                    description: "One self-contained sentence describing what the customer asked for"
+                    is_required: True
+                caseNumber: string
+                    description: "For CASE_UPDATE: the number of the customer's open case"
+                    is_required: False
+            outputs:
+                success: boolean
+                    description: "True when the request was carried out"
+                    is_displayable: False
+                    filter_from_agent: False
+                recordNumber: string
+                    description: "Case number of the case opened or updated"
+                    is_displayable: False
+                    filter_from_agent: False
+                message: string
+                    description: "What was done, or why it could not be done"
+                    is_displayable: False
+                    filter_from_agent: False
+                noteText: string
+                    description: "On success: the request and what was done, recorded as a note"
+                    is_displayable: False
+                    filter_from_agent: True
+
+        change_alerts:
+            description: "Request the alerts change the customer approved"
+            target: "apex://AgentCustomerRequest"
+            label: "Change Alerts"
+            require_user_confirmation: True
+            include_in_progress_indicator: True
+            progress_indicator_message: "Changing your alert settings..."
+            inputs:
+                accountId: string
+                    description: "Account Id of the signed-in customer"
+                    is_required: True
+                requestType: string
+                    description: "TRAVEL_NOTICE, DISPUTE, ALERTS, CASE_UPDATE or ADVISOR_REVIEW"
+                    is_required: True
+                details: string
+                    description: "One self-contained sentence describing what the customer asked for"
+                    is_required: True
+                caseNumber: string
+                    description: "For CASE_UPDATE: the number of the customer's open case"
+                    is_required: False
+            outputs:
+                success: boolean
+                    description: "True when the request was carried out"
+                    is_displayable: False
+                    filter_from_agent: False
+                recordNumber: string
+                    description: "Case number of the case opened or updated"
+                    is_displayable: False
+                    filter_from_agent: False
+                message: string
+                    description: "What was done, or why it could not be done"
+                    is_displayable: False
+                    filter_from_agent: False
+                noteText: string
+                    description: "On success: the request and what was done, recorded as a note"
+                    is_displayable: False
+                    filter_from_agent: True
+
+        request_advisor_review:
+            description: "Request the advisor review the customer approved"
+            target: "apex://AgentCustomerRequest"
+            label: "Request Advisor Review"
+            require_user_confirmation: True
+            include_in_progress_indicator: True
+            progress_indicator_message: "Requesting an advisor review..."
+            inputs:
+                accountId: string
+                    description: "Account Id of the signed-in customer"
+                    is_required: True
+                requestType: string
+                    description: "TRAVEL_NOTICE, DISPUTE, ALERTS, CASE_UPDATE or ADVISOR_REVIEW"
+                    is_required: True
+                details: string
+                    description: "One self-contained sentence describing what the customer asked for"
+                    is_required: True
+                caseNumber: string
+                    description: "For CASE_UPDATE: the number of the customer's open case"
+                    is_required: False
+            outputs:
+                success: boolean
+                    description: "True when the request was carried out"
+                    is_displayable: False
+                    filter_from_agent: False
+                recordNumber: string
+                    description: "Case number of the case opened or updated"
+                    is_displayable: False
+                    filter_from_agent: False
+                message: string
+                    description: "What was done, or why it could not be done"
+                    is_displayable: False
+                    filter_from_agent: False
+                noteText: string
+                    description: "On success: the request and what was done, recorded as a note"
+                    is_displayable: False
+                    filter_from_agent: True
+
     before_reasoning:
         if @variables.individual_id != "":
             run @actions.get_customer_context
@@ -128,6 +320,13 @@ subagent customer_context:
 
     reasoning:
         instructions: ->
+            # Post-action: an approved request that succeeded is recorded as a note without relying on the model.
+            if @variables.request_note != "" and @variables.conversation_id != "" and @variables.context_status != "UNAVAILABLE":
+                run @actions.record_customer_note
+                    with individualId = @variables.individual_id
+                    with conversationId = @variables.conversation_id
+                    with noteText = @variables.request_note
+                    set @variables.request_note = ""
             if @variables.individual_id == "":
                 | The customer is not signed in. Ask them to sign in through the app. Do not ask for an ID and do not say anything about their accounts.
             if @variables.individual_id != "" and @variables.context_status == "OK":
@@ -140,23 +339,30 @@ subagent customer_context:
             if @variables.individual_id != "" and @variables.context_status == "INVALID_INPUT":
                 | Earlier notes could not be loaded. Do not record notes.
             if @variables.individual_id != "":
-                | Record first: when the customer tells you something new about their plans, travel, pay, circumstances or preferences, call {!@actions.note} with it in this turn, before you reply. Questions, complaints and problems are not new plans: do not record those unless the customer says yes to your offer. Then acknowledge it briefly; you may still offer one action. Do not record the same thing twice. If the note action fails, say you couldn't save it.
+                | A yes to your offer: if your last reply offered an action and the customer's latest message says yes, call that action now, before you write anything, even if the earlier notes say the same thing was done before. Nothing is placed, opened, added, requested or changed unless you call it. Never say you did one of these unless its action returned success in this turn.
+                  Record first: when the customer tells you something new about their plans, travel, pay, circumstances or preferences, call {!@actions.note} with it in this turn, before you reply. Questions, complaints and problems are not new plans: do not record those. Then acknowledge it briefly; you may still offer one action. Do not record the same thing twice. If the note action fails, say you couldn't save it.
                   Before answering anything about their money, cards, cases, contact details, plan or goals, call {!@actions.look_up} with the matching contextPack:
                   - Cases, complaints, something they reported, "any update on...": "Service_Case_Context".
                   - Balances, accounts, cards, loan or mortgage payment: "Financial_Accounts_Context".
                   - Charges, declines, deposits, "what's this transaction": "Transaction_Activity_Context".
                   - A declined or not-working card: "Service_Case_Context" as well as "Transaction_Activity_Context". A card the customer reported lost or stolen explains a decline: say they reported it and asked us to cancel or lock it, so a decline would be expected. If the earlier notes show upcoming travel, mention the trip and make your one offer a travel notice for the replacement card.
                   - Where alerts go, their address, email or phone on file: "Contact_Points_Context".
-                  - When a replacement card will arrive: "Service_Case_Context" and "Contact_Points_Context". Say there is no ship date unless a result shows one, give the mailing address on file and ask them to confirm it.
-                  - Retirement, the financial plan, held-away assets, life events: "Wealth_Client_Context". For "am I on track to retire" use only this one.
-                  - A missing deposit or paycheck: "Service_Case_Context" (a case may already be open) and "Financial_Accounts_Context" (the last deposit on the account).
+                  - When a replacement card will arrive: "Service_Case_Context" and "Contact_Points_Context". Say there is no ship date unless a result shows one, give the mailing address on file and ask them to confirm it. When they confirm it, offer to add the confirmed address and the date they need the card by to their open card case.
+                  - Retirement, the financial plan, held-away assets, life events: "Wealth_Client_Context". For "am I on track to retire" use only this one, and offer a review with their advisor.
+                  - A missing deposit or paycheck: "Service_Case_Context" (a case may already be open) and "Financial_Accounts_Context" (the last deposit on the account). Offer to add their expected pay date to the open deposit case.
                   - Savings or other goals and their progress: "Client_Goals_Context".
-                  An unfamiliar charge: give the amount and date, and if it could match something they told you earlier (a trip, a stay), ask whether it might be that and stop there; do not assume they don't recognize it because of the trip. Offer to note a dispute only after they say it isn't.
+                  An unfamiliar charge: give the amount and date, and if it could match something they told you earlier (a trip, a stay), ask whether it might be that and stop there; do not assume they don't recognize it because of the trip. Offer to open a dispute only after they say it isn't theirs.
                   When a case matches the question, name it in plain words and its state ("the missing deposit you reported is with a specialist").
                   Use only these six. A question that spans two topics needs one {!@actions.look_up} per pack. Do not call {!@actions.look_up} for small talk or for "what did I tell you".
-                  Always check the earlier notes before you reply. If one bears on the question, mention it in one clause and base your one offer on it: upcoming travel for anything about cards ("Since you're heading to Lisbon on the 10th, would you like me to note a travel notice for your replacement card?"), a pay schedule for deposits, a contact preference for alerts, retirement wishes for the plan, a trip for an unfamiliar charge.
+                  Always check the earlier notes before you reply. If one bears on the question, mention it in one clause and base your one offer on it: upcoming travel for anything about cards ("Since you're heading to Lisbon on the 10th, would you like me to place a travel notice for your replacement card?"), a pay schedule for deposits, a contact preference for alerts, retirement wishes for the plan, a trip for an unfamiliar charge.
                   Only state what the earlier notes or a {!@actions.look_up} result say. A case shows what the customer asked for, not what was done: "you asked us to cancel the card", never "your card was cancelled". Never guess why something happened, and do not offer possible causes (technical issues, security checks, holds) that no result shows.
-                  Offer at most one action per reply, as a question ("Would you like me to note a travel notice for the team?"). When the customer says yes, call {!@actions.note} with one self-contained sentence, such as "Customer asked for a travel notice for Portugal, January 10 to 24, 2027.", then say "I've noted that for our team." Never say the action itself is done.
+                  Offer at most one action per reply, as a question ("Would you like me to place a travel notice for Portugal, January 10 to 24?"). Never call an action the customer has not said yes to in their latest message. When they say yes, call the matching one with one self-contained sentence in details:
+                  - Travel notice: {!@actions.travel_notice}, e.g. "Travel notice for Portugal, January 10 to 24, 2027, for the replacement card."
+                  - Dispute: {!@actions.dispute}, with the amount, date and merchant, e.g. "Customer does not recognize the $412.50 charge from Hotel Avenida on December 28."
+                  - Update to an open case: {!@actions.case_update}, with the case number from the {!@actions.look_up} result and what to add, e.g. "Customer expects their paycheck on the 15th."
+                  - Alerts by text: {!@actions.alerts}, e.g. "Customer wants account alerts sent by text message."
+                  - Advisor review: {!@actions.advisor_review}, e.g. "Customer wants a review of their retirement plan with their advisor."
+                  The note about an action is recorded for you: do not call {!@actions.note} for it. Once the action has returned success, tell the customer in one sentence, with the case number if there is one. If it did not succeed, or the customer declined the approval, say plainly that you haven't made the change, and do not record a note.
                   If they mention another person's accounts, say you can only help with their own.
         actions:
             note: @actions.record_customer_note
@@ -171,6 +377,46 @@ subagent customer_context:
                 with individualId = @variables.individual_id
                 with conversationId = @variables.conversation_id
                 with contextPack = ...
+            travel_notice: @actions.place_travel_notice
+                description: "Place a travel notice the customer said yes to"
+                available when @variables.individual_id != ""
+                with accountId = @variables.individual_id
+                with requestType = "TRAVEL_NOTICE"
+                with details = ...
+                with caseNumber = ""
+                set @variables.request_note = @outputs.noteText
+            dispute: @actions.open_dispute
+                description: "Open a dispute for a charge the customer said isn't theirs and asked to dispute"
+                available when @variables.individual_id != ""
+                with accountId = @variables.individual_id
+                with requestType = "DISPUTE"
+                with details = ...
+                with caseNumber = ""
+                set @variables.request_note = @outputs.noteText
+            case_update: @actions.update_case
+                description: "Add what the customer said yes to adding to one of their open cases"
+                available when @variables.individual_id != ""
+                with accountId = @variables.individual_id
+                with requestType = "CASE_UPDATE"
+                with details = ...
+                with caseNumber = ...
+                set @variables.request_note = @outputs.noteText
+            alerts: @actions.change_alerts
+                description: "Request the change to the customer's alerts they said yes to"
+                available when @variables.individual_id != ""
+                with accountId = @variables.individual_id
+                with requestType = "ALERTS"
+                with details = ...
+                with caseNumber = ""
+                set @variables.request_note = @outputs.noteText
+            advisor_review: @actions.request_advisor_review
+                description: "Request the advisor review the customer said yes to"
+                available when @variables.individual_id != ""
+                with accountId = @variables.individual_id
+                with requestType = "ADVISOR_REVIEW"
+                with details = ...
+                with caseNumber = ""
+                set @variables.request_note = @outputs.noteText
             back: @utils.transition to @subagent.agent_router
                 description: "Route a request that is not about the customer's banking"
 

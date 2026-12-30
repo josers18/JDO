@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, PanelRightClose, PanelRightOpen, Plus, Send } from "lucide-react";
-import { AgentMemoryError, api, memoryApi, streamTurn } from "../api";
+import { AgentMemoryError, api, memoryApi, streamTurn, type TurnRequest } from "../api";
+import type { ConfirmDecision } from "../chat/ApprovalCard";
 import { AgentCard, MessageView, Parts } from "../chat/MessageView";
 import { CardHead, Chip } from "../chat/CardHead";
 import { applyEvent, draftParts, type Draft } from "../chat/draft";
@@ -266,20 +267,27 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
         text2 = firstMessage(customer.id, text);
       }
       setInput("");
-      await runTurn(c.id, text2, mine);
+      await runTurn(c.id, { kind: "text", text: text2 }, mine);
     } catch (e) {
       setError((e as Error).message);
     }
   };
 
-  const runTurn = async (id: string, text: string, mine: number) => {
+  // The customer's answer to the agent's approval card, sent as its own turn.
+  const decide: ConfirmDecision = async (decision, toolIds) => {
+    if (!conv || draft) return;
+    setError("");
+    await runTurn(conv.id, { kind: "confirm", decision, toolIds }, epoch.current);
+  };
+
+  const runTurn = async (id: string, request: TurnRequest, mine: number) => {
     const controller = new AbortController();
     abort.current = controller;
     setDraft({ progress: [], segments: {} });
     try {
       await streamTurn(
         id,
-        { kind: "text", text },
+        request,
         (e) => {
           if (e.type === "user-message") setConv((c) => (c ? { ...c, messages: [...c.messages, e.message] } : c));
           else if (e.type === "wire") mergeConvWire([e.entry]);
@@ -365,7 +373,16 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
                 </div>
               )}
               {messages.map((m) => (
-                <Turn key={m.id} message={m} first={first} streams={streams} agentLabel={agent?.label ?? config?.agent ?? "Agent"} orgId={orgId} myDomain={myDomain} />
+                <Turn
+                  key={m.id}
+                  message={m}
+                  first={first}
+                  streams={streams}
+                  agentLabel={agent?.label ?? config?.agent ?? "Agent"}
+                  orgId={orgId}
+                  myDomain={myDomain}
+                  onConfirm={conv?.status === "live" && !draft ? decide : undefined}
+                />
               ))}
               {draft && (
                 <AgentCard label={agent?.label ?? "Agent"} streaming>
@@ -444,6 +461,7 @@ function Turn({
   agentLabel,
   orgId,
   myDomain,
+  onConfirm,
 }: {
   message: Message;
   first: string;
@@ -451,6 +469,7 @@ function Turn({
   agentLabel: string;
   orgId: string;
   myDomain: string;
+  onConfirm?: ConfirmDecision;
 }) {
   if (m.role === "user") {
     const text = stripLead(m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join(""));
@@ -465,10 +484,11 @@ function Turn({
   const steps = stream ? turnSteps(stream) : null;
   return (
     <div className="space-y-1.5">
-      <MessageView message={m} agentLabel={agentLabel} orgId={orgId} myDomain={myDomain} />
-      {m.role === "agent" && steps && (steps.read || steps.wrote) && (
+      <MessageView message={m} agentLabel={agentLabel} orgId={orgId} myDomain={myDomain} onConfirm={onConfirm} />
+      {m.role === "agent" && steps && (steps.read || steps.wrote || steps.actions.length > 0) && (
         <div className="mr-[4%] flex flex-wrap gap-1.5 px-1">
           {steps.read && <Chip tone="recv">Read customer context</Chip>}
+          {steps.actions.map((a) => <Chip key={a} tone="sent">{a}</Chip>)}
           {steps.wrote && <Chip tone="sent">Saved a note to memory</Chip>}
         </div>
       )}

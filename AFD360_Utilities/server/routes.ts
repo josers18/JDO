@@ -8,6 +8,7 @@ import { endSession, listAgents, startSession, streamMessage } from "./agentApi.
 import { TurnNormalizer } from "./normalize.ts";
 import { turnUsage } from "./usage.ts";
 import { usageWireId } from "../shared/turnStats.ts";
+import { confirmAnswer } from "../shared/confirm.ts";
 import { SfError, forgetToken, getToken, sfJson } from "./salesforce.ts";
 import type { AppEvent, Conversation, CreateConversationInput, Message, OrgInput, Part, TurnUsageResult, WireEntry } from "../shared/types.ts";
 
@@ -271,27 +272,14 @@ api.post("/conversations/:id/messages", async (req: Request, res: Response) => {
 });
 
 // Approve (all or some) or reject the agent's proposed actions: Reply with the approved action inputs, or Cancel.
+// Agent Script confirmations are answered with a text "yes" or "no" instead (shared/confirm.ts).
 api.post("/conversations/:id/confirm", async (req: Request, res: Response) => {
   const c = loadLive(String(req.params.id), res);
   if (!c) return;
   const pending = c.pendingConfirm;
   if (!pending) return res.status(409).json({ error: "Nothing is waiting for approval" });
   const toolIds: string[] | undefined = req.body?.toolIds;
-  const approved =
-    req.body?.decision === "approve"
-      ? pending.items.filter((i) => !toolIds || toolIds.includes(String((i.value as { toolId?: string })?.toolId)))
-      : [];
-  if (approved.length) {
-    const all = approved.length === pending.items.length;
-    resolveConfirm(c, all ? "approved" : "partially-approved", approved.map((i) => String((i.value as { toolId?: string })?.toolId)));
-    await runTurn(
-      res,
-      c,
-      { type: "Reply", inReplyToMessageId: pending.confirmMessageId, reply: approved },
-      `✅ Approved ${approved.length} of ${pending.items.length} proposed change${pending.items.length === 1 ? "" : "s"}`,
-    );
-  } else {
-    resolveConfirm(c, "rejected");
-    await runTurn(res, c, { type: "Cancel", inReplyToMessageId: pending.confirmMessageId }, "✖ Rejected the proposed changes");
-  }
+  const answer = confirmAnswer(pending, req.body?.decision === "approve" ? "approve" : "reject", toolIds);
+  resolveConfirm(c, answer.status, answer.approvedToolIds);
+  await runTurn(res, c, answer.request, answer.label);
 });

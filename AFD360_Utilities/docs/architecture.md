@@ -33,6 +33,10 @@ Verified against the Search Agent (`0Xxam000000thvZCAQ`) and Cumulus Assistant:
 
   Approve sends `{type:"Reply", inReplyToMessageId, reply:[approved items]}`; reject sends `{type:"Cancel"}`.
   Typing a message instead doesn't approve: the proposal is marked "superseded".
+  Agent Script actions with `require_user_confirmation` are different: their items
+  (`copilotActionInput/<action>_<id>`) carry only the model's inputs and no `toolId`, a Reply ends the turn empty,
+  and the action runs on a plain text "yes". So those are answered with `{type:"Text", text:"yes"|"no"}`, and
+  approving only some of them counts as "no" (`confirmAnswer` in `shared/confirm.ts`).
 - **Failed tool steps.** They arrive only as `status: "error"`. The Agent API sends no error detail, and the card
   says so.
 
@@ -173,6 +177,12 @@ Tests:
     the Chat routes (`/api/conversations`), and the agent's own actions read context and record notes. The first
     message starts with `Individual ID <id>.` because the session carries no variables. The `/send` and `/close`
     routes remain for direct calls (four calls to start, two to close, `approved: true` required).
+  - **Actions the customer approves.** `Customer_Context_Agent` has five request actions (travel notice, dispute,
+    case update, alerts, advisor review), all backed by `AgentCustomerRequest` and all behind
+    `require_user_confirmation`, so the tab shows the approval card. After a successful one, the agent's
+    instructions record its `noteText` as a memory note with a deterministic `run`, not by asking the model. Each
+    action has its own progress message, which `actionLabel` in `shared/memoryDemo.ts` turns into the Turn chip
+    ("Updated your case").
   - **Finding what the agent wrote.** Before the first message the tab lists the customer's Beacon conversations; the
     new id after the turn is the agent's. Read and write steps are inferred from the agent's progress labels
     (`stepKind` in `shared/memoryDemo.ts`). After a write it re-reads the memory category every 10 s until a new memory

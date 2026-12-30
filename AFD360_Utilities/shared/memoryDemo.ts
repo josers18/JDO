@@ -191,7 +191,7 @@ export const SCENARIOS: Scenario[] = [
     earlier: [LISBON],
     today: "My card got declined at dinner last night. What's going on?",
     packs: ["Service_Case_Context", "Transaction_Activity_Context"],
-    lookFor: "Explains the decline from what's on file without guessing a cause, connects the trip, and offers to note a travel notice.",
+    lookFor: "Explains the decline from what's on file without guessing a cause, connects the trip, offers to place a travel notice, and places it after yes.",
     cumulus: "Give me a pre-call brief on this client: they're calling about a declined card.",
     claude: "{name} ({accountId}) says their card was declined at dinner. Check what they've told us recently and their open cases, then draft a reply to them.",
   },
@@ -202,7 +202,7 @@ export const SCENARIOS: Scenario[] = [
     earlier: [LISBON],
     today: "Will my new card get here before I leave?",
     packs: ["Service_Case_Context", "Contact_Points_Context"],
-    lookFor: "Says where the card case stands, says plainly when no delivery date is on file, confirms the mailing address, and offers to note the deadline.",
+    lookFor: "Says where the card case stands, says plainly when no delivery date is on file, confirms the mailing address, offers to add the deadline to the case, and adds it after yes.",
     cumulus: "Give me a pre-call brief on this client: they want to know if their replacement card will arrive before their trip.",
     claude: "{name} ({accountId}) asks whether their new card will arrive before they travel. Check their travel plans, open cases and mailing address, then draft a reply to them.",
   },
@@ -213,7 +213,7 @@ export const SCENARIOS: Scenario[] = [
     earlier: ["I get paid by direct deposit on the 1st and 15th."],
     today: "My paycheck still isn't in my checking account.",
     packs: ["Service_Case_Context", "Financial_Accounts_Context"],
-    lookFor: "Names the open case that matches, gives the last deposit on file, and offers to note the expected pay date.",
+    lookFor: "Names the open case that matches, gives the last deposit on file, offers to add the expected pay date to the case, and adds it after yes.",
     cumulus: "Give me a pre-call brief on this client: they say their paycheck hasn't arrived.",
     claude: "{name} ({accountId}) says their paycheck isn't in checking. Check what they've told us about their pay, their open cases and their last deposit, then draft a reply to them.",
   },
@@ -224,7 +224,7 @@ export const SCENARIOS: Scenario[] = [
     earlier: ["I spent Christmas in Chicago with my sister."],
     today: "There's a hotel charge from Christmas Eve I don't recognize.",
     packs: ["Transaction_Activity_Context"],
-    lookFor: "Finds the matching charge, asks whether it could be from the trip they mentioned, and offers to note a dispute request.",
+    lookFor: "Finds the matching charge, asks whether it could be from the trip they mentioned, offers to open a dispute, and opens it after yes.",
     cumulus: "Give me a pre-call brief on this client: they're asking about a hotel charge they don't recognize.",
     claude: "{name} ({accountId}) doesn't recognize a hotel charge from Christmas Eve. Check their recent transactions and what they've told us about their holidays, then draft a reply to them.",
   },
@@ -235,7 +235,7 @@ export const SCENARIOS: Scenario[] = [
     earlier: ["Please text me from now on, I don't read email much."],
     today: "Can my fraud alerts come to my phone?",
     packs: ["Contact_Points_Context"],
-    lookFor: "Says how alerts go today, remembers the text preference, and offers to note the change request.",
+    lookFor: "Says how alerts go today, remembers the text preference, offers to change the alerts, and requests the change after yes.",
     cumulus: "Give me a pre-call brief on this client: they want their fraud alerts on their phone.",
     claude: "{name} ({accountId}) wants fraud alerts on their phone. Check how they like to be contacted and their current alert channels, then draft a reply to them.",
   },
@@ -246,7 +246,7 @@ export const SCENARIOS: Scenario[] = [
     earlier: ["I want to stop working at 62 and travel the first few years."],
     today: "Am I still on track to retire at 62?",
     packs: ["Wealth_Client_Context"],
-    lookFor: "Gives the plan's standing against the target age, ties in what they want from retirement, and offers to note a request for an advisor review.",
+    lookFor: "Gives the plan's standing against the target age, ties in what they want from retirement, offers an advisor review, and requests it after yes.",
     cumulus: "Give me a pre-call brief on this client: they're asking if they're on track to retire.",
     claude: "{name} ({accountId}) asks if they're on track to retire at 62. Check their retirement plan and what they've told us about retirement, then draft a reply to them.",
   },
@@ -371,11 +371,22 @@ export const stripLead = (text: string) => text.replace(/^Individual ID [A-Za-z0
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-export type StepKind = "read" | "write" | "other";
+export type StepKind = "read" | "write" | "action" | "other";
 
-// The agent's tool steps show only as progress labels; the context load and the note write are told apart by name.
+// Customer_Context_Agent's request actions each have their own progress message; this is what the turn says once one ran.
+const ACTIONS: [RegExp, string][] = [
+  [/travel notice/i, "Placed a travel notice"],
+  [/dispute/i, "Opened a dispute"],
+  [/updating your case/i, "Updated your case"],
+  [/alert settings/i, "Changed alert settings"],
+  [/advisor review/i, "Requested an advisor review"],
+];
+export const actionLabel = (label: string) => ACTIONS.find(([re]) => re.test(label))?.[1];
+
+// The agent's tool steps show only as progress labels; the context load, the note write and the requests are told apart by name.
 export function stepKind(label: string): StepKind {
   if (/\b(record|save|saved|write|note)\b/i.test(label)) return "write";
+  if (actionLabel(label)) return "action";
   if (/context|memor|recall|look ?up|load|retriev|read/i.test(label)) return "read";
   return "other";
 }
@@ -384,11 +395,13 @@ export interface TurnSteps {
   steps: (StepTiming & { kind: StepKind })[];
   wrote: boolean;
   read: boolean;
+  actions: string[]; // done labels of the requests carried out, in order
 }
 
 export function turnSteps(stream: WireEntry): TurnSteps {
   const steps = turnStats(stream).steps.map((s) => ({ ...s, kind: stepKind(s.label) }));
-  return { steps, wrote: steps.some((s) => s.kind === "write"), read: steps.some((s) => s.kind === "read") };
+  const actions = [...new Set(steps.flatMap((s) => (s.kind === "action" ? [actionLabel(s.label)!] : [])))];
+  return { steps, wrote: steps.some((s) => s.kind === "write"), read: steps.some((s) => s.kind === "read"), actions };
 }
 
 export type RowKind = "session" | "message" | "end" | "usage" | "login" | "conversations" | "conversation" | "memories" | "context" | "search" | "other";

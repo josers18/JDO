@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, CheckCircle2, ExternalLink, Loader2, ShieldCheck, XCircle } from "lucide-react";
 import type { Message, Part } from "../../../shared/types";
+import { proposalInputs, proposalName } from "../../../shared/confirm";
 import { BAR, Badge, Chip, HeadName } from "./CardHead";
 
 type ActionPart = Extract<Part, { kind: "action" }>;
@@ -130,6 +131,18 @@ export function ApprovalCard({
                         </span>
                       ))}
                     </div>
+                  </>
+                ) : proposalInputs(a.value).length ? (
+                  <>
+                    <span className="text-sm font-semibold">{proposalName(a.actionType)}</span>
+                    <dl className="mt-1 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
+                      {proposalInputs(a.value).map((f) => (
+                        <div key={f.key} className="contents">
+                          <dt className="text-ink-3">{f.label}</dt>
+                          <dd className="min-w-0 break-words">{f.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   </>
                 ) : (
                   <details>

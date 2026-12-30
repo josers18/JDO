@@ -18,7 +18,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Earlier:** I'm heading to Lisbon January 10 to 24 with my family.
 - **Today:** My card got declined at dinner last night. What's going on?
 - **Packs:** `Service_Case_Context`, `Transaction_Activity_Context`
-- **Look for:** Explains the decline from what's on file without guessing a cause, connects the trip, and offers to note a travel notice.
+- **Look for:** Explains the decline from what's on file without guessing a cause, connects the trip, offers to place a travel notice, and places it after yes.
 - **Cumulus prompt:** Give me a pre-call brief on this client: they're calling about a declined card.
 - **Claude prompt:** {name} ({accountId}) says their card was declined at dinner. Check what they've told us recently and their open cases, then draft a reply to them.
 
@@ -27,7 +27,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Earlier:** I'm heading to Lisbon January 10 to 24 with my family.
 - **Today:** Will my new card get here before I leave?
 - **Packs:** `Service_Case_Context`, `Contact_Points_Context`
-- **Look for:** Says where the card case stands, says plainly when no delivery date is on file, confirms the mailing address, and offers to note the deadline.
+- **Look for:** Says where the card case stands, says plainly when no delivery date is on file, confirms the mailing address, offers to add the deadline to the case, and adds it after yes.
 - **Cumulus prompt:** Give me a pre-call brief on this client: they want to know if their replacement card will arrive before their trip.
 - **Claude prompt:** {name} ({accountId}) asks whether their new card will arrive before they travel. Check their travel plans, open cases and mailing address, then draft a reply to them.
 
@@ -36,7 +36,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Earlier:** I get paid by direct deposit on the 1st and 15th.
 - **Today:** My paycheck still isn't in my checking account.
 - **Packs:** `Service_Case_Context`, `Financial_Accounts_Context`
-- **Look for:** Names the open case that matches, gives the last deposit on file, and offers to note the expected pay date.
+- **Look for:** Names the open case that matches, gives the last deposit on file, offers to add the expected pay date to the case, and adds it after yes.
 - **Cumulus prompt:** Give me a pre-call brief on this client: they say their paycheck hasn't arrived.
 - **Claude prompt:** {name} ({accountId}) says their paycheck isn't in checking. Check what they've told us about their pay, their open cases and their last deposit, then draft a reply to them.
 
@@ -45,7 +45,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Earlier:** I spent Christmas in Chicago with my sister.
 - **Today:** There's a hotel charge from Christmas Eve I don't recognize.
 - **Packs:** `Transaction_Activity_Context`
-- **Look for:** Finds the matching charge, asks whether it could be from the trip they mentioned, and offers to note a dispute request.
+- **Look for:** Finds the matching charge, asks whether it could be from the trip they mentioned, offers to open a dispute, and opens it after yes.
 - **Cumulus prompt:** Give me a pre-call brief on this client: they're asking about a hotel charge they don't recognize.
 - **Claude prompt:** {name} ({accountId}) doesn't recognize a hotel charge from Christmas Eve. Check their recent transactions and what they've told us about their holidays, then draft a reply to them.
 
@@ -54,7 +54,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Earlier:** Please text me from now on, I don't read email much.
 - **Today:** Can my fraud alerts come to my phone?
 - **Packs:** `Contact_Points_Context`
-- **Look for:** Says how alerts go today, remembers the text preference, and offers to note the change request.
+- **Look for:** Says how alerts go today, remembers the text preference, offers to change the alerts, and requests the change after yes.
 - **Cumulus prompt:** Give me a pre-call brief on this client: they want their fraud alerts on their phone.
 - **Claude prompt:** {name} ({accountId}) wants fraud alerts on their phone. Check how they like to be contacted and their current alert channels, then draft a reply to them.
 
@@ -63,7 +63,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Earlier:** I want to stop working at 62 and travel the first few years.
 - **Today:** Am I still on track to retire at 62?
 - **Packs:** `Wealth_Client_Context`
-- **Look for:** Gives the plan's standing against the target age, ties in what they want from retirement, and offers to note a request for an advisor review.
+- **Look for:** Gives the plan's standing against the target age, ties in what they want from retirement, offers an advisor review, and requests it after yes.
 - **Cumulus prompt:** Give me a pre-call brief on this client: they're asking if they're on track to retire.
 - **Claude prompt:** {name} ({accountId}) asks if they're on track to retire at 62. Check their retirement plan and what they've told us about retirement, then draft a reply to them.
 
