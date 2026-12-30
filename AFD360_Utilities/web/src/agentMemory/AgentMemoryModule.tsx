@@ -352,7 +352,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
 
         <div className="grid gap-4 rounded-2xl bg-surface p-4 shadow-card xl:h-[34rem] xl:grid-cols-[19rem_minmax(0,1fr)]">
           <div className="flex max-h-72 min-h-0 flex-col xl:max-h-none">
-            <TopicPanel customer={first} onInsert={(t) => setInput(t)} />
+            <TopicPanel customer={first} owner={customer} onInsert={(t) => setInput(t)} />
           </div>
           <div className="flex min-h-[24rem] min-w-0 flex-col rounded-xl bg-ground xl:min-h-0">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">

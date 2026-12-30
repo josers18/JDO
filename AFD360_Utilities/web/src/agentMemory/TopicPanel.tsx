@@ -1,10 +1,22 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { TOPICS } from "../../../shared/memoryDemo";
+import { ScenarioList } from "./ScenarioList";
 
-// Things the customer might say, by topic. Picking one fills the message box; nothing is sent until Send.
-export function TopicPanel({ customer, onInsert }: { customer: string; onInsert: (text: string) => void }) {
-  const names = Object.keys(TOPICS);
+const SCENARIOS_TAB = "Scenarios";
+
+// Things the customer might say, by topic, after the context-pack scenarios. Picking one fills the message box;
+// nothing is sent until Send.
+export function TopicPanel({
+  customer,
+  owner,
+  onInsert,
+}: {
+  customer: string;
+  owner: { name: string; id: string };
+  onInsert: (text: string) => void;
+}) {
+  const names = [SCENARIOS_TAB, ...Object.keys(TOPICS)];
   const [topic, setTopic] = useState(names[0]!);
   return (
     <div className="flex min-h-0 flex-col gap-3">
@@ -25,19 +37,23 @@ export function TopicPanel({ customer, onInsert }: { customer: string; onInsert:
           </button>
         ))}
       </div>
-      <ul className="-mx-1 min-h-0 space-y-1 overflow-y-auto px-1 pb-1">
-        {TOPICS[topic]!.map((s) => (
-          <li key={s}>
-            <button
-              onClick={() => onInsert(s)}
-              className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-xl bg-tint px-3 py-2.5 text-left text-sm leading-snug text-ink hover:bg-sent"
-            >
-              <span>{s}</span>
-              <Plus size={15} aria-hidden className="mt-0.5 text-ink-3" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {topic === SCENARIOS_TAB ? (
+        <ScenarioList owner={owner} onInsert={onInsert} />
+      ) : (
+        <ul className="-mx-1 min-h-0 space-y-1 overflow-y-auto px-1 pb-1">
+          {TOPICS[topic]!.map((s) => (
+            <li key={s}>
+              <button
+                onClick={() => onInsert(s)}
+                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-2 rounded-xl bg-tint px-3 py-2.5 text-left text-sm leading-snug text-ink hover:bg-sent"
+              >
+                <span>{s}</span>
+                <Plus size={15} aria-hidden className="mt-0.5 text-ink-3" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
