@@ -98,10 +98,15 @@ npm run build && npm start   # single Express process serving web/dist
   PyPI, without client credentials. Revisit at `2.0.0b2` (scope name `cdpquery`).
 - New secret-bearing fields on the wire need adding to `SECRET_KEYS` / `SECRET_PARAMS` in `server/wire.ts`
   (`subject_token` leaked until the masking test caught it).
+- Prompt Builder (DC_Tearsheet): "Save as a New Version" gives no feedback and the new versions land minutes later, so
+  after one click wait and read the version list before clicking again. Backspace over a merge-field chip corrupts the
+  editor (reload to discard); add text by clicking right of a line, End, Enter. See
+  [docs/dc-tearsheet-memory.md](docs/dc-tearsheet-memory.md).
 
 # Related docs
 
-- [docs/architecture.md](docs/architecture.md), [docs/hxl.md](docs/hxl.md)
+- [docs/architecture.md](docs/architecture.md), [docs/hxl.md](docs/hxl.md),
+  [docs/dc-tearsheet-memory.md](docs/dc-tearsheet-memory.md)
 - [DESIGN.md](DESIGN.md), [PRODUCT.md](PRODUCT.md)
 - `../Agentforce_Agent_API` — the External Client App setup
 - Root [CHANGELOG.md](../CHANGELOG.md)
