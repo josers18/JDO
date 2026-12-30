@@ -7,10 +7,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 <div align="center">
 
 [![Salesforce DX](https://img.shields.io/badge/Salesforce-DX-00A1E0?style=for-the-badge&logo=salesforce&logoColor=white)](https://developer.salesforce.com/developer-centers/salesforce-dx)
-[![Updated](https://img.shields.io/badge/Updated-Dec_29_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
+[![Updated](https://img.shields.io/badge/Updated-Dec_30_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
 [![Monorepo CHANGELOG](https://img.shields.io/badge/Monorepo-CHANGELOG-181717?style=for-the-badge&logo=github&logoColor=white)](../CHANGELOG.md)
 
 </div>
+
+---
+
+## [2026-12-30] — Memories timestamp lead-in
+
+### Fixed
+- **`rtdg2EngagementTimeline` Memories** drops a UTC timestamp the extractor copied into a note ("On 2026-12-30T05:30:08.000Z, the customer stated…") and shows the viewer's local day. Same change as `webEngagementData` in `Web_Engagements_RT_Timeline`, plus a new Jest test (6/6).
+
+### Dependencies
+- `AgentMemoryClient.localIso()` (AFD360_Utilities) now stamps new notes in local time, and the `Agent_Memory_Timeline_Read` permission set (`DemoUserProvisioning`, in `Demo_Standard_Access`) gives non-admin demo users access to `AgentMemoryTimelineController` and `AgentMemoryRead`. Details in the `Web_Engagements_RT_Timeline` changelog.
 
 ---
 
