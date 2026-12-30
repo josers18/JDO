@@ -10,6 +10,8 @@ private class AgentMemoryTest {
         Integer contextStatus = 200;
         String contextBody = '{"userContext":[{"sourceType":"summary","entry":"Prefers email."},{"sourceType":"pack","status":"OK","need":"risk","value":3}]}';
         Integer entriesFailures = 0;
+        Integer memoryStatus = 200;
+        String memoryBody = '{"memories":[],"totalCount":0}';
         List<String> paths = new List<String>();
         String contextRequestBody;
 
@@ -26,6 +28,10 @@ private class AgentMemoryTest {
                 contextRequestBody = req.getBody();
                 res.setStatusCode(contextStatus);
                 res.setBody(contextBody);
+            } else if (url.contains('/api/v1/agentic/memory?')) {
+                paths.add('memory');
+                res.setStatusCode(memoryStatus);
+                res.setBody(memoryBody);
             } else if (url.endsWith('/entries')) {
                 paths.add('entries');
                 if (entriesFailures > 0) {
@@ -72,6 +78,43 @@ private class AgentMemoryTest {
         System.assert(out[0].contextText.contains('summary: Prefers email.'));
         System.assert(out[0].contextText.contains('pack: '));
         System.assert(out[0].conversationId.startsWith('afd-'));
+    }
+
+    @IsTest
+    static void contextIncludesRecordedNotes() {
+        BeaconMock mock = arm();
+        mock.contextBody = '{"userContext":[]}';
+        mock.memoryBody = '{"memories":[{"memoryId":"m1","content":"Heading to Lisbon January 10 to 24.","metadata":{"created_date":"2026-12-28T10:00:00.000Z"}}],"totalCount":1}';
+        Test.startTest();
+        List<AgentMemoryContext.Result> out = AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ ctxRequest(null) });
+        Test.stopTest();
+        System.assertEquals('OK', out[0].status);
+        System.assertEquals(true, out[0].hasContext);
+        System.assert(out[0].contextText.contains('Recorded notes:'), out[0].contextText);
+        System.assert(out[0].contextText.contains('Lisbon'), out[0].contextText);
+    }
+
+    @IsTest
+    static void contextEmptyWhenNeitherSourceHasText() {
+        BeaconMock mock = arm();
+        mock.contextBody = '{"userContext":[]}';
+        Test.startTest();
+        List<AgentMemoryContext.Result> out = AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ ctxRequest(null) });
+        Test.stopTest();
+        System.assertEquals('EMPTY', out[0].status);
+        System.assertEquals(false, out[0].hasContext);
+    }
+
+    @IsTest
+    static void contextOkWhenNotesReadFails() {
+        BeaconMock mock = arm();
+        mock.memoryStatus = 500;
+        Test.startTest();
+        List<AgentMemoryContext.Result> out = AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ ctxRequest(null) });
+        Test.stopTest();
+        System.assertEquals('OK', out[0].status);
+        System.assert(out[0].contextText.contains('summary: Prefers email.'), out[0].contextText);
+        System.assert(!out[0].contextText.contains('Recorded notes:'), out[0].contextText);
     }
 
     @IsTest
