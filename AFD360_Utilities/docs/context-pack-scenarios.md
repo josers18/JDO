@@ -19,7 +19,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Today:** My card got declined at dinner last night. What's going on?
 - **Packs:** `Service_Case_Context`, `Transaction_Activity_Context`
 - **Look for:** Explains the decline from what's on file without guessing a cause, connects the trip, and offers to note a travel notice.
-- **Cumulus prompt:** This client is calling about a declined card. Brief me: what have they told us recently and what's open on their account?
+- **Cumulus prompt:** Give me a pre-call brief on this client: they're calling about a declined card.
 - **Claude prompt:** {name} ({accountId}) says their card was declined at dinner. Check what they've told us recently and their open cases, then draft a reply to them.
 
 ### Replacement card before the trip
@@ -28,7 +28,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Today:** Will my new card get here before I leave?
 - **Packs:** `Service_Case_Context`, `Contact_Points_Context`
 - **Look for:** Says where the card case stands, says plainly when no delivery date is on file, confirms the mailing address, and offers to note the deadline.
-- **Cumulus prompt:** This client wants to know if their replacement card will arrive before their trip. Brief me: what have they told us and where does the card case stand?
+- **Cumulus prompt:** Give me a pre-call brief on this client: they want to know if their replacement card will arrive before their trip.
 - **Claude prompt:** {name} ({accountId}) asks whether their new card will arrive before they travel. Check their travel plans, open cases and mailing address, then draft a reply to them.
 
 ### Paycheck missing
@@ -37,7 +37,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Today:** My paycheck still isn't in my checking account.
 - **Packs:** `Service_Case_Context`, `Financial_Accounts_Context`
 - **Look for:** Names the open case that matches, gives the last deposit on file, and offers to note the expected pay date.
-- **Cumulus prompt:** This client says their paycheck hasn't arrived. Brief me: what have they told us about their pay and what's open on their account?
+- **Cumulus prompt:** Give me a pre-call brief on this client: they say their paycheck hasn't arrived.
 - **Claude prompt:** {name} ({accountId}) says their paycheck isn't in checking. Check what they've told us about their pay, their open cases and their last deposit, then draft a reply to them.
 
 ### A charge they don't recognize
@@ -46,7 +46,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Today:** There's a hotel charge from Christmas Eve I don't recognize.
 - **Packs:** `Transaction_Activity_Context`
 - **Look for:** Finds the matching charge, asks whether it could be from the trip they mentioned, and offers to note a dispute request.
-- **Cumulus prompt:** This client is asking about a hotel charge they don't recognize. Brief me: what have they told us about recent travel and what does the charge look like?
+- **Cumulus prompt:** Give me a pre-call brief on this client: they're asking about a hotel charge they don't recognize.
 - **Claude prompt:** {name} ({accountId}) doesn't recognize a hotel charge from Christmas Eve. Check their recent transactions and what they've told us about their holidays, then draft a reply to them.
 
 ### Alerts by text
@@ -55,7 +55,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Today:** Can my fraud alerts come to my phone?
 - **Packs:** `Contact_Points_Context`
 - **Look for:** Says how alerts go today, remembers the text preference, and offers to note the change request.
-- **Cumulus prompt:** This client wants fraud alerts on their phone. Brief me: how do they like to be contacted and how are their alerts set up?
+- **Cumulus prompt:** Give me a pre-call brief on this client: they want their fraud alerts on their phone.
 - **Claude prompt:** {name} ({accountId}) wants fraud alerts on their phone. Check how they like to be contacted and their current alert channels, then draft a reply to them.
 
 ### Retirement check-in
@@ -64,7 +64,7 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Today:** Am I still on track to retire at 62?
 - **Packs:** `Wealth_Client_Context`
 - **Look for:** Gives the plan's standing against the target age, ties in what they want from retirement, and offers to note a request for an advisor review.
-- **Cumulus prompt:** This client is asking if they're on track to retire. Brief me: where does their plan stand and what have they told us about retirement?
+- **Cumulus prompt:** Give me a pre-call brief on this client: they're asking if they're on track to retire.
 - **Claude prompt:** {name} ({accountId}) asks if they're on track to retire at 62. Check their retirement plan and what they've told us about retirement, then draft a reply to them.
 
 ### Two things at once
@@ -73,33 +73,33 @@ Cumulus prompts assume the client's Account page is open in the console. Claude 
 - **Today:** Any update on my stolen card, and how's my retirement plan looking?
 - **Packs:** `Service_Case_Context`, `Wealth_Client_Context`
 - **Look for:** Answers both parts, each from its own source, without mixing them up.
-- **Cumulus prompt:** This client wants an update on their stolen card and their retirement plan. Brief me on both.
+- **Cumulus prompt:** Give me a pre-call brief on this client: what have they told us about their stolen card and their retirement plan?
 - **Claude prompt:** {name} ({accountId}) asks about their stolen card and their retirement plan. Check their open cases and their plan, then draft one reply that answers both.
 
 ## Banker scenarios
 
 ### Prep before a call
 
-- **Prompt:** I'm calling this client in five minutes. Brief me: what should I know?
+- **Prompt:** Give me a pre-call brief on this client. I'm calling them in five minutes.
 - **Packs:** `Service_Case_Context`, `Interaction_History_Context`, `Customer_Satisfaction_Context`
 - **Look for:** Covers what the client has told us, open cases, recent calls and the satisfaction trend, each with its source.
-- **Cumulus prompt:** I'm calling this client in five minutes. Brief me: what should I know?
+- **Cumulus prompt:** Give me a pre-call brief on this client. I'm calling them in five minutes.
 - **Claude prompt:** I'm calling {name} ({accountId}) in five minutes. Brief me: what have they told us, what's open, how did recent calls go and how satisfied are they?
 
 ### After the declined-card call
 
-- **Prompt:** This client just called about a declined card. Brief me on what to follow up on.
+- **Prompt:** Give me a pre-call brief on this client: they just called about a declined card. What should I follow up on?
 - **Packs:** `Service_Case_Context`, `Financial_Accounts_Context`
 - **Look for:** Connects what the client has told us to the open card case and their accounts, and lists the follow-ups.
-- **Cumulus prompt:** This client just called about a declined card. Brief me on what to follow up on.
+- **Cumulus prompt:** Give me a pre-call brief on this client: they just called about a declined card. What should I follow up on?
 - **Claude prompt:** {name} ({accountId}) just called about a declined card. Check what they've told us, their open cases and their accounts, then list what I should follow up on.
 
 ### Advisor review
 
-- **Prompt:** Prep me for this client's retirement review: where do they stand and what have they told us?
+- **Prompt:** Give me a pre-call brief on this client for their retirement review: where do they stand and what have they told us?
 - **Packs:** `Wealth_Client_Context`, `Client_Goals_Context`
 - **Look for:** Gives the plan's standing, the goals and their progress, and what the client has said about retirement.
-- **Cumulus prompt:** Prep me for this client's retirement review: where do they stand and what have they told us?
+- **Cumulus prompt:** Give me a pre-call brief on this client for their retirement review: where do they stand and what have they told us?
 - **Claude prompt:** Prep me for {name}'s ({accountId}) retirement review: check their plan, their goals and what they've told us about retirement.
 
 ## Claude/ChatGPT instructions

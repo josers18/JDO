@@ -192,7 +192,7 @@ export const SCENARIOS: Scenario[] = [
     today: "My card got declined at dinner last night. What's going on?",
     packs: ["Service_Case_Context", "Transaction_Activity_Context"],
     lookFor: "Explains the decline from what's on file without guessing a cause, connects the trip, and offers to note a travel notice.",
-    cumulus: "This client is calling about a declined card. Brief me: what have they told us recently and what's open on their account?",
+    cumulus: "Give me a pre-call brief on this client: they're calling about a declined card.",
     claude: "{name} ({accountId}) says their card was declined at dinner. Check what they've told us recently and their open cases, then draft a reply to them.",
   },
   {
@@ -203,7 +203,7 @@ export const SCENARIOS: Scenario[] = [
     today: "Will my new card get here before I leave?",
     packs: ["Service_Case_Context", "Contact_Points_Context"],
     lookFor: "Says where the card case stands, says plainly when no delivery date is on file, confirms the mailing address, and offers to note the deadline.",
-    cumulus: "This client wants to know if their replacement card will arrive before their trip. Brief me: what have they told us and where does the card case stand?",
+    cumulus: "Give me a pre-call brief on this client: they want to know if their replacement card will arrive before their trip.",
     claude: "{name} ({accountId}) asks whether their new card will arrive before they travel. Check their travel plans, open cases and mailing address, then draft a reply to them.",
   },
   {
@@ -214,7 +214,7 @@ export const SCENARIOS: Scenario[] = [
     today: "My paycheck still isn't in my checking account.",
     packs: ["Service_Case_Context", "Financial_Accounts_Context"],
     lookFor: "Names the open case that matches, gives the last deposit on file, and offers to note the expected pay date.",
-    cumulus: "This client says their paycheck hasn't arrived. Brief me: what have they told us about their pay and what's open on their account?",
+    cumulus: "Give me a pre-call brief on this client: they say their paycheck hasn't arrived.",
     claude: "{name} ({accountId}) says their paycheck isn't in checking. Check what they've told us about their pay, their open cases and their last deposit, then draft a reply to them.",
   },
   {
@@ -225,7 +225,7 @@ export const SCENARIOS: Scenario[] = [
     today: "There's a hotel charge from Christmas Eve I don't recognize.",
     packs: ["Transaction_Activity_Context"],
     lookFor: "Finds the matching charge, asks whether it could be from the trip they mentioned, and offers to note a dispute request.",
-    cumulus: "This client is asking about a hotel charge they don't recognize. Brief me: what have they told us about recent travel and what does the charge look like?",
+    cumulus: "Give me a pre-call brief on this client: they're asking about a hotel charge they don't recognize.",
     claude: "{name} ({accountId}) doesn't recognize a hotel charge from Christmas Eve. Check their recent transactions and what they've told us about their holidays, then draft a reply to them.",
   },
   {
@@ -236,7 +236,7 @@ export const SCENARIOS: Scenario[] = [
     today: "Can my fraud alerts come to my phone?",
     packs: ["Contact_Points_Context"],
     lookFor: "Says how alerts go today, remembers the text preference, and offers to note the change request.",
-    cumulus: "This client wants fraud alerts on their phone. Brief me: how do they like to be contacted and how are their alerts set up?",
+    cumulus: "Give me a pre-call brief on this client: they want their fraud alerts on their phone.",
     claude: "{name} ({accountId}) wants fraud alerts on their phone. Check how they like to be contacted and their current alert channels, then draft a reply to them.",
   },
   {
@@ -247,7 +247,7 @@ export const SCENARIOS: Scenario[] = [
     today: "Am I still on track to retire at 62?",
     packs: ["Wealth_Client_Context"],
     lookFor: "Gives the plan's standing against the target age, ties in what they want from retirement, and offers to note a request for an advisor review.",
-    cumulus: "This client is asking if they're on track to retire. Brief me: where does their plan stand and what have they told us about retirement?",
+    cumulus: "Give me a pre-call brief on this client: they're asking if they're on track to retire.",
     claude: "{name} ({accountId}) asks if they're on track to retire at 62. Check their retirement plan and what they've told us about retirement, then draft a reply to them.",
   },
   {
@@ -258,7 +258,7 @@ export const SCENARIOS: Scenario[] = [
     today: "Any update on my stolen card, and how's my retirement plan looking?",
     packs: ["Service_Case_Context", "Wealth_Client_Context"],
     lookFor: "Answers both parts, each from its own source, without mixing them up.",
-    cumulus: "This client wants an update on their stolen card and their retirement plan. Brief me on both.",
+    cumulus: "Give me a pre-call brief on this client: what have they told us about their stolen card and their retirement plan?",
     claude: "{name} ({accountId}) asks about their stolen card and their retirement plan. Check their open cases and their plan, then draft one reply that answers both.",
   },
   {
@@ -266,10 +266,10 @@ export const SCENARIOS: Scenario[] = [
     title: "Prep before a call",
     audience: "banker",
     earlier: [],
-    today: "I'm calling this client in five minutes. Brief me: what should I know?",
+    today: "Give me a pre-call brief on this client. I'm calling them in five minutes.",
     packs: ["Service_Case_Context", "Interaction_History_Context", "Customer_Satisfaction_Context"],
     lookFor: "Covers what the client has told us, open cases, recent calls and the satisfaction trend, each with its source.",
-    cumulus: "I'm calling this client in five minutes. Brief me: what should I know?",
+    cumulus: "Give me a pre-call brief on this client. I'm calling them in five minutes.",
     claude: "I'm calling {name} ({accountId}) in five minutes. Brief me: what have they told us, what's open, how did recent calls go and how satisfied are they?",
   },
   {
@@ -277,10 +277,10 @@ export const SCENARIOS: Scenario[] = [
     title: "After the declined-card call",
     audience: "banker",
     earlier: [],
-    today: "This client just called about a declined card. Brief me on what to follow up on.",
+    today: "Give me a pre-call brief on this client: they just called about a declined card. What should I follow up on?",
     packs: ["Service_Case_Context", "Financial_Accounts_Context"],
     lookFor: "Connects what the client has told us to the open card case and their accounts, and lists the follow-ups.",
-    cumulus: "This client just called about a declined card. Brief me on what to follow up on.",
+    cumulus: "Give me a pre-call brief on this client: they just called about a declined card. What should I follow up on?",
     claude: "{name} ({accountId}) just called about a declined card. Check what they've told us, their open cases and their accounts, then list what I should follow up on.",
   },
   {
@@ -288,10 +288,10 @@ export const SCENARIOS: Scenario[] = [
     title: "Advisor review",
     audience: "banker",
     earlier: [],
-    today: "Prep me for this client's retirement review: where do they stand and what have they told us?",
+    today: "Give me a pre-call brief on this client for their retirement review: where do they stand and what have they told us?",
     packs: ["Wealth_Client_Context", "Client_Goals_Context"],
     lookFor: "Gives the plan's standing, the goals and their progress, and what the client has said about retirement.",
-    cumulus: "Prep me for this client's retirement review: where do they stand and what have they told us?",
+    cumulus: "Give me a pre-call brief on this client for their retirement review: where do they stand and what have they told us?",
     claude: "Prep me for {name}'s ({accountId}) retirement review: check their plan, their goals and what they've told us about retirement.",
   },
 ];
