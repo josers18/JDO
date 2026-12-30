@@ -1,0 +1,5 @@
+{
+  "title": "AFD360 Memory Card",
+  "description": "AgentMemoryCard output rendered as the afd360MemoryCard HXL widget in Agentforce",
+  "lightning:type": "@apexClassType/c__AgentMemoryCard$MemoryCard"
+}

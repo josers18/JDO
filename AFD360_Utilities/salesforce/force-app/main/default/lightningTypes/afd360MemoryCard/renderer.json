@@ -1,0 +1,52 @@
+{
+  "renderer": {
+    "componentOverrides": {
+      "$": {
+        "definition": "@widget/c/afd360MemoryCard",
+        "attributes": {
+          "status": "{!$attrs.status}",
+          "name": "{!$attrs.name}",
+          "place": "{!$attrs.place}",
+          "message": "{!$attrs.message}",
+          "countLabel": "{!$attrs.countLabel}",
+          "moreLabel": "{!$attrs.moreLabel}",
+          "e1Title": "{!$attrs.e1Title}",
+          "e1Icon": "{!$attrs.e1Icon}",
+          "e1Date": "{!$attrs.e1Date}",
+          "e1Text": "{!$attrs.e1Text}",
+          "e2Title": "{!$attrs.e2Title}",
+          "e2Icon": "{!$attrs.e2Icon}",
+          "e2Date": "{!$attrs.e2Date}",
+          "e2Text": "{!$attrs.e2Text}",
+          "e3Title": "{!$attrs.e3Title}",
+          "e3Icon": "{!$attrs.e3Icon}",
+          "e3Date": "{!$attrs.e3Date}",
+          "e3Text": "{!$attrs.e3Text}",
+          "e4Title": "{!$attrs.e4Title}",
+          "e4Icon": "{!$attrs.e4Icon}",
+          "e4Date": "{!$attrs.e4Date}",
+          "e4Text": "{!$attrs.e4Text}",
+          "e5Title": "{!$attrs.e5Title}",
+          "e5Icon": "{!$attrs.e5Icon}",
+          "e5Date": "{!$attrs.e5Date}",
+          "e5Text": "{!$attrs.e5Text}",
+          "hasPlace": "{!$attrs.hasPlace}",
+          "hasNotes": "{!$attrs.hasNotes}",
+          "showMessage": "{!$attrs.showMessage}",
+          "hasFollowUp": "{!$attrs.hasFollowUp}",
+          "hasMore": "{!$attrs.hasMore}",
+          "e1Has": "{!$attrs.e1Has}",
+          "e2Has": "{!$attrs.e2Has}",
+          "e3Has": "{!$attrs.e3Has}",
+          "e4Has": "{!$attrs.e4Has}",
+          "e5Has": "{!$attrs.e5Has}",
+          "e1IconName": "{!$attrs.e1Icon}",
+          "e2IconName": "{!$attrs.e2Icon}",
+          "e3IconName": "{!$attrs.e3Icon}",
+          "e4IconName": "{!$attrs.e4Icon}",
+          "e5IconName": "{!$attrs.e5Icon}"
+        }
+      }
+    }
+  }
+}

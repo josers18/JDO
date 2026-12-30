@@ -1,0 +1,522 @@
+{
+  "type": "lightning__agentforceWidget",
+  "contentBody": {
+    "widgetBody": {
+      "definition": "tile/widget",
+      "children": [
+        {
+          "definition": "tile/column",
+          "attributes": {
+            "gap": "lg",
+            "align": "stretch"
+          },
+          "children": [
+            {
+              "definition": "tile/container",
+              "attributes": {
+                "variant": "info"
+              },
+              "children": [
+                {
+                  "definition": "tile/row",
+                  "attributes": {
+                    "gap": "md",
+                    "align": "center",
+                    "isWrapped": false
+                  },
+                  "children": [
+                    {
+                      "definition": "tile/avatar",
+                      "attributes": {
+                        "iconName": "user",
+                        "shape": "rounded",
+                        "size": "lg",
+                        "alt": "Customer"
+                      }
+                    },
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "xs",
+                        "align": "start"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.name}",
+                            "variant": "h4",
+                            "weight": "bold"
+                          }
+                        },
+                        {
+                          "definition": "tile/row",
+                          "attributes": {
+                            "gap": "xs",
+                            "align": "center",
+                            "isWrapped": false
+                          },
+                          "meta": {
+                            "if": "{!$attrs.hasPlace}"
+                          },
+                          "children": [
+                            {
+                              "definition": "tile/icon",
+                              "attributes": {
+                                "name": "map-pin",
+                                "size": "sm",
+                                "color": "muted",
+                                "alt": "Location"
+                              }
+                            },
+                            {
+                              "definition": "tile/text",
+                              "attributes": {
+                                "text": "{!$attrs.place}",
+                                "variant": "caption",
+                                "color": "muted"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "definition": "tile/row",
+              "attributes": {
+                "gap": "sm"
+              },
+              "meta": {
+                "if": "{!$attrs.hasNotes}"
+              },
+              "children": [
+                {
+                  "definition": "tile/badge",
+                  "attributes": {
+                    "label": "{!$attrs.countLabel}",
+                    "variant": "info"
+                  }
+                },
+                {
+                  "definition": "tile/badge",
+                  "attributes": {
+                    "label": "Client's own words",
+                    "variant": "success"
+                  }
+                },
+                {
+                  "definition": "tile/badge",
+                  "attributes": {
+                    "label": "Needs follow-up",
+                    "variant": "warning"
+                  },
+                  "meta": {
+                    "if": "{!$attrs.hasFollowUp}"
+                  }
+                }
+              ]
+            },
+            {
+              "definition": "tile/container",
+              "attributes": {
+                "variant": "emphasis"
+              },
+              "meta": {
+                "if": "{!$attrs.e1Has}"
+              },
+              "children": [
+                {
+                  "definition": "tile/row",
+                  "attributes": {
+                    "gap": "md",
+                    "align": "start",
+                    "isWrapped": false
+                  },
+                  "children": [
+                    {
+                      "definition": "tile/avatar",
+                      "attributes": {
+                        "iconName": "{!$attrs.e1IconName}",
+                        "shape": "rounded",
+                        "size": "md",
+                        "alt": "Memory topic"
+                      }
+                    },
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "xs",
+                        "align": "start",
+                        "width": "stretch"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/row",
+                          "attributes": {
+                            "gap": "sm",
+                            "align": "center",
+                            "justify": "between",
+                            "isWrapped": false
+                          },
+                          "children": [
+                            {
+                              "definition": "tile/text",
+                              "attributes": {
+                                "text": "{!$attrs.e1Title}",
+                                "variant": "h5",
+                                "weight": "bold"
+                              }
+                            },
+                            {
+                              "definition": "tile/badge",
+                              "attributes": {
+                                "label": "{!$attrs.e1Date}",
+                                "variant": "outline"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.e1Text}",
+                            "variant": "body"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "definition": "tile/container",
+              "attributes": {
+                "variant": "emphasis"
+              },
+              "meta": {
+                "if": "{!$attrs.e2Has}"
+              },
+              "children": [
+                {
+                  "definition": "tile/row",
+                  "attributes": {
+                    "gap": "md",
+                    "align": "start",
+                    "isWrapped": false
+                  },
+                  "children": [
+                    {
+                      "definition": "tile/avatar",
+                      "attributes": {
+                        "iconName": "{!$attrs.e2IconName}",
+                        "shape": "rounded",
+                        "size": "md",
+                        "alt": "Memory topic"
+                      }
+                    },
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "xs",
+                        "align": "start",
+                        "width": "stretch"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/row",
+                          "attributes": {
+                            "gap": "sm",
+                            "align": "center",
+                            "justify": "between",
+                            "isWrapped": false
+                          },
+                          "children": [
+                            {
+                              "definition": "tile/text",
+                              "attributes": {
+                                "text": "{!$attrs.e2Title}",
+                                "variant": "h5",
+                                "weight": "bold"
+                              }
+                            },
+                            {
+                              "definition": "tile/badge",
+                              "attributes": {
+                                "label": "{!$attrs.e2Date}",
+                                "variant": "outline"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.e2Text}",
+                            "variant": "body"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "definition": "tile/container",
+              "attributes": {
+                "variant": "emphasis"
+              },
+              "meta": {
+                "if": "{!$attrs.e3Has}"
+              },
+              "children": [
+                {
+                  "definition": "tile/row",
+                  "attributes": {
+                    "gap": "md",
+                    "align": "start",
+                    "isWrapped": false
+                  },
+                  "children": [
+                    {
+                      "definition": "tile/avatar",
+                      "attributes": {
+                        "iconName": "{!$attrs.e3IconName}",
+                        "shape": "rounded",
+                        "size": "md",
+                        "alt": "Memory topic"
+                      }
+                    },
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "xs",
+                        "align": "start",
+                        "width": "stretch"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/row",
+                          "attributes": {
+                            "gap": "sm",
+                            "align": "center",
+                            "justify": "between",
+                            "isWrapped": false
+                          },
+                          "children": [
+                            {
+                              "definition": "tile/text",
+                              "attributes": {
+                                "text": "{!$attrs.e3Title}",
+                                "variant": "h5",
+                                "weight": "bold"
+                              }
+                            },
+                            {
+                              "definition": "tile/badge",
+                              "attributes": {
+                                "label": "{!$attrs.e3Date}",
+                                "variant": "outline"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.e3Text}",
+                            "variant": "body"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "definition": "tile/container",
+              "attributes": {
+                "variant": "emphasis"
+              },
+              "meta": {
+                "if": "{!$attrs.e4Has}"
+              },
+              "children": [
+                {
+                  "definition": "tile/row",
+                  "attributes": {
+                    "gap": "md",
+                    "align": "start",
+                    "isWrapped": false
+                  },
+                  "children": [
+                    {
+                      "definition": "tile/avatar",
+                      "attributes": {
+                        "iconName": "{!$attrs.e4IconName}",
+                        "shape": "rounded",
+                        "size": "md",
+                        "alt": "Memory topic"
+                      }
+                    },
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "xs",
+                        "align": "start",
+                        "width": "stretch"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/row",
+                          "attributes": {
+                            "gap": "sm",
+                            "align": "center",
+                            "justify": "between",
+                            "isWrapped": false
+                          },
+                          "children": [
+                            {
+                              "definition": "tile/text",
+                              "attributes": {
+                                "text": "{!$attrs.e4Title}",
+                                "variant": "h5",
+                                "weight": "bold"
+                              }
+                            },
+                            {
+                              "definition": "tile/badge",
+                              "attributes": {
+                                "label": "{!$attrs.e4Date}",
+                                "variant": "outline"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.e4Text}",
+                            "variant": "body"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "definition": "tile/container",
+              "attributes": {
+                "variant": "emphasis"
+              },
+              "meta": {
+                "if": "{!$attrs.e5Has}"
+              },
+              "children": [
+                {
+                  "definition": "tile/row",
+                  "attributes": {
+                    "gap": "md",
+                    "align": "start",
+                    "isWrapped": false
+                  },
+                  "children": [
+                    {
+                      "definition": "tile/avatar",
+                      "attributes": {
+                        "iconName": "{!$attrs.e5IconName}",
+                        "shape": "rounded",
+                        "size": "md",
+                        "alt": "Memory topic"
+                      }
+                    },
+                    {
+                      "definition": "tile/column",
+                      "attributes": {
+                        "gap": "xs",
+                        "align": "start",
+                        "width": "stretch"
+                      },
+                      "children": [
+                        {
+                          "definition": "tile/row",
+                          "attributes": {
+                            "gap": "sm",
+                            "align": "center",
+                            "justify": "between",
+                            "isWrapped": false
+                          },
+                          "children": [
+                            {
+                              "definition": "tile/text",
+                              "attributes": {
+                                "text": "{!$attrs.e5Title}",
+                                "variant": "h5",
+                                "weight": "bold"
+                              }
+                            },
+                            {
+                              "definition": "tile/badge",
+                              "attributes": {
+                                "label": "{!$attrs.e5Date}",
+                                "variant": "outline"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "definition": "tile/text",
+                          "attributes": {
+                            "text": "{!$attrs.e5Text}",
+                            "variant": "body"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "definition": "tile/text",
+              "attributes": {
+                "text": "{!$attrs.moreLabel}",
+                "variant": "caption",
+                "color": "muted"
+              },
+              "meta": {
+                "if": "{!$attrs.hasMore}"
+              }
+            },
+            {
+              "definition": "tile/container",
+              "attributes": {
+                "variant": "emphasis"
+              },
+              "meta": {
+                "if": "{!$attrs.showMessage}"
+              },
+              "children": [
+                {
+                  "definition": "tile/text",
+                  "attributes": {
+                    "text": "{!$attrs.message}",
+                    "variant": "body"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

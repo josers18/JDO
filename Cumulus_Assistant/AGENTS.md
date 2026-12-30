@@ -81,6 +81,7 @@ start_agent agent_router (Cumulus_Assistant.agent line ~70)
         ├─ go_to_SemanticDataAnalysis     ← standard analyzeSemanticData (portfolio-wide risk metrics only)
         ├─ go_to_Data360Search            ← Apex: DC_CustomerContentSearch over 8 Data 360 search indexes (THIS PROJECT)
         ├─ go_to_CustomerData360          ← Apex: DC_CustomerDataDescribe + DC_CustomerDataQuery; client risk and flagged transactions (THIS PROJECT)
+        ├─ go_to_LatestUpdates            ← Apex: AgentMemoryCard (read-only) shows the c__afd360MemoryCard widget with the client's recent Agent Memory notes (v81)
         └─ ...18+ subagents total
 ```
 
