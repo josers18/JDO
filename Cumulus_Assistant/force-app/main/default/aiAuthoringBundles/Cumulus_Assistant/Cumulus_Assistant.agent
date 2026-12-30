@@ -82,15 +82,6 @@ variables:
     memory_context: mutable string = ""
         description: "Dated facts and preferences Agent Memory returned for the open client."
         visibility: "Internal"
-    recall_status: mutable string = ""
-        description: "Status of the latest-updates memory read: OK, EMPTY, UNAVAILABLE or INVALID_INPUT."
-        visibility: "Internal"
-    recall_text: mutable string = ""
-        description: "Dated notes the latest-updates memory read returned, newest first."
-        visibility: "Internal"
-    recall_account: mutable object = {}
-        description: "Account facts for the latest-updates summary."
-        visibility: "Internal"
 
 knowledge:
     rag_feature_config_id: "ARFPC_1JDam0000036kmPGAQ"
@@ -3287,73 +3278,35 @@ subagent GeneralFAQ:
 
 subagent LatestUpdates:
     label: "Latest Updates"
-    description: "Catch the banker up on one client: the client's Account card plus what the client recently told the bank's customer-facing assistant, with dates. Use when the banker asks for the latest updates, what is new, or to catch up on a client. Read-only."
+    description: "Catch the banker up on one client: a memory card with what the client recently told the bank's customer-facing assistant, dated, plus the client's location. Use when the banker asks for the latest updates, what is new, or to catch up on a client. Read-only."
     reasoning:
         instructions: ->
-            | This topic is read-only and never saves, changes or deletes anything. Do not show a card: answer in a short written summary.
-            set @variables.recall_status = ""
+            | This topic is read-only and never saves, changes or deletes anything. The memory card is the whole answer, so do not repeat its notes in text.
             if @variables.currentRecordId is None or @variables.currentRecordId == "":
                 | Ask the banker to open the client's Account record first, or to name the client.
             if @variables.currentRecordId is not None and @variables.currentRecordId != "":
-                run @actions.get_account_facts
-                    with accountId=@variables.currentRecordId
-                    set @variables.recall_account = @outputs.account
-                run @actions.recall_customer_memories
-                    with accountId=@variables.currentRecordId
-                    set @variables.recall_status = @outputs.status
-                    set @variables.recall_text = @outputs.memoriesText
-                | Account facts for the open client: {!@variables.recall_account}
-            if @variables.recall_status == "OK":
-                | Write one short paragraph for the banker that starts with what the client recently told us, using only the dated entries below, naming their dates and saying they came from the client's own conversations with the bank's assistant. Then add a sentence with two or three account facts from the account facts above, such as location, open pipeline and open opportunities. Use only values given and never invent details. Do not use lists.
-                  {!@variables.recall_text}
-            if @variables.recall_status == "UNAVAILABLE":
-                | Say once that the client's recent notes could not be loaded, then give two or three account facts from the account facts above in one short paragraph.
-            if @variables.recall_status == "EMPTY":
-                | Give two or three account facts from the account facts above in one short paragraph and say the client has no recent notes from their own conversations.
+                | Call show_memory_card now for the open client, then display its result to the banker with a short caption such as "Latest updates for" and the client's name. Do not answer in text instead of showing the card, and do not repeat the notes.
         actions:
-            go_to_GeneralCRM: @utils.transition to @subagent.GeneralCRM
+            show_memory_card: @actions.show_memory_card
+                with accountId=@variables.currentRecordId
 
     actions:
-        get_account_facts:
-            description: "Get an Account by Id with its open pipeline, for the written summary. Read-only."
-            label: "Get Account Facts"
-            require_user_confirmation: False
-            include_in_progress_indicator: True
-            progress_indicator_message: "Looking up the account..."
-            target: "apex://AFD360AccountSnapshot"
-            inputs:
-                accountId: string
-                    description: "18-character Account Id"
-                    is_required: True
-            outputs:
-                account: object
-                    complex_data_type_name: "c__afd360AccountSnapshotCard"
-                    description: "Account details and open pipeline"
-                    is_displayable: False
-                    filter_from_agent: False
-        recall_customer_memories:
-            description: "List what the customer recently told the customer-facing agent in earlier conversations, newest first, with dates. Read-only."
-            label: "Recall Customer Memories"
+        show_memory_card:
+            description: "Show the customer's recent notes from their own conversations with the customer-facing agent, newest first, as a card. Read-only."
+            label: "Show Memory Card"
             require_user_confirmation: False
             include_in_progress_indicator: True
             progress_indicator_message: "Checking the customer's recent notes..."
-            target: "apex://AgentMemoryRead"
+            target: "apex://AgentMemoryCard"
             inputs:
                 accountId: string
                     description: "Id of the customer's Account (starts with 001), from the current record or the record identified by name"
                     is_required: True
             outputs:
-                memoriesText: string
-                    description: "One dated line per memory, newest first"
-                    is_displayable: False
-                    filter_from_agent: False
-                count: integer
-                    description: "How many memories were returned"
-                    is_displayable: False
-                    filter_from_agent: False
-                status: string
-                    description: "OK, EMPTY, UNAVAILABLE or INVALID_INPUT"
-                    is_displayable: False
+                memory: object
+                    complex_data_type_name: "c__afd360MemoryCard"
+                    description: "The customer's recent memory notes"
+                    is_displayable: True
                     filter_from_agent: False
 
 subagent CustomerMemory:

@@ -1,0 +1,248 @@
+{
+  "title": "AFD360 Memory Card",
+  "description": "Customer memory: client header, count chips, and one titled entry per fact from the client's own conversations, with an empty or unavailable message.",
+  "type": "object",
+  "properties": {
+    "attributes": {
+      "lightning:type": "lightning__objectType",
+      "properties": {
+        "status": {
+          "title": "status",
+          "lightning:type": "lightning__textType"
+        },
+        "name": {
+          "title": "name",
+          "lightning:type": "lightning__textType"
+        },
+        "place": {
+          "title": "place",
+          "lightning:type": "lightning__textType"
+        },
+        "message": {
+          "title": "message",
+          "lightning:type": "lightning__textType"
+        },
+        "countLabel": {
+          "title": "countLabel",
+          "lightning:type": "lightning__textType"
+        },
+        "moreLabel": {
+          "title": "moreLabel",
+          "lightning:type": "lightning__textType"
+        },
+        "e1Title": {
+          "title": "e1Title",
+          "lightning:type": "lightning__textType"
+        },
+        "e1Icon": {
+          "title": "e1Icon",
+          "lightning:type": "lightning__textType"
+        },
+        "e1Date": {
+          "title": "e1Date",
+          "lightning:type": "lightning__textType"
+        },
+        "e1Text": {
+          "title": "e1Text",
+          "lightning:type": "lightning__textType"
+        },
+        "e2Title": {
+          "title": "e2Title",
+          "lightning:type": "lightning__textType"
+        },
+        "e2Icon": {
+          "title": "e2Icon",
+          "lightning:type": "lightning__textType"
+        },
+        "e2Date": {
+          "title": "e2Date",
+          "lightning:type": "lightning__textType"
+        },
+        "e2Text": {
+          "title": "e2Text",
+          "lightning:type": "lightning__textType"
+        },
+        "e3Title": {
+          "title": "e3Title",
+          "lightning:type": "lightning__textType"
+        },
+        "e3Icon": {
+          "title": "e3Icon",
+          "lightning:type": "lightning__textType"
+        },
+        "e3Date": {
+          "title": "e3Date",
+          "lightning:type": "lightning__textType"
+        },
+        "e3Text": {
+          "title": "e3Text",
+          "lightning:type": "lightning__textType"
+        },
+        "e4Title": {
+          "title": "e4Title",
+          "lightning:type": "lightning__textType"
+        },
+        "e4Icon": {
+          "title": "e4Icon",
+          "lightning:type": "lightning__textType"
+        },
+        "e4Date": {
+          "title": "e4Date",
+          "lightning:type": "lightning__textType"
+        },
+        "e4Text": {
+          "title": "e4Text",
+          "lightning:type": "lightning__textType"
+        },
+        "e5Title": {
+          "title": "e5Title",
+          "lightning:type": "lightning__textType"
+        },
+        "e5Icon": {
+          "title": "e5Icon",
+          "lightning:type": "lightning__textType"
+        },
+        "e5Date": {
+          "title": "e5Date",
+          "lightning:type": "lightning__textType"
+        },
+        "e5Text": {
+          "title": "e5Text",
+          "lightning:type": "lightning__textType"
+        },
+        "e1IconName": {
+          "title": "e1IconName",
+          "lightning:type": "lightning__iconName"
+        },
+        "e2IconName": {
+          "title": "e2IconName",
+          "lightning:type": "lightning__iconName"
+        },
+        "e3IconName": {
+          "title": "e3IconName",
+          "lightning:type": "lightning__iconName"
+        },
+        "e4IconName": {
+          "title": "e4IconName",
+          "lightning:type": "lightning__iconName"
+        },
+        "e5IconName": {
+          "title": "e5IconName",
+          "lightning:type": "lightning__iconName"
+        },
+        "hasPlace": {
+          "title": "hasPlace",
+          "lightning:type": "lightning__booleanType"
+        },
+        "hasNotes": {
+          "title": "hasNotes",
+          "lightning:type": "lightning__booleanType"
+        },
+        "showMessage": {
+          "title": "showMessage",
+          "lightning:type": "lightning__booleanType"
+        },
+        "hasFollowUp": {
+          "title": "hasFollowUp",
+          "lightning:type": "lightning__booleanType"
+        },
+        "hasMore": {
+          "title": "hasMore",
+          "lightning:type": "lightning__booleanType"
+        },
+        "e1Has": {
+          "title": "e1Has",
+          "lightning:type": "lightning__booleanType"
+        },
+        "e2Has": {
+          "title": "e2Has",
+          "lightning:type": "lightning__booleanType"
+        },
+        "e3Has": {
+          "title": "e3Has",
+          "lightning:type": "lightning__booleanType"
+        },
+        "e4Has": {
+          "title": "e4Has",
+          "lightning:type": "lightning__booleanType"
+        },
+        "e5Has": {
+          "title": "e5Has",
+          "lightning:type": "lightning__booleanType"
+        },
+        "hasRecord": {
+          "title": "hasRecord",
+          "lightning:type": "lightning__booleanType"
+        },
+        "facts": {
+          "title": "facts",
+          "lightning:type": "lightning__textType"
+        },
+        "recordUrl": {
+          "title": "recordUrl",
+          "lightning:type": "lightning__urlType"
+        },
+        "note1Has": {
+          "title": "note1Has",
+          "lightning:type": "lightning__booleanType"
+        },
+        "note1Date": {
+          "title": "note1Date",
+          "lightning:type": "lightning__textType"
+        },
+        "note1Text": {
+          "title": "note1Text",
+          "lightning:type": "lightning__textType"
+        },
+        "note2Has": {
+          "title": "note2Has",
+          "lightning:type": "lightning__booleanType"
+        },
+        "note2Date": {
+          "title": "note2Date",
+          "lightning:type": "lightning__textType"
+        },
+        "note2Text": {
+          "title": "note2Text",
+          "lightning:type": "lightning__textType"
+        },
+        "note3Has": {
+          "title": "note3Has",
+          "lightning:type": "lightning__booleanType"
+        },
+        "note3Date": {
+          "title": "note3Date",
+          "lightning:type": "lightning__textType"
+        },
+        "note3Text": {
+          "title": "note3Text",
+          "lightning:type": "lightning__textType"
+        },
+        "note4Has": {
+          "title": "note4Has",
+          "lightning:type": "lightning__booleanType"
+        },
+        "note4Date": {
+          "title": "note4Date",
+          "lightning:type": "lightning__textType"
+        },
+        "note4Text": {
+          "title": "note4Text",
+          "lightning:type": "lightning__textType"
+        },
+        "note5Has": {
+          "title": "note5Has",
+          "lightning:type": "lightning__booleanType"
+        },
+        "note5Date": {
+          "title": "note5Date",
+          "lightning:type": "lightning__textType"
+        },
+        "note5Text": {
+          "title": "note5Text",
+          "lightning:type": "lightning__textType"
+        }
+      }
+    }
+  }
+}

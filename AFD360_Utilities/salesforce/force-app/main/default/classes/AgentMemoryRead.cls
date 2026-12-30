@@ -24,6 +24,8 @@ public with sharing class AgentMemoryRead {
         Result res = new Result();
         res.status = UNAVAILABLE;
         res.count = 0;
+        res.days = new List<String>();
+        res.texts = new List<String>();
         res.memoriesText = 'Customer memories are unavailable right now. This is a service problem, not an empty record.';
         String owner = req.accountId == null ? null : req.accountId.trim();
         if (!AgentMemoryClient.isSafeId(owner) || !owner.startsWith('001')) {
@@ -47,6 +49,10 @@ public with sharing class AgentMemoryRead {
             } else {
                 res.status = OK;
                 res.memoriesText = format(notes);
+                for (Integer i = 0; i < notes.size() && i < MAX_NOTES; i++) {
+                    res.days.add(dayOf(notes[i]));
+                    res.texts.add(notes[i].content);
+                }
             }
         } catch (Exception e) {
             // Errors here can come from the token flow, so only the type (and a fixed MemoryException phrase) is logged.
@@ -97,12 +103,15 @@ public with sharing class AgentMemoryRead {
         return notes;
     }
 
+    private static String dayOf(Note n) {
+        return n.created.length() >= 10 ? n.created.substring(0, 10) : 'undated';
+    }
+
     @TestVisible
     private static String format(List<Note> notes) {
         List<String> lines = new List<String>();
         for (Integer i = 0; i < notes.size() && i < MAX_NOTES; i++) {
-            String day = notes[i].created.length() >= 10 ? notes[i].created.substring(0, 10) : 'undated';
-            lines.add('- (' + day + ') ' + notes[i].content);
+            lines.add('- (' + dayOf(notes[i]) + ') ' + notes[i].content);
         }
         String text = String.join(lines, '\n');
         return text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) : text;
@@ -120,5 +129,8 @@ public with sharing class AgentMemoryRead {
         public Integer count;
         @InvocableVariable(label='Status' description='OK, EMPTY (no memories for this customer), UNAVAILABLE (Agent Memory failed) or INVALID_INPUT')
         public String status;
+        // The same notes as separate values (YYYY-MM-DD or 'undated', and the text), for AgentMemoryCard. Not exposed to flows.
+        public List<String> days;
+        public List<String> texts;
     }
 }
