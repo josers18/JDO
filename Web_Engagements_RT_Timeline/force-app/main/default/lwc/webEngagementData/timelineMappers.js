@@ -196,9 +196,17 @@ function formatDayLabel(d, today, yesterday, locale) {
 
 // "On 2026-12-28, it was noted that ..." is how the memory extractor opens most notes; that date is the day the
 // customer spoke, so it replaces the saved date and the lead-in is dropped.
-const MEMORY_LEAD_IN = /^\s*On (\d{4}-\d{2}-\d{2}),?\s*(?:it was (?:noted|recorded|mentioned|reported) that\s+)?([\s\S]*)$/i;
+const MEMORY_LEAD_IN = /^\s*On (\d{4}-\d{2}-\d{2}(?:T[\d:.]+(?:Z|[+-]\d{2}:?\d{2}))?),?\s*(?:it was (?:noted|recorded|mentioned|reported) that\s+)?([\s\S]*)$/i;
 
 function memoryDayLabel(day, locale) {
+    // The extractor sometimes writes a full UTC timestamp ("2026-12-30T05:30:08.000Z"); show that instant as the viewer's local day.
+    if (/^\d{4}-\d{2}-\d{2}T/.test(day || '')) {
+        const at = new Date(day);
+        if (!Number.isNaN(at.getTime())) {
+            const sameYear = at.getFullYear() === new Date().getFullYear();
+            return at.toLocaleDateString(locale, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+        }
+    }
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || '');
     if (!m) return day || 'undated';
     const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));

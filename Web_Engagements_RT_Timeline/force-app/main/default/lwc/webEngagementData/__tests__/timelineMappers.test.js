@@ -268,6 +268,11 @@ describe('toMemoryEntry', () => {
             .toEqual({ key: 'memory-0', dateLabel: 'Dec 27, 2025', text: 'The customer moves in March.' });
     });
 
+    it('drops a UTC timestamp from the lead-in and shows the viewer\'s local day', () => {
+        expect(toMemoryEntry({ day: '2025-12-30', text: 'On 2025-12-30T12:00:00.000Z, the customer stated that they want to roll over their 401(k).' }, 0))
+            .toEqual({ key: 'memory-0', dateLabel: 'Dec 30, 2025', text: 'The customer stated that they want to roll over their 401(k).' });
+    });
+
     it('falls back to the saved date when the text has no lead-in', () => {
         expect(toMemoryEntry({ day: '2025-12-01', text: 'prefers email.' }, 2))
             .toEqual({ key: 'memory-2', dateLabel: 'Saved Dec 1, 2025', text: 'Prefers email.' });

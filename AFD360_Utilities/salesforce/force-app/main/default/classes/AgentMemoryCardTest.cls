@@ -76,6 +76,13 @@ private class AgentMemoryCardTest {
     }
 
     @IsTest
+    static void dropsAUtcTimestampFromTheLeadInAndShowsTheLocalDay() {
+        AgentMemoryCard.MemoryCard c = AgentMemoryCard.build(one('2020-01-05', 'On 2020-01-05T12:00:00.000Z, the customer stated that they want to roll over their 401(k) from a previous employer.'), 'X', '');
+        System.assertEquals('Jan 5, 2020', c.e1Date);
+        System.assertEquals('Stated that they want to roll over their 401(k) from a previous employer.', c.e1Text);
+    }
+
+    @IsTest
     static void aMonthIsNotAPlace() {
         AgentMemoryCard.MemoryCard c = AgentMemoryCard.build(one(YEAR + '-12-29', 'Plans to move there in March.'), 'X', '');
         System.assertEquals('Moving', c.e1Title);

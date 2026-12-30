@@ -38,12 +38,11 @@ public with sharing class AgentMemoryRecordNote {
     }
 
     private static Boolean addEntry(AgentMemoryClient.Session session, String cid, String note) {
-        String now = AgentMemoryClient.nowIso();
         Map<String, Object> entry = new Map<String, Object>{
             'participantId' => session.ownerId,
             'type' => 'user_message',
             'role' => 'owner',
-            'timestamp' => now,
+            'timestamp' => AgentMemoryClient.localIso(),
             'category' => 'Message',
             'interactionId' => cid + '-i' + String.valueOf(Datetime.now().getTime()),
             'content' => note,

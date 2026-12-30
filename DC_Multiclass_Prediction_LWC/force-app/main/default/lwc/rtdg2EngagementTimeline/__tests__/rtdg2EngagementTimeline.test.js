@@ -57,6 +57,15 @@ describe('c-rtdg2-engagement-timeline Memories section', () => {
         expect(el.shadowRoot.querySelectorAll('.memory-item')).toHaveLength(4);
     });
 
+    it('drops a UTC timestamp the extractor put in the note', async () => {
+        getMemories.mockResolvedValue({ status: 'OK', count: 1, notes: [
+            { day: '2025-12-30', text: 'On 2025-12-30T12:00:00.000Z, the customer stated that they want to roll over their 401(k).' }
+        ] });
+        const el = await buildElement({ recordId: '001000000000001AAA' });
+        expect(el.shadowRoot.querySelector('.memory-date').textContent).toBe('Dec 30, 2025');
+        expect(el.shadowRoot.querySelector('.memory-text').textContent).toBe('The customer stated that they want to roll over their 401(k).');
+    });
+
     it('says so when the customer has no memories', async () => {
         getMemories.mockResolvedValue({ status: 'EMPTY', count: 0, notes: [] });
         const el = await buildElement({ recordId: '001000000000001AAA' });
