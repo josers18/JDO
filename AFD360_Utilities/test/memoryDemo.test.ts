@@ -188,6 +188,16 @@ describe("scenarios", () => {
     expect(CONTEXT_PACKS).toHaveLength(9);
     for (const p of CONTEXT_PACKS) expect(CLAUDE_INSTRUCTIONS).toContain(p.name);
   });
+
+  // d360_agent_context_get errors without dataNeeds, so the instructions must name each pack's.
+  it("lists each pack's data needs with the account_id parameter", () => {
+    expect(CLAUDE_INSTRUCTIONS).toContain("`dataNeeds`");
+    expect(CLAUDE_INSTRUCTIONS).toContain("`account_id`");
+    for (const p of CONTEXT_PACKS) {
+      expect(p.dataNeeds.length).toBeGreaterThan(0);
+      expect(CLAUDE_INSTRUCTIONS).toContain(`\`${p.name}\`: ${p.covers}. Data needs: ${p.dataNeeds.join(", ")}`);
+    }
+  });
 });
 
 describe("scenarios docs page", () => {

@@ -150,16 +150,16 @@ export const TOPICS: Record<string, string[]> = {
 export type Audience = "customer" | "banker";
 
 // The packs the agents read, and what each covers. The banker packs never go to the customer-facing agent.
-export const CONTEXT_PACKS: { name: string; audience: Audience; covers: string }[] = [
-  { name: "Service_Case_Context", audience: "customer", covers: "open and recent cases: lost or stolen cards, disputes, missing deposits" },
-  { name: "Financial_Accounts_Context", audience: "customer", covers: "accounts, balances, cards, loans and the last deposit" },
-  { name: "Transaction_Activity_Context", audience: "customer", covers: "recent charges, deposits and pending transactions" },
-  { name: "Contact_Points_Context", audience: "customer", covers: "contact preferences, alert channels and the mailing address" },
-  { name: "Wealth_Client_Context", audience: "customer", covers: "retirement plan, plan success and target age (retirement questions only)" },
-  { name: "Client_Goals_Context", audience: "customer", covers: "savings and life goals and their progress" },
-  { name: "Interaction_History_Context", audience: "banker", covers: "recent calls and what was resolved" },
-  { name: "Customer_Satisfaction_Context", audience: "banker", covers: "CSAT and NPS over the last 12 months" },
-  { name: "Retail_Client_Context", audience: "banker", covers: "segment, sentiment, risk rating and the next scheduled call" },
+export const CONTEXT_PACKS: { name: string; audience: Audience; covers: string; dataNeeds: string[] }[] = [
+  { name: "Service_Case_Context", audience: "customer", covers: "open and recent cases: lost or stolen cards, disputes, missing deposits", dataNeeds: ["openCases", "recentClosedCases", "caseUpdates"] },
+  { name: "Financial_Accounts_Context", audience: "customer", covers: "accounts, balances, cards, loans and the last deposit", dataNeeds: ["ownedFinancialAccounts", "depositAccounts", "loans", "creditCards", "investmentAccounts"] },
+  { name: "Transaction_Activity_Context", audience: "customer", covers: "recent charges, deposits and pending transactions", dataNeeds: ["recentTransactions", "pendingTransactions"] },
+  { name: "Contact_Points_Context", audience: "customer", covers: "contact preferences, alert channels and the mailing address", dataNeeds: ["contactPreferences", "emailAddresses", "phoneNumbers", "addresses"] },
+  { name: "Wealth_Client_Context", audience: "customer", covers: "retirement plan, plan success and target age (retirement questions only)", dataNeeds: ["financialPlan", "heldAwayAssets", "demographics", "propertyRecord", "recentLifeEvents"] },
+  { name: "Client_Goals_Context", audience: "customer", covers: "savings and life goals and their progress", dataNeeds: ["planSummary", "goals"] },
+  { name: "Interaction_History_Context", audience: "banker", covers: "recent calls and what was resolved", dataNeeds: ["recentInteractions"] },
+  { name: "Customer_Satisfaction_Context", audience: "banker", covers: "CSAT and NPS over the last 12 months", dataNeeds: ["satisfactionHistory"] },
+  { name: "Retail_Client_Context", audience: "banker", covers: "segment, sentiment, risk rating and the next scheduled call", dataNeeds: ["demographics", "propertyRecord", "heldAwayAssets", "amlScreening", "callSentiment", "nextBestOffers", "recentTrades", "relatedParties"] },
 ];
 
 export interface Scenario {
@@ -300,9 +300,9 @@ export const SCENARIOS: Scenario[] = [
 export const CLAUDE_INSTRUCTIONS = [
   "You're helping a banker at Cumulus Bank. You have the Data 360 MCP tools. Customers are identified by a Salesforce account ID starting with 001; the agent is `Customer_Context_Agent`.",
   "- What the customer said or prefers: `d360_agent_memory_search` with `conversationOwnerId` = the account ID, `ownerType` \"Individual\", `agentId` \"Customer_Context_Agent\" and a short `searchQuery`. Use `d360_agent_memory_list` for the full list.",
-  "- Bank data: create a conversation once with `d360_agent_conversation_create`, then call `d360_agent_context_get` with `contextPack.name` set to the pack and a data-need parameter `account_id`.",
+  "- Bank data: create a conversation once with `d360_agent_conversation_create`, then call `d360_agent_context_get` with `contextPack.name` set to the pack and `dataNeeds` listing the pack's data needs below, each with one parameter `account_id` = the account ID. The call fails without `dataNeeds`.",
   "- Packs:",
-  ...CONTEXT_PACKS.map((p) => `  - \`${p.name}\`: ${p.covers}`),
+  ...CONTEXT_PACKS.map((p) => `  - \`${p.name}\`: ${p.covers}. Data needs: ${p.dataNeeds.join(", ")}`),
   "- Cite which tool each fact came from. Never invent a fact that no tool returned.",
 ].join("\n");
 
