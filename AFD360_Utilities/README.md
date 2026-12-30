@@ -79,6 +79,8 @@ opportunity". The Search Agent (Coworker) only returns text, so it shows no card
 
 **`salesforce/`** holds the HXL pieces deployed to finsdc3:
 - four Apex actions (Lead, Account and Opportunity snapshots, Create Task);
+- the `DC_Tearsheet_Memory_Updates` prompt flow, which puts a customer's Agent Memory notes in the Account page's AI Summary
+  (`DC_Tearsheet` v16): [docs/dc-tearsheet-memory.md](docs/dc-tearsheet-memory.md);
 - four widgets and their Lightning types;
 - the `AFD360Demo` MCP server;
 - the `AFD360_Data_Cloud_Client` External Client App for the Notebook (client credentials, JWT tokens off). The
@@ -92,6 +94,8 @@ Details, the deploy order and how chat resolves widgets: [docs/hxl.md](docs/hxl.
 - [AGENTS.md](AGENTS.md): primer for coding agents (structure, commands, conventions, gotchas).
 - [docs/architecture.md](docs/architecture.md): architecture, stream normalization, routes and known issues.
 - [docs/hxl.md](docs/hxl.md): HXL in chat and MCP, theming, buttons, org artifacts.
+- [docs/dc-tearsheet-memory.md](docs/dc-tearsheet-memory.md): the DC_Tearsheet Latest Updates section, its flow, the
+  verification and the Prompt Builder quirks.
 - [DESIGN.md](DESIGN.md): visual system (themes, components).
 - [PRODUCT.md](PRODUCT.md): who it's for and the design principles.
 - [docs/bug-coworker-create-record-agent-api.md](docs/bug-coworker-create-record-agent-api.md): Coworker
