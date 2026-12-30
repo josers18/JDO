@@ -1,0 +1,322 @@
+/* Header actions row holds the runtime lookback dropdown next to the refresh
+   button. flex + gap keeps them aligned vertically; width on the combobox
+   prevents the dropdown's default 100% width from pushing refresh off-screen
+   on narrow card placements. */
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.header-actions .lookback-select {
+    width: 8.5rem;
+}
+
+/* Container for the feed, controls height and scrolling */
+.engagement-feed {
+    background-color: var(--slds-g-color-neutral-base-100, #ffffff); /* Clean white for timeline */
+    border: 1px solid var(--slds-g-color-border-base-4, #dddbda);
+    border-radius: 4px;
+    padding: 10px;
+    /* max-height + overflow-y now come from the inline style={feedStyle}
+       computed by the LWC class — that lets feedHeight + autoSize control
+       both at runtime. */
+}
+
+/* Style for the expanded details box */
+.engagement-details-box {
+    background-color: var(--slds-g-color-neutral-base-100, #ffffff); /* Use token or plain white */
+    border: 1px solid var(--slds-g-color-border-base-4, #dddbda);
+}
+
+
+/* ---------- Style B card stream ---------- */
+
+.chip-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.chip {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: var(--slds-g-color-neutral-base-95, #f3f3f3);
+    color: var(--slds-g-color-neutral-base-30, #444);
+    border: 1px solid var(--slds-g-color-border-base-4, #e0e0e0);
+    cursor: pointer;
+    transition: background 120ms ease;
+}
+
+.chip:hover {
+    background: var(--slds-g-color-neutral-base-90, #ebebeb);
+}
+
+.chip.chip-on {
+    background: var(--slds-g-color-accent-1, #0176d3);
+    color: var(--slds-g-color-neutral-base-100, #fff);
+    border-color: var(--slds-g-color-accent-1, #0176d3);
+}
+
+/* Source-specific chips (Web/Case/Task/Event/Voice) inherit their color from
+   --chip-color, set inline by the JS getter. The `color-mix` call keeps the
+   off-state subtle: an 88%-white tint of the source color, with the source
+   color reserved for the border and text so the user can read the source at
+   a glance even when the chip is OFF. The active state inverts to a solid
+   fill, which is the conventional "selected" affordance. */
+.chip.chip--colored {
+    background: color-mix(in srgb, var(--chip-color) 12%, white);
+    color: var(--chip-color);
+    border-color: color-mix(in srgb, var(--chip-color) 35%, white);
+}
+
+.chip.chip--colored:hover {
+    background: color-mix(in srgb, var(--chip-color) 20%, white);
+}
+
+.chip.chip--colored.chip-on {
+    background: var(--chip-color);
+    color: var(--slds-g-color-neutral-base-100, #fff);
+    border-color: var(--chip-color);
+}
+
+.chip.chip--colored.chip-on:hover {
+    /* Slight darken on hover when active so the click affordance is felt. */
+    background: color-mix(in srgb, var(--chip-color) 88%, black);
+}
+
+.chip-count {
+    margin-left: 4px;
+    font-weight: 500;
+    opacity: 0.85;
+}
+
+.day-group {
+    margin-top: 12px;
+}
+
+.day-header {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--slds-g-color-brand-base-50, #032d60);
+    font-weight: 600;
+    padding: 4px 0 6px 0;
+    border-bottom: 1px solid var(--slds-g-color-border-base-4, #e5e5e5);
+    margin-bottom: 6px;
+}
+
+.stream-card {
+    background: var(--slds-g-color-neutral-base-100, #fafafa);
+    border-left: 3px solid var(--slds-g-color-border-base-4, #ddd);
+    /* Faint hairline divider between adjacent events in the same day group so the
+       stream reads as discrete cards rather than a single run-on block. SLDS's
+       border-base-4 token is the lightest semantic gray; the hex fallback matches. */
+    border-bottom: 1px solid var(--slds-g-color-border-base-4, #e5e5e5);
+    border-radius: 0 4px 4px 0;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+}
+
+/* The last card in a day group doesn't need a divider below it — the day-group
+   header (or the bottom of the feed) already provides separation. */
+.stream-card:last-child {
+    border-bottom: none;
+}
+
+.stream-head {
+    /* Title and metadata stack vertically: title can wrap freely; metadata strip
+       (source tag · timestamp) sits underneath without competing for horizontal space. */
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.stream-title {
+    display: flex;
+    /* flex-start keeps the icon top-aligned with the first line of a wrapped title rather
+       than drifting to the visual center of a 2-3 line block. lightning-icon has no
+       meaningful text-baseline since it's an SVG, so flex-start is the predictable choice. */
+    align-items: flex-start;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+}
+
+.stream-icon {
+    flex-shrink: 0;
+}
+
+.stream-title-text {
+    font-weight: 600;
+    color: var(--slds-g-color-neutral-base-15, #181818);
+    /* Wrap long page titles instead of truncating with an ellipsis. overflow-wrap: anywhere
+       lets very long single tokens (e.g. an unbroken URL fragment) break inside the word
+       so they can't push the row wider than its container. */
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.3;
+}
+
+.stream-source-tag {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--slds-g-color-neutral-base-50, #747474);
+    flex-shrink: 0;
+}
+
+.stream-meta {
+    /* Sub-row below the title containing source tag · date. flex-wrap allows the date to
+       drop to its own line on extremely narrow cards rather than overflowing. */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--slds-g-color-neutral-base-50, #747474);
+    font-size: 11px;
+}
+
+.stream-meta-sep {
+    color: var(--slds-g-color-neutral-base-50, #747474);
+    /* Decorative middot — aria-hidden in the template so screen readers skip it. */
+    user-select: none;
+}
+
+.stream-sub {
+    color: var(--slds-g-color-neutral-base-30, #444);
+    font-size: 12px;
+    margin: 4px 0 0 0;
+}
+
+.stream-actions {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.crm-loading-chip {
+    font-size: 11px;
+    font-style: italic;
+}
+
+.stream-details {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--slds-g-color-border-base-4, #e5e5e5);
+    display: grid;
+    grid-template-columns: minmax(120px, max-content) 1fr;
+    gap: 4px 12px;
+    font-size: 12px;
+}
+
+.stream-detail-row {
+    display: contents;
+}
+
+.stream-detail-label {
+    color: var(--slds-g-color-neutral-base-50, #747474);
+    font-weight: 500;
+}
+
+.stream-detail-value {
+    color: var(--slds-g-color-neutral-base-30, #181818);
+    word-break: break-word;
+}
+
+.stream-detail-id .stream-detail-value {
+    color: var(--slds-g-color-neutral-base-50, #747474);
+    font-family: monospace;
+    font-size: 11px;
+}
+
+/* ---------- Memories section ---------- */
+
+.memories-card {
+    padding: 12px 14px;
+    border: 1px solid var(--slds-g-color-border-base-4, #e5e5e5);
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, #7f56d9 4%, white);
+}
+
+.memories-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.memories-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, #7f56d9 14%, white);
+    color: #7f56d9;
+}
+
+.memories-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--slds-g-color-neutral-base-10, #181818);
+}
+
+.memories-count {
+    min-width: 1.25rem;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #7f56d9;
+    color: white;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-align: center;
+}
+
+.memories-list {
+    margin: 10px 0 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.memory-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    /* Indent to the title text, past the icon circle (1.75rem + 8px gap), so date and note line up under "Memories". */
+    padding: 10px 0 10px calc(1.75rem + 8px);
+    border-top: 1px solid color-mix(in srgb, #7f56d9 14%, white);
+}
+
+.memory-date {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, #7f56d9 12%, white);
+    color: color-mix(in srgb, #7f56d9 85%, black);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.memory-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--slds-g-color-neutral-base-20, #2e2e2e);
+    overflow-wrap: anywhere;
+}
+
+.memories-note {
+    margin: 8px 0 0 calc(1.75rem + 8px);
+    font-size: 12px;
+}
+
+.memories-toggle {
+    margin-top: 2px;
+    padding: 0 0 0 calc(1.75rem + 8px);
+    font-size: 12px;
+    font-weight: 600;
+    color: color-mix(in srgb, #7f56d9 85%, black);
+}

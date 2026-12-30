@@ -7,10 +7,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 <div align="center">
 
 [![Salesforce DX](https://img.shields.io/badge/Salesforce-DX-00A1E0?style=for-the-badge&logo=salesforce&logoColor=white)](https://developer.salesforce.com/developer-centers/salesforce-dx)
-[![Updated](https://img.shields.io/badge/Updated-Oct_29_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
+[![Updated](https://img.shields.io/badge/Updated-Dec_29_2026-2EA44F?style=for-the-badge)](https://github.com/josers18/JDO/commits/main)
 [![Monorepo CHANGELOG](https://img.shields.io/badge/Monorepo-CHANGELOG-181717?style=for-the-badge&logo=github&logoColor=white)](../CHANGELOG.md)
 
 </div>
+
+---
+
+## [2026-12-29] — rtdg2EngagementTimeline brought into the repo, with a Memories section
+
+### Added
+- **`rtdg2EngagementTimeline`** (Real Time Digital Engagements (RTDG2), the EngagementRTOM tab on the Account page) is now source-controlled here. It was previously org-only in finsdc3. Retrieved as-is, then extended.
+- **Memories section** above the filter chips: the notes `Customer_Context_Agent` recorded for the customer, newest three first with "Show all", each dated from the note. Same card, brain icon and logic as `webEngagementData` in `Web_Engagements_RT_Timeline` (copied, not shared). Account pages only; the new **Hide Memories section** (`hideMemories`) App Builder property removes it. The lookback dropdown no longer reloads memories; refresh does.
+- Jest tests for the section (5). `npm test` here runs only these.
+
+### Dependencies
+- Apex `AgentMemoryTimelineController` (in `Web_Engagements_RT_Timeline`, which calls `AgentMemoryRead` from AFD360_Utilities). Both are already in finsdc3; deploy them before this bundle in any other org.
+- `RTDG2WebEngagementController` is still org-only and is not in this repo.
+
+### Verified
+- Deployed to finsdc3; the Memories card renders on Amanda B Hernandez's EngagementRTOM tab (count 1, "Dec 28"). Jest 5/5, eslint clean.
 
 ---
 

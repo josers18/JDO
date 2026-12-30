@@ -1,0 +1,204 @@
+<template>
+    <lightning-card icon-name="standard:data_cloud">
+
+        <h3 slot="title">
+            <template lwc:if={headerTitleIsLink}>
+                <a href={cardTitleLink} target="_blank" class="slds-card__header-link slds-truncate">
+                    {cardTitle}
+                </a>
+            </template>
+            <template lwc:else>
+                <span class="slds-truncate">{cardTitle}</span>
+            </template>
+        </h3>
+
+        <div slot="actions" class="header-actions">
+            <lightning-combobox
+                class="lookback-select"
+                name="lookback"
+                label="Lookback"
+                variant="label-hidden"
+                value={currentLookback}
+                options={lookbackOptions}
+                onchange={handleLookbackChange}
+                dropdown-alignment="right">
+            </lightning-combobox>
+            <lightning-button-icon icon-name="utility:refresh" onclick={handleRefresh} alternative-text="Refresh"></lightning-button-icon>
+        </div>
+
+        <!-- Memories: what the customer told Customer Context Agent, newest first. Own section, not a timeline source,
+             so the chips and lookback don't filter it. Hidden on Contact pages and when hideMemories is set. -->
+        <template lwc:if={showMemoriesSection}>
+            <section class="slds-p-top_x-small slds-m-bottom_small memories" aria-label="Memories">
+                <div class="memories-card">
+                    <div class="memories-head">
+                        <span class="memories-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"></path>
+                                <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"></path>
+                                <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"></path>
+                                <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"></path>
+                                <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"></path>
+                                <path d="M3.477 10.896a4 4 0 0 1 .585-.396"></path>
+                                <path d="M19.938 10.5a4 4 0 0 1 .585.396"></path>
+                                <path d="M6 18a4 4 0 0 1-1.967-.516"></path>
+                                <path d="M19.967 17.484A4 4 0 0 1 18 18"></path>
+                            </svg>
+                        </span>
+                        <span class="memories-title">Memories</span>
+                        <template lwc:if={memoriesHasNotes}>
+                            <span class="memories-count">{memoriesCountLabel}</span>
+                        </template>
+                    </div>
+                    <template lwc:if={memoriesHasNotes}>
+                        <ul class="memories-list">
+                            <template for:each={memoryEntries} for:item="memory">
+                                <li key={memory.key} class="memory-item">
+                                    <span class="memory-date">{memory.dateLabel}</span>
+                                    <span class="memory-text">{memory.text}</span>
+                                </li>
+                            </template>
+                        </ul>
+                        <template lwc:if={hasMoreMemories}>
+                            <button class="slds-button memories-toggle" type="button" onclick={handleToggleMemories}>{memoriesToggleLabel}</button>
+                        </template>
+                    </template>
+                    <template lwc:if={memoriesIsEmpty}>
+                        <p class="slds-text-color_weak memories-note">No memories recorded for this customer yet.</p>
+                    </template>
+                    <template lwc:if={memoriesUnavailable}>
+                        <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">
+                            <span class="slds-text-body_small">Couldn't load memories.</span>
+                            <button class="slds-button slds-button_neutral slds-m-left_small"
+                                    type="button"
+                                    onclick={handleRetryMemories}>Retry</button>
+                        </div>
+                    </template>
+                </div>
+            </section>
+        </template>
+
+        <!-- Chip bar -->
+        <template lwc:if={hasAnyEvents}>
+            <div class="slds-p-horizontal_medium slds-p-top_x-small chip-bar">
+                <template for:each={availableChips} for:item="chip">
+                    <button key={chip.source}
+                            class={chip.cssClass}
+                            style={chip.style}
+                            data-source={chip.source}
+                            type="button"
+                            onclick={handleChipToggle}>
+                        {chip.label}
+                        <span class="chip-count">{chip.count}</span>
+                    </button>
+                </template>
+            </div>
+        </template>
+
+        <!-- Partial-failure: web failed -->
+        <template lwc:if={webError}>
+            <div class="slds-p-horizontal_medium slds-p-top_x-small">
+                <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">
+                    <span class="slds-text-body_small">{webError}</span>
+                    <button class="slds-button slds-button_neutral slds-m-left_small"
+                            type="button"
+                            onclick={handleRetryWeb}>Retry</button>
+                </div>
+            </div>
+        </template>
+
+        <!-- Partial-failure: CRM failed -->
+        <template lwc:if={crmError}>
+            <div class="slds-p-horizontal_medium slds-p-top_x-small">
+                <div class="slds-notify slds-notify_alert slds-alert_warning" role="alert">
+                    <span class="slds-text-body_small">{crmError}</span>
+                    <button class="slds-button slds-button_neutral slds-m-left_small"
+                            type="button"
+                            onclick={handleRetryCrm}>Retry</button>
+                </div>
+            </div>
+        </template>
+
+        <!-- Day-grouped card stream -->
+        <div class="slds-p-around_medium engagement-feed" style={feedStyle}>
+
+            <template lwc:if={isInitialLoading}>
+                <div class="slds-p-around_large slds-is-relative" style="min-height: 4rem;">
+                    <lightning-spinner alternative-text="Loading" size="medium"></lightning-spinner>
+                </div>
+            </template>
+
+            <template lwc:if={hasAnyEvents}>
+                <template for:each={groupedByDay} for:item="day">
+                    <div key={day.dayKey} class="day-group">
+                        <div class="day-header">{day.dayLabel}</div>
+                        <template for:each={day.events} for:item="event">
+                            <article key={event.id}
+                                     class={event.cssClass}
+                                     style={event.leftRailStyle}>
+                                <div class="stream-head">
+                                    <div class="stream-title">
+                                        <lightning-icon icon-name={event.iconName}
+                                                        size="x-small"
+                                                        class="stream-icon">
+                                        </lightning-icon>
+                                        <span class="stream-title-text">{event.title}</span>
+                                    </div>
+                                    <div class="stream-meta">
+                                        <span class="stream-source-tag">{event.sourceLabel}</span>
+                                        <span class="stream-meta-sep" aria-hidden="true">·</span>
+                                        <lightning-formatted-date-time
+                                            value={event.occurredAt}
+                                            year="numeric"
+                                            month="numeric"
+                                            day="numeric"
+                                            hour="2-digit"
+                                            minute="2-digit">
+                                        </lightning-formatted-date-time>
+                                    </div>
+                                </div>
+                                <p class="stream-sub">{event.subtitle}</p>
+                                <div class="stream-actions">
+                                    <button class="slds-button slds-button_neutral slds-button_small"
+                                            type="button"
+                                            data-id={event.id}
+                                            onclick={handleToggle}>Details</button>
+                                    <template lwc:if={event.recordUrl}>
+                                        <a class="slds-button slds-button_neutral slds-button_small slds-m-left_x-small"
+                                           href={event.recordUrl}>Open</a>
+                                    </template>
+                                </div>
+                                <template lwc:if={event.isExpanded}>
+                                    <div class="stream-details">
+                                        <template for:each={event.details} for:item="detail">
+                                            <div key={detail.label} class="stream-detail-row">
+                                                <span class="stream-detail-label">{detail.label}</span>
+                                                <span class="stream-detail-value">{detail.value}</span>
+                                            </div>
+                                        </template>
+                                        <div class="stream-detail-row stream-detail-id">
+                                            <span class="stream-detail-label">System ID</span>
+                                            <span class="stream-detail-value">{event.id}</span>
+                                        </div>
+                                    </div>
+                                </template>
+                            </article>
+                        </template>
+                    </div>
+                </template>
+            </template>
+
+            <template lwc:if={isWebLoadedAndEmpty}>
+                <div class="slds-text-align_center slds-text-color_weak slds-p-top_medium">
+                    No recent engagements found.
+                </div>
+            </template>
+
+            <template lwc:if={isCrmLoadingChip}>
+                <div class="slds-text-align_center slds-text-color_weak slds-p-vertical_x-small crm-loading-chip">
+                    Loading CRM activity...
+                </div>
+            </template>
+        </div>
+    </lightning-card>
+</template>

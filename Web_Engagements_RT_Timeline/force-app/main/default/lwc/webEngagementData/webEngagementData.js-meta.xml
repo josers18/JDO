@@ -73,6 +73,12 @@
                 type="Integer"
                 default="90"
                 description="How far back to query CRM events. Max 365; values out of range fall back to 90."/>
+            <property
+                name="hideMemories"
+                label="Hide Memories section"
+                type="Boolean"
+                default="false"
+                description="The Memories section shows what the customer told Customer Context Agent in earlier conversations (Account pages only). Turn on to hide it."/>
         </targetConfig>
     </targetConfigs>
 </LightningComponentBundle>

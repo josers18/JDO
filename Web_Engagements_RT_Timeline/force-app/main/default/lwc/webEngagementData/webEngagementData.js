@@ -1,7 +1,8 @@
 import { LightningElement, api } from 'lwc';
 import getWebEngagementsWithBackfill from '@salesforce/apex/DataCloudWebEngagementController.getWebEngagementsWithBackfill';
 import getCrmTimelineEvents from '@salesforce/apex/CrmTimelineController.getCrmTimelineEvents';
-import { parseDataGraphResponse, mergeAndSort, groupByDay } from './timelineMappers';
+import getMemories from '@salesforce/apex/AgentMemoryTimelineController.getMemories';
+import { parseDataGraphResponse, mergeAndSort, groupByDay, toMemoryEntry } from './timelineMappers';
 import { SOURCE_CONFIG, SOURCE_ORDER } from './sourceConfig';
 
 // Runtime lookback presets shown in the header dropdown. 365 is the upper bound
@@ -18,6 +19,9 @@ const LOOKBACK_OPTIONS = [
 ];
 const LOOKBACK_VALUES = LOOKBACK_OPTIONS.map(o => parseInt(o.value, 10));
 
+// Memories collapse to this many notes until "Show all" is clicked.
+const MEMORIES_COLLAPSED = 3;
+
 export default class WebEngagementData extends LightningElement {
     @api recordId;
 
@@ -32,6 +36,8 @@ export default class WebEngagementData extends LightningElement {
     @api showEvents = false;
     @api showVoiceCalls = false;
     @api lookbackDays = 90;
+    // Inverted because LWC forbids a Boolean @api that defaults to true (LWC1503); the Memories section is on unless hidden.
+    @api hideMemories = false;
 
     // Runtime override for the lookback window. Seeded from the @api default in
     // connectedCallback so App Builder still controls the initial value, but the
@@ -43,8 +49,13 @@ export default class WebEngagementData extends LightningElement {
     webEvents = [];
     crmEvents = [];
 
+    memoryNotes = [];
+    memoriesStatus = null;
+    showAllMemories = false;
+
     loadingWeb = false;
     loadingCrm = false;
+    loadingMemories = false;
     webError = null;
     crmError = null;
 
@@ -63,6 +74,7 @@ export default class WebEngagementData extends LightningElement {
     handleRefresh() {
         this.loadWebEngagements();
         this.loadCrmEvents();
+        this.loadMemories();
     }
 
     handleLookbackChange(event) {
@@ -74,7 +86,9 @@ export default class WebEngagementData extends LightningElement {
         this.webEvents = [];
         this.crmEvents = [];
         this.activeSourceFilters = new Set();
-        this.handleRefresh();
+        // Memories aren't bounded by the lookback window, so they aren't reloaded here.
+        this.loadWebEngagements();
+        this.loadCrmEvents();
     }
 
     get lookbackOptions() {
@@ -144,6 +158,48 @@ export default class WebEngagementData extends LightningElement {
         } finally {
             this.loadingCrm = false;
         }
+    }
+
+    async loadMemories() {
+        if (this.hideMemories) {
+            this.memoriesStatus = null;
+            return;
+        }
+        this.loadingMemories = true;
+        try {
+            const res = await getMemories({ recordId: this.recordId });
+            this.memoryNotes = (res && res.notes) || [];
+            this.memoriesStatus = res ? res.status : 'UNAVAILABLE';
+        } catch (e) {
+            console.error('Memories load failed:', e);
+            this.memoryNotes = [];
+            this.memoriesStatus = 'UNAVAILABLE';
+        } finally {
+            this.loadingMemories = false;
+        }
+    }
+
+    handleToggleMemories() {
+        this.showAllMemories = !this.showAllMemories;
+    }
+
+    // Hidden on Contact pages (INVALID_INPUT: memories are keyed by the Account) and until the first answer arrives.
+    get showMemoriesSection() {
+        return !this.hideMemories && this.memoriesStatus !== null && this.memoriesStatus !== 'INVALID_INPUT';
+    }
+
+    get memoryEntries() {
+        const all = this.memoryNotes.map((n, i) => toMemoryEntry(n, i));
+        return this.showAllMemories ? all : all.slice(0, MEMORIES_COLLAPSED);
+    }
+
+    get memoriesHasNotes() { return this.memoriesStatus === 'OK' && this.memoryNotes.length > 0; }
+    get memoriesIsEmpty() { return this.memoriesStatus === 'EMPTY'; }
+    get memoriesUnavailable() { return this.memoriesStatus === 'UNAVAILABLE'; }
+    get memoriesCountLabel() { return String(this.memoryNotes.length); }
+    get hasMoreMemories() { return this.memoryNotes.length > MEMORIES_COLLAPSED; }
+    get memoriesToggleLabel() {
+        return this.showAllMemories ? 'Show fewer' : `Show all ${this.memoryNotes.length}`;
     }
 
     handleToggle(event) {
@@ -317,4 +373,5 @@ export default class WebEngagementData extends LightningElement {
 
     handleRetryWeb()  { this.loadWebEngagements(); }
     handleRetryCrm()  { this.loadCrmEvents(); }
+    handleRetryMemories() { this.loadMemories(); }
 }

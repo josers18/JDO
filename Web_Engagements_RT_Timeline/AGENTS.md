@@ -38,6 +38,8 @@ Web_Engagements_RT_Timeline/
 │   ├── classes/
 │   │   ├── CrmTimelineController.cls         ← Cases/Tasks/Events/VoiceCalls SOQL aggregator
 │   │   ├── CrmTimelineControllerTest.cls     ← 11+ tests covering each source + clamping + multi-source merge
+│   │   ├── AgentMemoryTimelineController.cls      ← Memories section: Account guard + AgentMemoryRead (from AFD360_Utilities)
+│   │   ├── AgentMemoryTimelineControllerTest.cls  ← 3 tests: newest first, EMPTY, non-Account → INVALID_INPUT
 │   │   ├── DataCloudWebEngagementController.cls   ← Data Graph callout + Unified ID lookup
 │   │   └── DataCloudWebEngagementControllerTest.cls   ← HTTP mock + happy/empty/500 paths
 │   └── lwc/webEngagementData/
@@ -126,6 +128,10 @@ The card header renders a `lightning-combobox` (`30 / 60 / 90 / 180 / 365` days)
 
 The set of dropdown values lives in module-scope `LOOKBACK_OPTIONS` (with stringified `value` for combobox compatibility) and `LOOKBACK_VALUES` (numeric mirror used for clamping). 365 is the upper bound; it's intentionally aligned with `CrmTimelineController.MAX_LOOKBACK_DAYS` and `DataCloudWebEngagementController.COLD_MAX_LOOKBACK_DAYS` — bump those Apex constants in lockstep if the dropdown ever extends beyond a year.
 
+## Memories section
+
+`loadMemories()` calls `AgentMemoryTimelineController.getMemories(recordId)`, which returns `{status, count, notes[{day,text}]}`. Status is OK / EMPTY / UNAVAILABLE / INVALID_INPUT (non-Account Id). `INVALID_INPUT` and `hideMemories` hide the section; a rejected call is treated as UNAVAILABLE and shows Retry. `AgentMemoryRead` lives in AFD360_Utilities and swallows exceptions into UNAVAILABLE, so a missing class or Beacon failure looks like "Couldn't load memories". The lookback dropdown does not reload it (`handleLookbackChange` calls the two loaders directly); `handleRefresh` does. `toMemoryEntry` in `timelineMappers.js` strips the "On YYYY-MM-DD, it was noted that" lead-in and uses that date as the label.
+
 ## Empty-state gating
 
 `isWebLoadedAndEmpty` (renamed from `isFullyLoadedAndEmpty` in 2026-06-01) controls whether the **No recent engagements found.** fallback renders. The current rule is **`!loadingWeb && !hasAnyEvents`** — CRM intentionally NOT in the gate. The previous gate (`!loadingWeb && !loadingCrm && !hasAnyEvents`) had a known failure mode: when web returned empty but CRM was still pending or hung, the fallback was suppressed for the entire CRM round-trip, producing a fully blank card body. The italic *Loading CRM activity...* chip below the fallback already communicates that CRM is in flight, so excluding it from the gate is the right call.
@@ -209,7 +215,8 @@ Web engagement events follow the same shape; the LWC merges both lists and group
 - **Forgetting the VoiceCall describe-guard** — without `Schema.getGlobalDescribe().containsKey('VoiceCall')`, the controller fails to compile in orgs without Service Cloud Voice.
 - **Switching the render path to rich text or `lwc:dom="manual"`** — the entity-decode-then-text-bind chain depends on auto-escape; bypassing text binding re-opens the XSS surface.
 - **Naming a local variable `in`** — Apex compile error.
-- **Boolean `@api foo = true;`** — fails with LWC1503.
+- **Boolean `@api foo = true;`** — fails with LWC1503. That's why the Memories toggle is `hideMemories` (default false), not `showMemories`.
+- **Apex test calling `AgentMemoryRead` after inserting an Account** — fails with "uncommitted work pending" unless `Test.startTest()` comes first, and `AgentMemoryRead` hides the cause as UNAVAILABLE.
 
 # Related docs
 

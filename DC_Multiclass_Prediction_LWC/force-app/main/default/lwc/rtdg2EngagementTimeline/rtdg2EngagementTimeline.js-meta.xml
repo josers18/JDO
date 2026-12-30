@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>66.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Real Time Digital Engagements (RTDG2)</masterLabel>
+    <description>Shows real-time Data Cloud engagements from the RTDG2 data graph</description>
+    <targets>
+        <target>lightning__RecordPage</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightning__RecordPage">
+            <objects>
+                <object>Account</object>
+                <object>Contact</object>
+            </objects>
+            <property
+                name="dcDataGraphName"
+                label="Data Graph API name"
+                type="String"
+                default="RTDG2"
+                description="API name of the Data Cloud Data Graph this card pulls from."/>
+            <property
+                name="cardTitle"
+                label="Card title"
+                type="String"
+                default="Real Time Engagements"
+                description="Header text shown on the card."/>
+            <property
+                name="cardTitleLink"
+                label="Card title link URL"
+                type="String"
+                default=""
+                description="Optional URL the card title links to. Leave blank for plain text."/>
+            <property
+                name="feedHeight"
+                label="Feed height (px)"
+                type="Integer"
+                default="600"
+                description="Maximum height of the feed before scrolling. Ignored when Auto-size is on."/>
+            <property
+                name="autoSize"
+                label="Auto-size feed"
+                type="Boolean"
+                default="false"
+                description="When on, feed grows up to 90% of viewport height. Overrides Feed height (px)."/>
+            <property
+                name="showCases"
+                label="Show Case events"
+                type="Boolean"
+                default="false"
+                description="Include Case records on the timeline."/>
+            <property
+                name="showTasks"
+                label="Show Task events (incl. logged calls)"
+                type="Boolean"
+                default="false"
+                description="Include Task records on the timeline."/>
+            <property
+                name="showEvents"
+                label="Show Event records (calendar)"
+                type="Boolean"
+                default="false"
+                description="Include Salesforce Calendar Event records on the timeline."/>
+            <property
+                name="showVoiceCalls"
+                label="Show Agentforce Voice calls"
+                type="Boolean"
+                default="false"
+                description="Include VoiceCall records."/>
+            <property
+                name="lookbackDays"
+                label="CRM lookback (days)"
+                type="Integer"
+                default="90"
+                description="How far back to query CRM events. Max 365."/>
+            <property
+                name="hideMemories"
+                label="Hide Memories section"
+                type="Boolean"
+                default="false"
+                description="The Memories section shows what the customer told Customer Context Agent in earlier conversations (Account pages only). Turn on to hide it."/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

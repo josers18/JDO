@@ -143,6 +143,7 @@ Once deployed, the **Real Time Digital Engagements** component exposes 10 proper
 | **Show Task events (incl. logged calls)** | _off_ | Include Task records on the timeline. Logged calls (Task with CallType set) get a distinct icon. |
 | **Show Event records (calendar)** | _off_ | Include Salesforce Calendar Event records on the timeline. |
 | **Show Agentforce Voice calls** | _off_ | Include VoiceCall records (Service Cloud Voice). Silently skipped if Voice isn't provisioned. |
+| **Hide Memories section** | _off_ | Remove the Memories section (agent notes for the customer) from the card. It is also hidden on Contact pages. |
 | **CRM lookback (days)** | `90` | How far back to query CRM events. Max 365; values out of range fall back to 90. **Acts as the SEED** for the runtime dropdown in the card header — end users can override per session without admin access. |
 
 Defaults preserve pre-revamp behavior except for **Card title link URL** (was hardcoded to a Cumulus Bank demo URL; now blank — paste a URL to restore the link) and the four **Show … events** toggles (default off, so no CRM events appear until an admin opts in).
@@ -156,6 +157,10 @@ In addition to the App Builder seed, the card header renders a **lookback dropdo
 - Re-fires both Apex calls in parallel via `handleRefresh`
 
 Both controllers receive the new value via the LWC's `effectiveLookbackDays` getter, so server-side queries always agree with the visible dropdown. App Builder values not in the supported set (e.g. a stale `45`) clamp up to `90` — the dropdown only ever shows a real preset. Apex still enforces the `[1..365]` bound (`MAX_LOOKBACK_DAYS` / `COLD_MAX_LOOKBACK_DAYS`); the dropdown's hard ceiling is intentionally aligned with that cap.
+
+### Memories section
+
+Above the filter chips the card lists the Agent Memory notes that `Customer_Context_Agent` recorded for the customer: newest three, with "Show all N" for the rest, each dated from the note itself. `AgentMemoryTimelineController.getMemories` reads them through `AgentMemoryRead` / `AgentMemoryClient`, which belong to **AFD360_Utilities** (`salesforce/force-app`) and must be deployed to the same org. It works on Account pages only (the Id must be the 001 person account); on a Contact page, or with **Hide Memories section** on, the section and its Apex call are skipped. The lookback dropdown doesn't apply to it, and the refresh button reloads it.
 
 ---
 
