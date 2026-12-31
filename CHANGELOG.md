@@ -31,6 +31,16 @@ Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [
 
 ### Added
 
+- **AFD360_Utilities** Memory tab redesigned as a Messenger-style surface that shows the whole loop.
+  - **Agent v15:** `Customer_Context_Agent` v15 is Active (v14 is the rollback). It reads each context pack through its own action: cases, accounts, transactions, contact details, retirement plan and goals. Each action has a progress message in the customer's words, so the tab can name the pack it read. v15 also limits the paycheck rule to cases and accounts, and saves a new trip as a note before offering a travel notice.
+  - **Live view:** the customer widget (what the customer sees) sits beside **Behind the scenes**, which has three tabs.
+    - **Steps:** each turn's reads with their pack, the approval, the update, the note and a timed "Turning the note into a memory" row.
+    - **All calls:** the masked Wire with Sent and Received.
+    - **Memory:** every memory with its IDs, with a New badge on arrivals.
+  - **Timeline view:** swimlanes for the customer, the agent, Salesforce, Agent Memory and the Wire, across the session's conversations, with a break at each new conversation. Each Wire cell opens that turn's calls.
+  - **Statements and Prompts:** both open as side sheets. A scenario picker with "earlier" and "today" check lines guides the demo.
+  - **Look:** the tab's look is scoped and always light, in DM Sans with a darker action blue. The logic is in `shared/memoryStory.ts` and `shared/memoryTimeline.ts`.
+  - **Verified:** typecheck is clean and 191/191 tests pass. Live in finsdc3 on Nigel E Morris, the paycheck scenario read `Service_Case_Context` and `Financial_Accounts_Context`, updated case 00001690 after approval, and its note became a memory in 1:11. The tab shows no page-level horizontal scroll at 900 or 2560 px, and stays light under Midnight. Julie stays read-only, and switching to her during an extraction resolved nothing for her.
 - **AFD360_Utilities** `Customer_Context_Agent` now does what the customer says yes to, instead of only noting it.
   - **Actions:** placing a travel notice, opening a dispute, adding to an open case, requesting a change to their alerts and requesting an advisor review. Each is its own action backed by the new `AgentCustomerRequest` Apex class, and each waits for approval.
   - **Records created:** cases, a case comment or an advisor Task. If the `AdvisorTask` record type isn't available, the Task uses the default record type.

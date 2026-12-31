@@ -63,10 +63,10 @@ export function TimelineView({
   const brk = (i: number) => (columns[i]?.newConversation ? "border-l border-dashed border-ink-3" : "");
   return (
     <section aria-label="Timeline" className="min-h-0 flex-1 overflow-auto rounded-[24px] bg-surface shadow-[var(--shadow-soft)]">
-      <div className="grid min-w-max" style={{ gridTemplateColumns: `168px repeat(${columns.length}, minmax(220px, 1fr))` }}>
+      <div className="grid" style={{ gridTemplateColumns: `168px repeat(${columns.length}, minmax(220px, 1fr))` }}>
         <div className="sticky left-0 z-10 border-b border-line bg-surface" />
         {columns.map((c, i) => (
-          <div key={`h${c.session}-${c.turn}`} className={`flex items-center gap-2 border-b border-line px-4 py-3 text-[13px] font-semibold text-ink-2 ${brk(i)}`}>
+          <div key={`h${c.session}-${c.turn}`} className={`flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap border-b border-line px-4 py-3 text-[13px] font-semibold text-ink-2 ${brk(i)}`}>
             Turn {c.turn} <span className="font-normal text-ink-3">{hhmm(c.at)}</span>
             {c.newConversation && <span className="ml-auto rounded-full bg-action px-2.5 py-0.5 text-xs font-semibold text-action-ink">New conversation</span>}
           </div>
@@ -89,7 +89,7 @@ export function TimelineView({
                     <ChevronRight size={14} aria-hidden />
                   </button>
                 ) : (
-                  <Cell lane={lane} cell={c.cells.find((x) => x.lane === lane)} />
+                  <Cells lane={lane} cells={c.cells.filter((x) => x.lane === lane)} />
                 )}
               </div>
             ))}
@@ -100,8 +100,18 @@ export function TimelineView({
   );
 }
 
-function Cell({ lane, cell }: { lane: Lane; cell?: TimelineCell }) {
-  if (!cell) return lane === "salesforce" ? <p className="text-sm text-ink-3">Nothing changed</p> : null;
+function Cells({ lane, cells }: { lane: Lane; cells: TimelineCell[] }) {
+  if (!cells.length) return lane === "salesforce" ? <p className="text-sm text-ink-3">Nothing changed</p> : null;
+  return (
+    <div className="space-y-2.5">
+      {cells.map((c) => (
+        <Cell key={c.title} lane={lane} cell={c} />
+      ))}
+    </div>
+  );
+}
+
+function Cell({ lane, cell }: { lane: Lane; cell: TimelineCell }) {
   if (lane === "customer")
     return <span className="inline-block rounded-[16px_16px_6px_16px] bg-action px-3 py-2 text-sm text-action-ink">{cell.title}</span>;
   return (

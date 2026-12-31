@@ -56,11 +56,14 @@ export function timelineColumns(
     const groups = groupWire(s.wire);
     const before = groups.find((g) => g.turn === 0)?.entries.length ?? 0;
     return s.stories.map((story, n): TimelineColumn => {
-      const changes = story.steps.filter((st) => st.kind === "read" || st.kind === "action");
+      // A read with no pack is the agent recalling Agent Memory; pack reads and actions are Salesforce.
+      const changes = story.steps.filter((st) => (st.kind === "read" && st.pack) || st.kind === "action");
+      const recalled = story.steps.some((st) => st.kind === "read" && !st.pack);
       const packs = changes.flatMap((st) => (st.pack ? [st.pack] : []));
       const calls = (groups.find((g) => g.turn === story.turn)?.entries.length ?? 0) + (n === 0 ? before : 0);
       const cells: TimelineCell[] = [{ lane: "customer", title: story.said }, agentCell(story)];
       if (changes.length) cells.push({ lane: "salesforce", title: changes.map((st) => st.title).join(", "), ...(packs.length ? { detail: packs.join(", ") } : {}) });
+      if (recalled) cells.push({ lane: "memory", title: "Recalled what they said before" });
       if (story.wrote) cells.push(memoryCell(extractions[session]?.find((e) => e.turn === story.turn), story.endedAt, arrivalsAt));
       cells.push({ lane: "wire", title: `${calls} call${calls === 1 ? "" : "s"}` });
       return { session, turn: story.turn, at: story.endedAt, newConversation: session > 0 && n === 0, cells, calls };

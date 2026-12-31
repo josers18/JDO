@@ -15,7 +15,7 @@ const story = (turn: number, said: string, steps: StoryStep[], endedAt: string):
 
 const first = {
   startedAt: "2026-12-31T10:00:00.000Z",
-  stories: [story(1, "I'm heading to Lisbon", [step("read", "Read what they said before"), step("write", "Saved a note to Agent Memory")], "2026-12-31T10:00:05.000Z")],
+  stories: [story(1, "I'm heading to Lisbon", [step("read", "Read what they said before"), step("read", "Checked your cases", "Service_Case_Context"), step("write", "Saved a note to Agent Memory")], "2026-12-31T10:00:05.000Z")],
   wire: [call("s", 0, "2026-12-31T10:00:00.000Z", "Start session", "https://x/sessions"), call("w1", 1, "2026-12-31T10:00:01.000Z")],
 };
 const second = {
@@ -39,7 +39,7 @@ describe("timelineColumns", () => {
   });
 
   it("says how long the note took to become a memory", () => {
-    const cell = columns[0].cells.find((c) => c.lane === "memory")!;
+    const cell = columns[0].cells.find((c) => c.lane === "memory" && c.title === "Saved a note")!;
     expect(cell.title).toBe("Saved a note");
     expect(cell.detail).toBe("Became a memory 69 s later");
     expect(cell.pending).toBeFalsy();
@@ -47,7 +47,18 @@ describe("timelineColumns", () => {
 
   it("shows a running extraction as pending", () => {
     const [col] = timelineColumns([first], [[{ turn: 1, state: "running", elapsedMs: 20_000 }]], {});
-    expect(col.cells.find((c) => c.lane === "memory")?.pending).toBe(true);
+    expect(col.cells.find((c) => c.lane === "memory" && c.title === "Saved a note")?.pending).toBe(true);
+  });
+
+  it("puts a recall without a pack in the Agent Memory lane, not Salesforce", () => {
+    const recall = { ...second, stories: [story(1, "Hello", [step("read", "Read what they said before")], "2026-12-31T10:05:03.000Z")] };
+    const [col] = timelineColumns([recall], [[]], {});
+    expect(col.cells.some((c) => c.lane === "salesforce")).toBe(false);
+    expect(col.cells.filter((c) => c.lane === "memory").map((c) => c.title)).toEqual(["Recalled what they said before"]);
+  });
+
+  it("shows the recall and the saved note together when a turn does both", () => {
+    expect(columns[0].cells.filter((c) => c.lane === "memory").map((c) => c.title)).toEqual(["Recalled what they said before", "Saved a note"]);
   });
 
   it("counts the turn's calls, with the session start in the first column", () => {

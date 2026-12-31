@@ -24,9 +24,11 @@ Local test bench for Agentforce and Data 360 APIs that SEs use to demo the raw A
 ```
 server/      Express API: Agent API sessions + stream normalizer, MCP client/host, Data 360 query + REST reads,
              notebook kernels, Agent Memory runtime (agentMemory.ts, agentMemoryRoutes.ts), orgs
-shared/      Pure logic used by both sides (types, sqlAssist, gridView, turnStats, citations, notebookStats, agentMemory)
+shared/      Pure logic used by both sides (types, sqlAssist, gridView, turnStats, citations, notebookStats, agentMemory,
+             memoryDemo, memoryStory, memoryTimeline)
 web/src/     React app: chat, MCP, query/ (ObjectBrowser, SqlEditor, ApiForm, ResultsGrid in QueryModule, RecordPanel),
-             notebook/ (NotebookModule, CellEditor, CellStatsPanel), agentMemory/ (AgentMemoryModule)
+             notebook/ (NotebookModule, CellEditor, CellStatsPanel), agentMemory/ (AgentMemoryModule, CustomerWidget,
+             BehindTheScenes, TimelineView, SideSheet, messenger.css)
 python/      Notebook kernel (kernel.py, JSON-lines protocol) and requirements.txt
 test/        vitest suites + recorded Agent API streams (fixtures/*.sse)
 salesforce/  HXL demo metadata deployed to finsdc3 (Apex actions, widgets, Lightning types, AFD360Demo MCP server)
@@ -65,7 +67,11 @@ npm run build && npm start   # single Express process serving web/dist
   routes under `/api/agent-memory` return the wire like the Query routes, and the two writes (`/send`, `/close`)
   refuse without `approved: true`. Body builders and readers are pure functions in `shared/agentMemory.ts`.
   The Memory tab doesn't call those writes: it talks to the agent through the Chat routes and only reads Beacon;
-  its demo logic (topics, pinned read-only customers, Wire grouping) is in `shared/memoryDemo.ts`.
+  its demo logic (topics, pinned read-only customers, pack and step names) is in `shared/memoryDemo.ts`. The tab
+  has Live (customer widget + Behind the scenes: Steps, All calls, Memory) and Timeline (swimlanes across
+  conversations) views, with Statements and Prompts in side sheets. Per-turn stories and extractions come from
+  `shared/memoryStory.ts`, Timeline columns from `shared/memoryTimeline.ts`. Its Messenger look is scoped to
+  `.memory-look` (`messenger.css`) and stays light under dark themes.
 
 # Conventions
 

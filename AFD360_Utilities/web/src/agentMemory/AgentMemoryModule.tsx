@@ -9,8 +9,11 @@ import { GuideBar } from "./GuideBar";
 import { MemoryCards } from "./MemoryCards";
 import { MemoryTopBar, type MemoryView } from "./MemoryTopBar";
 import { MemoryWire } from "./MemoryWire";
+import { ScenarioList } from "./ScenarioList";
+import { SideSheet } from "./SideSheet";
 import { StepsTab } from "./StepsTab";
 import { TimelineView } from "./TimelineView";
+import { TopicPanel } from "./TopicPanel";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
 import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, newMemoryIds, stripLead, turnSteps, writeBlock } from "../../../shared/memoryDemo";
@@ -96,6 +99,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const [tab, setTab] = useState<MemoryTab>(() => loadChoice(TAB_KEY, ["steps", "calls", "memory"], "steps"));
   const [scenarioId, setScenarioId] = useState(CUSTOMER_SCENARIOS[0]!.id);
   // Timeline's "N calls" link: All calls shows that conversation, scrolled to the turn, until the next send.
+  const [sheet, setSheet] = useState<"statements" | "prompts" | null>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
   const [callsAt, setCallsAt] = useState<{ session: number; turn: number } | null>(null);
 
   const epoch = useRef(0); // bumped when the customer or category changes, so late replies are dropped
@@ -406,6 +411,13 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   }
 
   const busy = Boolean(draft);
+  // A statement or scenario line fills the composer on Live, where the composer is.
+  const insert = (text: string) => {
+    setInput(text);
+    setSheet(null);
+    onView("live");
+  };
+  const owner = { name: customer.name, id: customer.id };
   const canSend = Boolean(input.trim()) && !busy && Boolean(agent) && !blocked;
 
   return (
@@ -420,8 +432,9 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
         live={live}
         view={view}
         onView={onView}
-        onStatements={() => {}}
-        onPrompts={() => {}}
+        onStatements={() => setSheet("statements")}
+        onPrompts={() => setSheet("prompts")}
+        sheet={sheet}
         onNewConversation={newConversation}
       />
       <GuideBar scenarios={CUSTOMER_SCENARIOS} scenario={scenario} onScenario={setScenarioId} progress={progress} first={first} />
@@ -484,6 +497,12 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
         </div>
       ) : (
         <TimelineView sessions={sessions} stories={stories} arrivals={arrivals} first={first} agentLabel={agent?.label ?? config?.agent ?? "Agent"} onCalls={openCalls} />
+      )}
+
+      {sheet && (
+        <SideSheet title={sheet === "statements" ? `What ${first} might say` : "Prompts"} onClose={closeSheet}>
+          {sheet === "statements" ? <TopicPanel onInsert={insert} /> : <ScenarioList owner={owner} onInsert={insert} />}
+        </SideSheet>
       )}
     </div>
   );

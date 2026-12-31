@@ -26,6 +26,7 @@ export function MemoryTopBar({
   onView,
   onStatements,
   onPrompts,
+  sheet,
   onNewConversation,
 }: {
   orgId: string;
@@ -39,6 +40,7 @@ export function MemoryTopBar({
   onView: (v: MemoryView) => void;
   onStatements: () => void;
   onPrompts: () => void;
+  sheet: "statements" | "prompts" | null;
   onNewConversation: () => void;
 }) {
   return (
@@ -72,10 +74,10 @@ export function MemoryTopBar({
             </button>
           ))}
         </div>
-        <button onClick={onStatements} className={quiet}>
+        <button onClick={onStatements} aria-expanded={sheet === "statements"} aria-haspopup="dialog" className={quiet}>
           <MessagesSquare size={16} aria-hidden /> Statements
         </button>
-        <button onClick={onPrompts} className={quiet}>
+        <button onClick={onPrompts} aria-expanded={sheet === "prompts"} aria-haspopup="dialog" className={quiet}>
           <ScrollText size={16} aria-hidden /> Prompts
         </button>
         <button onClick={onNewConversation} disabled={busy || !live} className={quiet}>

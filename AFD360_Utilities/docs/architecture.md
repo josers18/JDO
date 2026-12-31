@@ -183,6 +183,17 @@ Tests:
     instructions record its `noteText` as a memory note with a deterministic `run`, not by asking the model. Each
     action has its own progress message, which `actionLabel` in `shared/memoryDemo.ts` turns into the Turn chip
     ("Updated your case").
+  - **Which pack it read.** Since v15 each context pack has its own action with a customer-worded progress message
+    ("Checking your cases…"). `PACK_STEPS` in `shared/memoryDemo.ts` maps it to the pack (`Service_Case_Context`,
+    `Financial_Accounts_Context`, `Transaction_Activity_Context`, `Contact_Points_Context`, `Wealth_Client_Context`,
+    `Client_Goals_Context`) and the step title. The plain context load is "Read what they said before".
+  - **Steps and Timeline.** `shared/memoryStory.ts` turns a conversation's messages and wire into per-turn stories
+    (steps with durations, the approval, whether a note was written) and tracks each note's extraction until a
+    memory arrives. Picking another customer or category forgets every conversation and bumps an epoch, so a late
+    read for the previous customer resolves nothing. `shared/memoryTimeline.ts` lays the conversations out as
+    Timeline columns. Pack reads and actions go in the Salesforce lane, a read with no pack and a saved note in the
+    Agent Memory lane. Conversations stay in memory until a reload. The view, tab and customer are kept in
+    `localStorage` (`afd360.memory.*`).
   - **Finding what the agent wrote.** Before the first message the tab lists the customer's Beacon conversations; the
     new id after the turn is the agent's. Read and write steps are inferred from the agent's progress labels
     (`stepKind` in `shared/memoryDemo.ts`). After a write it re-reads the memory category every 10 s until a new memory
