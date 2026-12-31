@@ -98,7 +98,7 @@ export function turnStories(messages: Message[], wire: WireEntry[]): TurnStory[]
     ];
     return {
       turn,
-      said: textOf(messages.find((m) => m.turn === turn && m.role === "user")),
+      said: textOf(messages.filter((m) => m.turn === turn && m.role === "user").at(-1)),
       greeting: turn === greeting,
       steps,
       wrote: steps.some((s) => s.kind === "write"),

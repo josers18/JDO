@@ -16,7 +16,7 @@ import { TimelineView } from "./TimelineView";
 import { TopicPanel } from "./TopicPanel";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
-import { GREETING, KNOWN_CUSTOMERS, SCENARIOS, agentConversation, greetingTurn, newMemoryIds, sessionVariables, stripLead, turnSteps } from "../../../shared/memoryDemo";
+import { GREETING, KNOWN_CUSTOMERS, SCENARIOS, agentConversation, greetingTurn, isGreeting, newMemoryIds, sessionVariables, stripLead, turnSteps } from "../../../shared/memoryDemo";
 import { stillExtracting, turnStories } from "../../../shared/memoryStory";
 import { guideProgress, type MemorySession } from "../../../shared/memoryTimeline";
 import { streamsByTurn } from "../../../shared/turnStats";
@@ -356,7 +356,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const thread = current?.conv.messages ?? [];
   const greeted = greetingTurn(thread);
   // The hidden greeting message isn't shown: the agent's welcome is the first bubble.
-  const messages = thread.filter((m) => m.role !== "system" && !(m.role === "user" && m.turn === greeted));
+  const messages = thread.filter((m) => m.role !== "system" && !isGreeting(m));
   const said = useMemo(() => {
     const out: Record<number, string> = {};
     for (const m of callsOf?.conv.messages ?? []) if (m.role === "user") out[m.turn] = stripLead(m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join(""));

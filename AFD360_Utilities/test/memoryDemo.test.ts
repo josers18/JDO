@@ -13,6 +13,7 @@ import {
   fillPrompt,
   firstMessage,
   greetingTurn,
+  isGreeting,
   groupWire,
   initials,
   newMemoryIds,
@@ -276,6 +277,17 @@ describe("greeting turn", () => {
   it("finds the turn that started the conversation", () => {
     expect(greetingTurn([said(1, GREETING), said(2, "Hi")])).toBe(1);
     expect(greetingTurn([said(1, "Hi")])).toBeNull();
+  });
+
+  it("has no greeting turn when the greeting failed and the customer's first message shared its turn", () => {
+    const failed: Message = { id: "e1", role: "error", turn: 1, createdAt: "", parts: [{ kind: "text", markdown: "Agent API 500" }] };
+    expect(greetingTurn([said(1, GREETING), failed, said(1, "I lost my card")])).toBeNull();
+  });
+
+  it("knows the greeting message by its text, not its turn", () => {
+    expect(isGreeting(said(1, GREETING))).toBe(true);
+    expect(isGreeting(said(1, "I lost my card"))).toBe(false);
+    expect(isGreeting({ ...said(1, GREETING), role: "agent" })).toBe(false);
   });
 
   it("numbers the customer's turns from 1 after the greeting", () => {

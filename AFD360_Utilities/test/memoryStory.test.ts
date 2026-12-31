@@ -97,6 +97,15 @@ describe("turnStories", () => {
   });
 });
 
+describe("turnStories after a failed greeting", () => {
+  it("tells the customer's first message, not the greeting, when both landed in turn 1", () => {
+    const failed: Message = { id: "e1", role: "error", turn: 1, createdAt: "", parts: [{ kind: "text", markdown: "Agent API 500" }] };
+    const messages = [user(1, "[conversation started]"), failed, { ...user(1, "I lost my card"), id: "u1b" }, agent(1)];
+    const [story] = turnStories(messages, [stream("w1", 1, [inform(10)])]);
+    expect(story).toMatchObject({ turn: 1, said: "I lost my card", greeting: false });
+  });
+});
+
 describe("storySummary", () => {
   const usage = { ...stream("u1", 1, undefined), url: "https://x/ssot/query-sql", label: "Turn usage" };
   const second = (trace: string) => stream("w2", 2, [{ ...progress(0, "Loading customer context..."), data: { ...progress(0, "").data, traceId: trace } }], "2026-12-31T10:01:00.000Z");

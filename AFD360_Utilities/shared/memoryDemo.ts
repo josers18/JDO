@@ -376,9 +376,15 @@ export const firstMessage = (ownerId: string, text: string) => `${LEAD}${ownerId
 export const stripLead = (text: string) => text.replace(/^Individual ID [A-Za-z0-9]{15,18}\. /, "");
 
 const userText = (m: Message) => stripLead(m.parts.flatMap((p) => (p.kind === "text" ? [p.markdown] : [])).join("\n").trim()).trim();
-// The turn that opened the conversation with the hidden greeting message, if this conversation has one.
-export const greetingTurn = (messages: Message[]): number | null =>
-  messages.find((m) => m.role === "user" && userText(m) === GREETING)?.turn ?? null;
+// The hidden greeting message itself, known by its text: a failed greeting shares its turn with the customer's first message.
+export const isGreeting = (m: Message) => m.role === "user" && userText(m) === GREETING;
+// The turn that opened the conversation with the hidden greeting message, if this conversation has one. If the greeting
+// failed, the server reuses its turn for the customer's first message, and that turn is the customer's.
+export const greetingTurn = (messages: Message[]): number | null => {
+  const turn = messages.find(isGreeting)?.turn;
+  if (turn === undefined) return null;
+  return messages.some((m) => m.turn === turn && m.role === "user" && !isGreeting(m)) ? null : turn;
+};
 // Turn numbers as the customer sees them: the greeting isn't one of their turns.
 export const shownTurn = (turn: number, greeting: number | null) => (greeting !== null && turn > greeting ? turn - 1 : turn);
 
