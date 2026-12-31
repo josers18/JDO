@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { SCENARIOS } from "../shared/memoryDemo.ts";
 import type { Extraction, StoryStep, TurnStory } from "../shared/memoryStory.ts";
 import { guideProgress, sameLine, timelineColumns } from "../shared/memoryTimeline.ts";
 import type { WireEntry } from "../shared/types.ts";
@@ -74,27 +73,28 @@ describe("timelineColumns", () => {
 });
 
 describe("guideProgress", () => {
-  const trip = SCENARIOS.find((s) => s.id === "card-declined-trip")!;
-  const banker = SCENARIOS.find((s) => s.earlier.length === 0)!;
+  const trip = { earlier: "I'm heading to Lisbon January 10 to 24 with my family.", today: "My card got declined at dinner last night. What's going on?" };
+  const remembered = { earlier: null, today: "Any news on the address change for my move?" };
 
   it("matches lines whatever their case and spacing", () => {
-    expect(sameLine("  i'm heading to Lisbon January 10 to 24   with my family. ", trip.earlier[0])).toBe(true);
-    expect(sameLine("I'm heading to Lisbon", trip.earlier[0])).toBe(false);
+    expect(sameLine("  i'm heading to Lisbon January 10 to 24   with my family. ", trip.earlier)).toBe(true);
+    expect(sameLine("I'm heading to Lisbon", trip.earlier)).toBe(false);
   });
 
-  it("ticks earlier when any conversation said an earlier line", () => {
+  it("ticks earlier when any conversation said the earlier line", () => {
     const p = guideProgress(trip, [{ said: ["Hi"] }, { said: ["  i'm heading to Lisbon January 10 to 24 with my family. "] }]);
     expect(p).toEqual({ earlier: true, today: false });
   });
 
   it("ticks today only in a later conversation than the earlier line", () => {
-    expect(guideProgress(trip, [{ said: [trip.earlier[0], trip.today] }])).toEqual({ earlier: true, today: false });
-    expect(guideProgress(trip, [{ said: [trip.earlier[0]] }, { said: [trip.today] }])).toEqual({ earlier: true, today: true });
-    expect(guideProgress(trip, [{ said: [trip.today] }, { said: [trip.earlier[0]] }])).toEqual({ earlier: true, today: false });
+    expect(guideProgress(trip, [{ said: [trip.earlier, trip.today] }])).toEqual({ earlier: true, today: false });
+    expect(guideProgress(trip, [{ said: [trip.earlier] }, { said: [trip.today] }])).toEqual({ earlier: true, today: true });
+    expect(guideProgress(trip, [{ said: [trip.today] }, { said: [trip.earlier] }])).toEqual({ earlier: true, today: false });
   });
 
-  it("never ticks banker scenarios", () => {
-    expect(guideProgress(banker, [{ said: [banker.today] }, { said: [banker.today] }])).toEqual({ earlier: false, today: false });
+  it("treats a scenario built on an existing memory as already remembered", () => {
+    expect(guideProgress(remembered, [])).toEqual({ earlier: true, today: false });
+    expect(guideProgress(remembered, [{ said: ["Hi", " any news on the address change for my move? "] }])).toEqual({ earlier: true, today: true });
   });
 });
 

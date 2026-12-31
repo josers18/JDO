@@ -1,21 +1,53 @@
 import { Check, ChevronDown } from "lucide-react";
-import type { Scenario } from "../../../shared/memoryDemo";
+import { memoryRef, type CustomerScenario } from "../../../shared/suggestedScenarios";
+import type { SuggestState } from "./ScenarioList";
 
-// A small card at the top of Steps: pick a scenario, then its checklist. Earlier and Today tick from what was sent;
-// Look for is the presenter's judgement.
+// A small card at the top of Steps: pick one of this customer's suggested scenarios, then its checklist. Earlier and
+// Today tick from what was sent; a scenario built on an existing memory starts with that memory ticked. Look for is
+// the presenter's judgement.
 export function GuideBar({
-  scenarios,
+  state,
   scenario,
   onScenario,
+  onOpenPrompts,
+  onSuggest,
   progress,
   first,
 }: {
-  scenarios: Scenario[];
-  scenario: Scenario | null;
+  state: SuggestState;
+  scenario: CustomerScenario | null;
   onScenario: (id: string | null) => void;
+  onOpenPrompts: () => void;
+  onSuggest: () => void;
   progress: { earlier: boolean; today: boolean };
   first: string;
 }) {
+  const scenarios = state.set?.customer ?? [];
+  if (!scenarios.length) {
+    const message =
+      state.status === "loading"
+        ? `Suggesting scenarios for ${first}…`
+        : state.status === "error"
+          ? `No scenarios: ${state.error}`
+          : "No scenarios yet — open Prompts and click Suggest scenarios";
+    return (
+      <div role={state.status === "error" ? "alert" : undefined} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-ground p-3.5 text-sm text-ink-2">
+        <p className={`min-w-0 ${state.status === "error" ? "text-err" : ""}`}>{message}</p>
+        {state.status === "error" ? (
+          <button onClick={onSuggest} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink shadow-card">
+            Try again
+          </button>
+        ) : (
+          state.status !== "loading" && (
+            <button onClick={onOpenPrompts} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink shadow-card">
+              Open Prompts
+            </button>
+          )
+        )}
+      </div>
+    );
+  }
+  const remembered = scenario ? memoryRef(scenario) : undefined;
   return (
     <div className="space-y-3 rounded-2xl bg-ground p-3.5 text-sm text-ink-2">
       <label className="relative block">
@@ -36,10 +68,14 @@ export function GuideBar({
       </label>
       {scenario && (
         <ol aria-label="Scenario checklist" className="space-y-2 px-1">
-          <Item done={progress.earlier}>
-            Earlier, {first} said <q className="text-ink-3">{scenario.earlier[0]}</q>
-          </Item>
-          <Item done={progress.today}>Today, in a new conversation</Item>
+          {scenario.earlier ? (
+            <Item done={progress.earlier}>
+              Earlier, {first} said <q className="text-ink-3">{scenario.earlier}</q>
+            </Item>
+          ) : (
+            <Item done>Already in memory: {remembered?.label ?? "an earlier memory"}</Item>
+          )}
+          <Item done={progress.today}>{scenario.earlier ? "Today, in a new conversation" : "Today"}</Item>
           <li className="flex min-w-0 items-start gap-2 text-ink-3">
             <span aria-hidden className="mt-px size-5 shrink-0 rounded-full border-2 border-ink-3/50" />
             <span>Look for: {scenario.lookFor}</span>
