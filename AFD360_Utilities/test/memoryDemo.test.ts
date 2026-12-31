@@ -14,8 +14,10 @@ import {
   groupWire,
   initials,
   newMemoryIds,
+  packOf,
   scenariosMarkdown,
   stepKind,
+  stepTitle,
   stripLead,
   turnSteps,
   wireKpis,
@@ -81,6 +83,29 @@ describe("step kinds", () => {
     expect(actionLabel("Recording the note...")).toBeUndefined();
     expect(stepKind("Placing a travel notice...")).toBe("action");
     expect(stepKind("Recording the note...")).toBe("write");
+  });
+
+  it("maps each v15 progress message to its pack", () => {
+    expect(packOf("Checking your cases...")).toBe("Service_Case_Context");
+    expect(packOf("Checking your accounts...")).toBe("Financial_Accounts_Context");
+    expect(packOf("Checking your recent transactions...")).toBe("Transaction_Activity_Context");
+    expect(packOf("Checking your contact details...")).toBe("Contact_Points_Context");
+    expect(packOf("Checking your retirement plan...")).toBe("Wealth_Client_Context");
+    expect(packOf("Checking your goals...")).toBe("Client_Goals_Context");
+    expect(packOf("Loading customer context...")).toBeUndefined();
+  });
+
+  it("titles steps in the past tense", () => {
+    expect(stepTitle("Checking your cases...")).toBe("Checked your cases");
+    expect(stepTitle("Loading customer context...")).toBe("Read what they said before");
+    expect(stepTitle("Recording the note...")).toBe("Saved a note to Agent Memory");
+    expect(stepTitle("Updating your case...")).toBe("Updated your case");
+    expect(stepTitle("Something new...")).toBe("Something new");
+  });
+
+  it("counts pack checks as reads", () => {
+    expect(stepKind("Checking your goals...")).toBe("read");
+    expect(stepKind("Checking your contact details...")).toBe("read");
   });
 });
 

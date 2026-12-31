@@ -383,8 +383,29 @@ const ACTIONS: [RegExp, string][] = [
 ];
 export const actionLabel = (label: string) => ACTIONS.find(([re]) => re.test(label))?.[1];
 
+// v15 reads each context pack through its own action; the stream carries only the customer-facing message, not the pack.
+const PACK_STEPS: [RegExp, string, string][] = [
+  [/checking your cases/i, "Service_Case_Context", "Checked your cases"],
+  [/checking your accounts/i, "Financial_Accounts_Context", "Checked your accounts"],
+  [/checking your recent transactions/i, "Transaction_Activity_Context", "Checked your recent transactions"],
+  [/checking your contact details/i, "Contact_Points_Context", "Checked your contact details"],
+  [/checking your retirement plan/i, "Wealth_Client_Context", "Checked your retirement plan"],
+  [/checking your goals/i, "Client_Goals_Context", "Checked your goals"],
+];
+const packStep = (label: string) => PACK_STEPS.find(([re]) => re.test(label));
+export const packOf = (label: string) => packStep(label)?.[1];
+
+export function stepTitle(label: string): string {
+  const title = packStep(label)?.[2] ?? actionLabel(label);
+  if (title) return title;
+  if (/loading customer context/i.test(label)) return "Read what they said before";
+  if (stepKind(label) === "write") return "Saved a note to Agent Memory";
+  return label.replace(/\.{3}$|…$/, "");
+}
+
 // The agent's tool steps show only as progress labels; the context load, the note write and the requests are told apart by name.
 export function stepKind(label: string): StepKind {
+  if (packOf(label)) return "read";
   if (/\b(record|save|saved|write|note)\b/i.test(label)) return "write";
   if (actionLabel(label)) return "action";
   if (/context|memor|recall|look ?up|load|retriev|read/i.test(label)) return "read";
