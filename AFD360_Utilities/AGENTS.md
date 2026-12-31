@@ -28,7 +28,7 @@ shared/      Pure logic used by both sides (types, sqlAssist, gridView, turnStat
              memoryDemo, memoryStory, memoryTimeline)
 web/src/     React app: chat, MCP, query/ (ObjectBrowser, SqlEditor, ApiForm, ResultsGrid in QueryModule, RecordPanel),
              notebook/ (NotebookModule, CellEditor, CellStatsPanel), agentMemory/ (AgentMemoryModule, CustomerWidget,
-             BehindTheScenes, TimelineView, SideSheet, messenger.css)
+             BehindTheScenes, TimelineView, SidePanel, messenger.css)
 python/      Notebook kernel (kernel.py, JSON-lines protocol) and requirements.txt
 test/        vitest suites + recorded Agent API streams (fixtures/*.sse)
 salesforce/  HXL demo metadata deployed to finsdc3 (Apex actions, widgets, Lightning types, AFD360Demo MCP server)
@@ -68,8 +68,11 @@ npm run build && npm start   # single Express process serving web/dist
   refuse without `approved: true`. Body builders and readers are pure functions in `shared/agentMemory.ts`.
   The Memory tab doesn't call those writes: it talks to the agent through the Chat routes and only reads Beacon;
   its demo logic (topics, pinned customers, pack and step names) is in `shared/memoryDemo.ts`. The tab
-  has Live (customer widget + Behind the scenes: Steps, All calls, Memory) and Timeline (swimlanes across
-  conversations) views, with Statements and Prompts in side sheets. Per-turn stories and extractions come from
+  has Live (customer widget + Steps) and Timeline (swimlanes across conversations) views. All calls, Memory,
+  Statements and Prompts open one at a time in a side bar (`SidePanel`): a third column from 1400 px, a slide-over
+  below. Nothing starts on its own: Start conversation opens a session with `individual_id` and
+  `customer_first_name` variables and sends the hidden `[conversation started]` (`GREETING`), so the agent's welcome
+  is the first bubble; that greeting turn shows as "Conversation started" and isn't counted as a turn. Per-turn stories and extractions come from
   `shared/memoryStory.ts`, Timeline columns from `shared/memoryTimeline.ts`. Its Messenger look is scoped to
   `.memory-look` (`messenger.css`) and stays light under dark themes.
 

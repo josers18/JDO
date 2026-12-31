@@ -9,19 +9,26 @@ import {
   actionLabel,
   agentConversation,
   describeWire,
+  GREETING,
   fillPrompt,
   firstMessage,
+  greetingTurn,
+  isGreeting,
   groupWire,
   initials,
   newMemoryIds,
   packOf,
   scenariosMarkdown,
+  sessionVariables,
+  shownTurn,
+  startFailure,
   stepKind,
   stepTitle,
   stripLead,
   turnSteps,
+  wireKpis,
 } from "../shared/memoryDemo.ts";
-import type { WireEntry } from "../shared/types.ts";
+import type { Message, WireEntry } from "../shared/types.ts";
 
 const entry = (label: string, startedAt: string, turn: number | null, url = "https://x/y"): WireEntry => ({
   id: `${label}-${startedAt}`, turn, label, startedAt, method: "POST", url, requestHeaders: {},
@@ -164,12 +171,33 @@ describe("turn steps", () => {
     stream(2, "2026-01-01T00:01:00Z", "t2", ["Loading customer context..."], 4000),
   ];
 
+  it("counts turns, calls, reads, writes and the average reply", () => {
+    const k = wireKpis(wire, () => undefined);
+    expect(k).toMatchObject({ turns: 2, calls: 3, contextReads: 2, memoryWrites: 1, avgReplyMs: 6000 });
+  });
+
+  it("sums only the tokens that have landed and says how many turns they cover", () => {
+    const k = wireKpis(wire, (t) => (t === "t1" ? 1200 : undefined));
+    expect(k).toMatchObject({ tokens: 1200, tokenTurns: 1, tokensPending: true });
+    expect(wireKpis(wire, () => 600)).toMatchObject({ tokens: 1200, tokenTurns: 2, tokensPending: false });
+  });
+
   it("lists the requests a turn carried out, without counting them as memory writes", () => {
     const approved = stream(3, "2026-01-01T00:02:00Z", "t3", ["Loading customer context...", "Updating your case...", "Recording the note..."], 5000);
     expect(turnSteps(approved)).toMatchObject({ read: true, wrote: true, actions: ["Updated your case"] });
     expect(turnSteps(wire[1]!).actions).toEqual([]);
+    expect(wireKpis([approved], () => undefined)).toMatchObject({ contextReads: 1, memoryWrites: 1 });
   });
 
+  it("has nothing to average before the first turn", () => {
+    expect(wireKpis([], () => undefined)).toMatchObject({ turns: 0, calls: 0, avgReplyMs: null, tokens: 0 });
+  });
+
+  it("leaves the greeting out of turns and replies but counts its calls and tokens", () => {
+    const k = wireKpis(wire, (t) => (t === "t1" ? 1200 : undefined), 1);
+    expect(k).toMatchObject({ turns: 1, calls: 3, avgReplyMs: 4000, tokens: 1200, tokenTurns: 1, tokensPending: true });
+    expect(wireKpis(wire.slice(0, 2), () => 900, 1)).toMatchObject({ turns: 0, tokens: 900, tokensPending: false });
+  });
 });
 
 describe("scenarios", () => {
@@ -230,5 +258,58 @@ describe("scenarios", () => {
 describe("scenarios docs page", () => {
   it("matches the library; run npm run docs:scenarios after changing SCENARIOS", () => {
     expect(readFileSync(new URL("../docs/context-pack-scenarios.md", import.meta.url), "utf8")).toBe(scenariosMarkdown());
+  });
+});
+
+describe("session variables", () => {
+  it("passes the customer's ID and first name to the agent", () => {
+    expect(sessionVariables({ id: "001am00000qvjsGAAQ", name: "Nigel E Morris" })).toEqual([
+      { name: "individual_id", type: "Text", value: "001am00000qvjsGAAQ" },
+      { name: "customer_first_name", type: "Text", value: "Nigel" },
+    ]);
+  });
+
+  it("sends a blank first name when there is no name", () => {
+    expect(sessionVariables({ id: "001am00000qvjsGAAQ", name: "  " })[1]).toEqual({ name: "customer_first_name", type: "Text", value: "" });
+  });
+});
+
+describe("start failure", () => {
+  const conv = (status: "live" | "ended", messages: Message[] = []) => ({ status, messages });
+  const err = (text: string): Message => ({ id: "e0", role: "error", turn: 0, createdAt: "", parts: [{ kind: "text", markdown: text }] });
+
+  it("is nothing when the session opened", () => {
+    expect(startFailure(conv("live"))).toBeNull();
+  });
+
+  it("gives the server's reason when the session did not open, so the greeting is not sent", () => {
+    expect(startFailure(conv("ended", [err("Could not start session: Agent API 401")]))).toBe("Could not start session: Agent API 401");
+    expect(startFailure(conv("ended"))).toBe("Could not start the conversation.");
+  });
+});
+
+describe("greeting turn", () => {
+  const said = (turn: number, text: string): Message => ({ id: `u${turn}`, role: "user", turn, createdAt: "", parts: [{ kind: "text", markdown: text }] });
+
+  it("finds the turn that started the conversation", () => {
+    expect(greetingTurn([said(1, GREETING), said(2, "Hi")])).toBe(1);
+    expect(greetingTurn([said(1, "Hi")])).toBeNull();
+  });
+
+  it("has no greeting turn when the greeting failed and the customer's first message shared its turn", () => {
+    const failed: Message = { id: "e1", role: "error", turn: 1, createdAt: "", parts: [{ kind: "text", markdown: "Agent API 500" }] };
+    expect(greetingTurn([said(1, GREETING), failed, said(1, "I lost my card")])).toBeNull();
+  });
+
+  it("knows the greeting message by its text, not its turn", () => {
+    expect(isGreeting(said(1, GREETING))).toBe(true);
+    expect(isGreeting(said(1, "I lost my card"))).toBe(false);
+    expect(isGreeting({ ...said(1, GREETING), role: "agent" })).toBe(false);
+  });
+
+  it("numbers the customer's turns from 1 after the greeting", () => {
+    expect(shownTurn(3, 1)).toBe(2);
+    expect(shownTurn(1, 1)).toBe(1);
+    expect(shownTurn(3, null)).toBe(3);
   });
 });

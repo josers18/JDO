@@ -1,5 +1,5 @@
 import { proposalInputs } from "./confirm.ts";
-import { describeWire, packOf, stepKind, stepTitle, stripLead } from "./memoryDemo.ts";
+import { describeWire, greetingTurn, packOf, stepKind, stepTitle, stripLead } from "./memoryDemo.ts";
 import { streamsByTurn, turnStats } from "./turnStats.ts";
 import type { Message, WireEntry } from "./types.ts";
 
@@ -22,6 +22,7 @@ export interface StoryStep {
 export interface TurnStory {
   turn: number;
   said: string;
+  greeting: boolean; // the hidden message that opened the conversation, not a customer turn
   steps: StoryStep[];
   wrote: boolean;
   endedAt: string;
@@ -80,6 +81,7 @@ const textOf = (m: Message | undefined) =>
 export function turnStories(messages: Message[], wire: WireEntry[]): TurnStory[] {
   const byTurn = new Map<number, WireEntry>();
   for (const w of wire.filter(isStream).sort((a, b) => a.startedAt.localeCompare(b.startedAt))) byTurn.set(w.turn!, w);
+  const greeting = greetingTurn(messages);
   return [...byTurn.entries()].sort((a, b) => a[0] - b[0]).map(([turn, w]) => {
     const { steps: raw, events } = streamSteps(w);
     const agentMessage = messages.find((m) => m.turn === turn && m.role === "agent" && m.confirm);
@@ -96,7 +98,8 @@ export function turnStories(messages: Message[], wire: WireEntry[]): TurnStory[]
     ];
     return {
       turn,
-      said: textOf(messages.find((m) => m.turn === turn && m.role === "user")),
+      said: textOf(messages.filter((m) => m.turn === turn && m.role === "user").at(-1)),
+      greeting: turn === greeting,
       steps,
       wrote: steps.some((s) => s.kind === "write"),
       endedAt: new Date(Date.parse(w.startedAt) + (w.durationMs ?? 0)).toISOString(),
@@ -112,10 +115,12 @@ export interface Summary {
 }
 
 // The one-line summary over Behind the scenes; tokensOf gives a trace's total once Data 360 has it.
-export function storySummary(wire: WireEntry[], tokensOf: (traceId: string) => number | undefined): Summary {
+// The greeting turn's calls and tokens count; it isn't a turn, as in the All calls tiles.
+export function storySummary(wire: WireEntry[], tokensOf: (traceId: string) => number | undefined, greeting: number | null = null): Summary {
   const streams = streamsByTurn(wire);
   const known = streams.map((w) => tokensOf(turnStats(w).traceId ?? "")).filter((n): n is number => n !== undefined);
-  return { turns: streams.length, calls: wire.length, tokens: known.reduce((a, b) => a + b, 0), tokensPending: known.length < streams.length };
+  const turns = streams.filter((w) => w.turn !== greeting).length;
+  return { turns, calls: wire.length, tokens: known.reduce((a, b) => a + b, 0), tokensPending: known.length < streams.length };
 }
 
 // The finished turns whose Data 360 usage the summary needs, one per trace.

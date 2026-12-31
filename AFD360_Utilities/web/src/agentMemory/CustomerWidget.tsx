@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ArrowUp, Landmark, Loader2 } from "lucide-react";
+import { ArrowUp, Landmark, Loader2, MessageCirclePlus } from "lucide-react";
 import type { ConfirmDecision } from "../chat/ApprovalCard";
 import { Parts } from "../chat/MessageView";
 import { BANK_NAME, stripLead } from "../../../shared/memoryDemo";
@@ -8,7 +8,7 @@ import type { Message, Part } from "../../../shared/types";
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 const textOf = (m: Message) => m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join("");
 
-// What the customer sees: this session's thread with the bank, the next line to say, and the composer.
+// What the customer sees: this session's thread with the bank and the composer; Start conversation when none is live.
 export function CustomerWidget({
   first,
   messages,
@@ -16,7 +16,8 @@ export function CustomerWidget({
   orgId,
   myDomain,
   onConfirm,
-  suggestion,
+  onStart,
+  starting,
   input,
   onInput,
   onSend,
@@ -32,7 +33,8 @@ export function CustomerWidget({
   orgId: string;
   myDomain: string;
   onConfirm?: ConfirmDecision;
-  suggestion: string | null;
+  onStart?: () => void; // set when no conversation is live
+  starting: boolean;
   input: string;
   onInput: (text: string) => void;
   onSend: () => void;
@@ -63,7 +65,7 @@ export function CustomerWidget({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-5" aria-live="polite">
         {empty && (
           <div className="grid h-full place-items-center px-6 text-center">
-            <p className="text-sm text-ink-2">Pick a scenario above, or type as {first}.</p>
+            {onStart ? <StartButton onStart={onStart} starting={starting} first={first} /> : <p className="text-sm text-ink-2">Type as {first}.</p>}
           </div>
         )}
         {messages.map((m) => (
@@ -71,24 +73,20 @@ export function CustomerWidget({
         ))}
         {draft && (
           <div className="flex justify-start">
-            <div className="max-w-[88%] rounded-[20px_20px_20px_6px] bg-tint px-4 py-3 text-[15px] leading-relaxed text-ink">
+            <div className="max-w-[88%] rounded-[20px_20px_20px_6px] bg-tint wrap-anywhere px-4 py-3 text-[15px] leading-relaxed text-ink">
               {draft.length ? <Parts parts={draft} orgId={orgId} myDomain={myDomain} streaming /> : <Loader2 size={16} className="animate-spin text-ink-3" aria-label="Replying" />}
             </div>
+          </div>
+        )}
+        {!empty && onStart && (
+          <div className="grid place-items-center pt-3">
+            <StartButton onStart={onStart} starting={starting} first={first} />
           </div>
         )}
         {!empty && <div ref={end} />}
       </div>
 
       <div className="space-y-2 px-4 pb-4">
-        {suggestion && !busy && (
-          <button
-            onClick={() => onInput(suggestion)}
-            className="block max-w-full truncate rounded-full bg-tint px-3.5 py-1.5 text-left text-sm text-ink-2 hover:text-ink"
-            title={suggestion}
-          >
-            {suggestion}
-          </button>
-        )}
         {error && <p role="alert" className="rounded-xl bg-err/10 px-3 py-2 text-sm text-err">{error}</p>}
         {notice && <p className="rounded-xl bg-tint px-3 py-2 text-sm text-ink-2">{notice}</p>}
         <div className="flex items-end gap-2 rounded-[22px] bg-ground py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-action/40">
@@ -121,6 +119,22 @@ export function CustomerWidget({
   );
 }
 
+function StartButton({ onStart, starting, first }: { onStart: () => void; starting: boolean; first: string }) {
+  return (
+    <div className="space-y-2">
+      <button
+        onClick={onStart}
+        disabled={starting}
+        className="inline-flex items-center gap-2 rounded-full bg-action px-5 py-2.5 text-sm font-semibold text-action-ink shadow-card disabled:opacity-60"
+      >
+        {starting ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <MessageCirclePlus size={16} aria-hidden />}
+        {starting ? "Starting" : "Start conversation"}
+      </button>
+      <p className="text-xs text-ink-3">The agent greets {first} first.</p>
+    </div>
+  );
+}
+
 // One message: the customer's words on the right, the bank's reply (and any approval card) on the left.
 function Bubble({ message: m, orgId, myDomain, onConfirm }: { message: Message; orgId: string; myDomain: string; onConfirm?: ConfirmDecision }) {
   if (m.role === "user") {
@@ -138,7 +152,7 @@ function Bubble({ message: m, orgId, myDomain, onConfirm }: { message: Message; 
   }
   return (
     <div className="flex flex-col items-start gap-1">
-      <div className="max-w-[88%] rounded-[20px_20px_20px_6px] bg-tint px-4 py-3 text-[15px] leading-relaxed text-ink">
+      <div className="max-w-[88%] rounded-[20px_20px_20px_6px] bg-tint wrap-anywhere px-4 py-3 text-[15px] leading-relaxed text-ink">
         <Parts parts={m.parts} orgId={orgId} myDomain={myDomain} confirm={m.confirm} onConfirm={onConfirm} />
       </div>
       <time className="px-1 text-[11px] text-ink-3">{clock(m.createdAt)}</time>

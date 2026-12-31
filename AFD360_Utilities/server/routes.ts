@@ -10,7 +10,7 @@ import { turnUsage } from "./usage.ts";
 import { usageWireId } from "../shared/turnStats.ts";
 import { confirmAnswer } from "../shared/confirm.ts";
 import { SfError, forgetToken, getToken, sfJson } from "./salesforce.ts";
-import type { AppEvent, Conversation, CreateConversationInput, Message, OrgInput, Part, TurnUsageResult, WireEntry } from "../shared/types.ts";
+import type { AppEvent, Conversation, CreateConversationInput, Message, OrgInput, Part, SessionVariable, TurnUsageResult, WireEntry } from "../shared/types.ts";
 
 export const api = Router();
 
@@ -92,14 +92,20 @@ api.get("/conversations/:id/usage/:traceId", wrap(async (req): Promise<TurnUsage
   return { usage, wire: [...entries.values()] };
 }));
 
-async function openSession(c: Conversation, turn: number) {
-  const started = await startSession(c.orgId, c.agentId, c.bypassUser, (w) => store.upsertWire(c, w));
+async function openSession(c: Conversation, turn: number, variables: SessionVariable[] = []) {
+  const started = await startSession(c.orgId, c.agentId, c.bypassUser, (w) => store.upsertWire(c, w), variables);
   const now = new Date().toISOString();
   c.session = { id: started.sessionId, nextSequenceId: 1, startedAt: now, lastActivityAt: now };
   c.status = "live";
   const welcome = (started.messages ?? []).map((m) => m.message).filter(Boolean).join("\n\n");
   c.messages.push(note(welcome ? `**Session started.** ${welcome}` : "**Session started.**", turn));
 }
+
+// Only well-formed Text variables reach the Agent API.
+const textVariables = (value: unknown): SessionVariable[] =>
+  (Array.isArray(value) ? value : []).filter(
+    (v): v is SessionVariable => typeof v?.name === "string" && typeof v?.value === "string" && v?.type === "Text",
+  ).map(({ name, type, value }) => ({ name, type, value }));
 
 api.post("/conversations", wrap(async (req) => {
   const input = req.body as CreateConversationInput & { agentLabel: string; agentType: string };
@@ -121,7 +127,7 @@ api.post("/conversations", wrap(async (req) => {
     wire: [],
   };
   try {
-    await openSession(c, 0);
+    await openSession(c, 0, textVariables(input.variables));
   } catch (e) {
     c.messages.push(message("error", [{ kind: "text", markdown: `Could not start session: ${(e as Error).message}` }], 0));
   }

@@ -10,25 +10,26 @@ import { MemoryCards } from "./MemoryCards";
 import { MemoryTopBar, type MemoryView } from "./MemoryTopBar";
 import { MemoryWire } from "./MemoryWire";
 import { ScenarioList } from "./ScenarioList";
-import { SideSheet } from "./SideSheet";
+import { SidePanel } from "./SidePanel";
 import { StepsTab } from "./StepsTab";
 import { TimelineView } from "./TimelineView";
 import { TopicPanel } from "./TopicPanel";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
-import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, newMemoryIds, stripLead, turnSteps } from "../../../shared/memoryDemo";
+import { GREETING, KNOWN_CUSTOMERS, SCENARIOS, agentConversation, greetingTurn, isGreeting, newMemoryIds, sessionVariables, startFailure, stripLead, turnSteps } from "../../../shared/memoryDemo";
 import { stillExtracting, turnStories } from "../../../shared/memoryStory";
-import { guideProgress, sameLine, type MemorySession } from "../../../shared/memoryTimeline";
+import { guideProgress, type MemorySession } from "../../../shared/memoryTimeline";
 import { streamsByTurn } from "../../../shared/turnStats";
 import type { Agent, Conversation, OrgsResponse, WireEntry } from "../../../shared/types";
 
 const CUSTOMER_KEY = "afd360.memory.customer";
 const VIEW_KEY = "afd360.memory.view";
-const TAB_KEY = "afd360.memory.tab";
+const PANEL_KEY = "afd360.memory.panel";
 // Memories take about a minute to extract; look again at these seconds after a turn that wrote a note.
 const WATCH_EVERY_MS = 10_000; // extraction takes about a minute; keep asking until the memory shows
 
-export type MemoryTab = "steps" | "calls" | "memory";
+export type MemoryPanel = "calls" | "memory" | "statements" | "prompts";
+const PANELS: readonly MemoryPanel[] = ["calls", "memory", "statements", "prompts"];
 export type Arrival = { memoryId: string; at: number };
 
 const CUSTOMER_SCENARIOS = SCENARIOS.filter((s) => s.audience === "customer");
@@ -82,7 +83,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const [customer, setCustomer] = useState<Customer>(loadCustomer);
   // Every conversation with this customer since it was picked, oldest first; the last one is the widget's.
   const [convs, setConvs] = useState<{ conv: Conversation; startedAt: string }[]>([]);
-  const [parked, setParked] = useState(false); // New conversation was pressed; the next send starts one
+  const [starting, setStarting] = useState(false); // a session is being created for the greeting
   const [draft, setDraft] = useState<Draft | null>(null);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
@@ -96,11 +97,13 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const [waiting, setWaiting] = useState(false);
 
   const [view, setView] = useState<MemoryView>(() => loadChoice(VIEW_KEY, ["live", "timeline"], "live"));
-  const [tab, setTab] = useState<MemoryTab>(() => loadChoice(TAB_KEY, ["steps", "calls", "memory"], "steps"));
-  const [scenarioId, setScenarioId] = useState(CUSTOMER_SCENARIOS[0]!.id);
+  // The one side bar (All calls, Memory, Statements or Prompts), remembered across reloads.
+  const [panel, setPanel] = useState<MemoryPanel | null>(() => {
+    const v = localStorage.getItem(PANEL_KEY);
+    return PANELS.includes(v as MemoryPanel) ? (v as MemoryPanel) : null;
+  });
+  const [scenarioId, setScenarioId] = useState<string | null>(null);
   // Timeline's "N calls" link: All calls shows that conversation, scrolled to the turn, until the next send.
-  const [sheet, setSheet] = useState<"statements" | "prompts" | null>(null);
-  const closeSheet = useCallback(() => setSheet(null), []);
   const [callsAt, setCallsAt] = useState<{ session: number; turn: number } | null>(null);
 
   const epoch = useRef(0); // bumped when the customer or category changes, so late replies are dropped
@@ -108,6 +111,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const known = useRef<Set<string>>(new Set()); // Agent Memory conversations that existed before this chat
   const memConv = useRef<string | null>(null); // the Agent Memory conversation the agent wrote to
   const abort = useRef<AbortController | null>(null);
+  const startingEpoch = useRef<number | null>(null); // the epoch a start is running for, so a second click waits
 
   const addWire = useCallback((entries: WireEntry[]) => setExtra((w) => upsert(w, entries)), []);
   const updateConv = useCallback(
@@ -133,8 +137,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const arrivalsRef = useRef<Arrival[]>([]);
 
   const last = sessions.at(-1) ?? null;
-  const current = parked ? null : last; // the conversation the widget shows
-  const live = last?.conv.status === "live" && !parked;
+  const current = last; // the conversation the widget shows
+  const live = last?.conv.status === "live";
   const wire = current?.wire ?? extra;
   const callsOf = (callsAt && sessions[callsAt.session]) || current;
 
@@ -147,11 +151,17 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     localStorage.setItem(key, v);
     set(v);
   };
-  const onTab = choose<MemoryTab>(TAB_KEY, setTab);
   const onView = choose<MemoryView>(VIEW_KEY, setView);
+  const openPanel = useCallback((p: MemoryPanel | null) => {
+    if (p) localStorage.setItem(PANEL_KEY, p);
+    else localStorage.removeItem(PANEL_KEY);
+    setPanel(p);
+  }, []);
+  const togglePanel = (p: MemoryPanel) => openPanel(panel === p ? null : p);
+  const closePanel = useCallback(() => openPanel(null), [openPanel]);
   const openCalls = (session: number, turn: number) => {
     setCallsAt({ session, turn });
-    onTab("calls");
+    openPanel("calls");
     onView("live");
   };
 
@@ -230,7 +240,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
       abort.current?.abort();
       setConvs([]);
       setCallsAt(null);
-      setParked(false);
+      startingEpoch.current = null;
+      setStarting(false);
       setDraft(null);
       setInput("");
       setError("");
@@ -269,30 +280,95 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     reset(customer, cat, last?.conv ?? null);
   };
 
-  // Ends the live conversation but keeps it, and keeps watching for its memory, so Timeline can show it.
+  // Opens a session that knows the customer and sends the hidden greeting, so the agent's welcome is the first bubble.
+  // claimed: the caller (New conversation) already holds the start for this epoch.
+  const start = async (mine: number, claimed = false) => {
+    if (!claimed && startingEpoch.current === mine) return;
+    startingEpoch.current = mine;
+    setStarting(true);
+    setError("");
+    setCallsAt(null);
+    try {
+      if (!agent) return;
+      const startedAt = new Date().toISOString();
+      const before0 = await memory(() => memoryApi.conversations(orgId, customer.id));
+      if (epoch.current !== mine) return;
+      known.current = new Set((before0?.conversations ?? []).map((x) => x.id));
+      memConv.current = null;
+      const c = await api.createConversation({
+        orgId,
+        agentId: agent.id,
+        agentLabel: agent.label,
+        agentType: agent.agentType,
+        bypassUser: false,
+        variables: sessionVariables(customer),
+      });
+      if (epoch.current !== mine) {
+        api.endSession(c.id).catch(() => {});
+        return;
+      }
+      const failed = startFailure(c);
+      if (failed) {
+        setError(failed);
+        return;
+      }
+      setConvs((cs) => [...cs, { conv: c, startedAt }]);
+      await runTurn(c.id, { kind: "text", text: GREETING }, mine);
+    } catch (e) {
+      if (epoch.current === mine) setError((e as Error).message);
+    } finally {
+      if (startingEpoch.current === mine) {
+        startingEpoch.current = null;
+        setStarting(false);
+      }
+    }
+  };
+
+  // Ends the live conversation but keeps it, and keeps watching for its memory, so Timeline can show it; then greets
+  // in a new one.
   const newConversation = async () => {
-    if (!last || !live || draft) return;
-    setParked(true);
+    const mine = epoch.current;
+    if (!last || !live || draft || startingEpoch.current === mine) return;
+    startingEpoch.current = mine;
+    setStarting(true);
     setCallsAt(null);
     setInput("");
     setError("");
     memConv.current = null;
     const ended = await api.endSession(last.conv.id).catch(() => null);
+    if (epoch.current !== mine) return;
     updateConv(last.conv.id, (c) => ended ?? { ...c, status: "ended" });
+    await start(mine, true);
+  };
+
+  // Back to a blank start with this customer: every conversation, call and Timeline column goes, then the greeting.
+  const startOver = async () => {
+    if (draft || starting || !convs.length) return;
+    const done = reset(customer, category, last?.conv ?? null);
+    const mine = epoch.current;
+    // Claim the start now, so the blank chat shows Starting… rather than an enabled Start conversation while memories load.
+    startingEpoch.current = mine;
+    setStarting(true);
+    await done;
+    if (epoch.current === mine) return start(mine, true);
+    if (startingEpoch.current === mine) {
+      startingEpoch.current = null;
+      setStarting(false);
+    }
   };
 
   const fresh = useMemo(() => newMemoryIds(before, page?.memories ?? []), [before, page]);
   const first = customer.name.split(/\s+/)[0] ?? customer.name;
-  const scenario = CUSTOMER_SCENARIOS.find((s) => s.id === scenarioId) ?? CUSTOMER_SCENARIOS[0]!;
-  const progress = useMemo(() => guideProgress(scenario, stories.map((st) => ({ said: st.map((t) => t.said) }))), [scenario, stories]);
+  const scenario = CUSTOMER_SCENARIOS.find((s) => s.id === scenarioId) ?? null;
+  const progress = useMemo(
+    () => (scenario ? guideProgress(scenario, stories.map((st) => ({ said: st.map((t) => t.said) }))) : { earlier: false, today: false }),
+    [scenario, stories],
+  );
 
-  const messages = (current?.conv.messages ?? []).filter((m) => m.role !== "system");
-  // The guide's next unsaid line; today's waits for a conversation that doesn't already hold the earlier one.
-  const suggestion = !progress.earlier
-    ? (scenario.earlier[0] ?? null)
-    : progress.today || (current && stories.at(-1)?.some((t) => scenario.earlier.some((e) => sameLine(t.said, e))))
-      ? null
-      : scenario.today;
+  const thread = current?.conv.messages ?? [];
+  const greeted = greetingTurn(thread);
+  // The hidden greeting message isn't shown: the agent's welcome is the first bubble.
+  const messages = thread.filter((m) => m.role !== "system" && !isGreeting(m));
   const said = useMemo(() => {
     const out: Record<number, string> = {};
     for (const m of callsOf?.conv.messages ?? []) if (m.role === "user") out[m.turn] = stripLead(m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join(""));
@@ -337,32 +413,11 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
 
   const send = async () => {
     const text = input.trim();
-    if (!text || draft || !agent) return;
+    if (!text || draft || !live) return;
     setError("");
     setCallsAt(null);
-    const mine = epoch.current;
-    let id = live ? last!.conv.id : null;
-    let text2 = text;
-    try {
-      if (!id) {
-        // The first message names the customer, because the session carries no variables.
-        const startedAt = new Date().toISOString();
-        known.current = new Set();
-        const before0 = await memory(() => memoryApi.conversations(orgId, customer.id));
-        known.current = new Set((before0?.conversations ?? []).map((x) => x.id));
-        memConv.current = null;
-        const c = await api.createConversation({ orgId, agentId: agent.id, agentLabel: agent.label, agentType: agent.agentType, bypassUser: false });
-        if (epoch.current !== mine) return;
-        setConvs((cs) => [...cs, { conv: c, startedAt }]);
-        setParked(false);
-        id = c.id;
-        text2 = firstMessage(customer.id, text);
-      }
-      setInput("");
-      await runTurn(id, { kind: "text", text: text2 }, mine);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+    setInput("");
+    await runTurn(last!.conv.id, { kind: "text", text }, epoch.current);
   };
 
   // The customer's answer to the agent's approval card, sent as its own turn.
@@ -417,33 +472,69 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   // A statement or scenario line fills the composer on Live, where the composer is.
   const insert = (text: string) => {
     setInput(text);
-    setSheet(null);
     onView("live");
   };
   const owner = { name: customer.name, id: customer.id };
-  const canSend = Boolean(input.trim()) && !busy && Boolean(agent);
+  const panelTitles: Record<MemoryPanel, string> = { calls: "All calls", memory: "Memory", statements: `What ${first} might say`, prompts: "Prompts" };
+  const sidePanel = (docked: boolean) =>
+    panel && (
+      <SidePanel title={panelTitles[panel]} docked={docked} onClose={closePanel}>
+        {panel === "calls" ? (
+          <MemoryWire
+            wire={callsOf?.wire ?? wire}
+            conversationId={callsOf?.conv.id ?? null}
+            said={said}
+            extracting={waiting}
+            onWire={addWire}
+            scrollToTurn={callsAt?.turn}
+            greetingTurn={greetingTurn(callsOf?.conv.messages ?? [])}
+          />
+        ) : panel === "memory" ? (
+          <MemoryCards
+            memories={page?.memories ?? null}
+            total={page?.totalCount ?? 0}
+            fresh={fresh}
+            category={category}
+            onCategory={changeCategory}
+            loading={loadingMemories}
+            waiting={waiting}
+            onRefresh={refreshMemories}
+            hasMore={Boolean(page?.nextPageToken)}
+            onMore={moreMemories}
+          />
+        ) : (
+          <div className="flex h-full min-h-0 flex-col px-5 pb-5">
+            {panel === "statements" ? <TopicPanel onInsert={insert} /> : <ScenarioList owner={owner} onInsert={insert} />}
+          </div>
+        )}
+      </SidePanel>
+    );
+  const canSend = Boolean(input.trim()) && !busy && !starting && live;
 
   return (
     <div className="memory-look flex h-full min-w-0 flex-col overflow-hidden px-6 pb-5">
       <MemoryTopBar
         orgId={orgId}
         customer={customer}
-        busy={busy}
+        busy={busy || starting}
         onPick={pick}
         append={addWire}
         agentLabel={config ? (agent?.label ?? config.agent) : null}
         live={live}
         view={view}
         onView={onView}
-        onStatements={() => setSheet("statements")}
-        onPrompts={() => setSheet("prompts")}
-        sheet={sheet}
+        onStatements={() => togglePanel("statements")}
+        onPrompts={() => togglePanel("prompts")}
+        panel={panel === "statements" || panel === "prompts" ? panel : null}
         onNewConversation={newConversation}
+        onStartOver={startOver}
+        canStartOver={convs.length > 0 && !busy && !starting}
       />
-      <GuideBar scenarios={CUSTOMER_SCENARIOS} scenario={scenario} onScenario={setScenarioId} progress={progress} first={first} />
 
       {view === "live" ? (
-        <div className="grid min-h-0 flex-1 grid-cols-[360px_minmax(0,1fr)] gap-6 xl:grid-cols-[432px_minmax(0,1fr)]">
+        <div
+          className={`grid min-h-0 flex-1 grid-cols-[360px_minmax(0,1fr)] gap-6 xl:grid-cols-[432px_minmax(0,1fr)] ${panel ? "min-[1400px]:grid-cols-[380px_minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-cols-[432px_minmax(0,1fr)_minmax(0,1fr)]" : ""}`}
+        >
           <CustomerWidget
             first={first}
             messages={messages}
@@ -451,7 +542,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
             orgId={orgId}
             myDomain={myDomain}
             onConfirm={live && !draft ? decide : undefined}
-            suggestion={suggestion}
+            onStart={!live && !draft && agent ? () => start(epoch.current) : undefined}
+            starting={starting}
             input={input}
             onInput={setInput}
             onSend={send}
@@ -462,48 +554,20 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
             footnote={`Sends to ${config?.agent ?? "the agent"}, which may record a note for ${first} in the org.`}
           />
 
-          <BehindTheScenes
-            wire={wire}
-            conversationId={current?.conv.id ?? null}
-            onWire={addWire}
-            tab={tab}
-            onTab={onTab}
-            newMemories={fresh.size}
-            steps={<StepsTab sessions={current ? stories : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories} />}
-            calls={
-              <MemoryWire
-                wire={callsOf?.wire ?? wire}
-                conversationId={callsOf?.conv.id ?? null}
-                said={said}
-                extracting={waiting}
-                onWire={addWire}
-                scrollToTurn={callsAt?.turn}
-              />
-            }
-            memory={
-              <MemoryCards
-                memories={page?.memories ?? null}
-                total={page?.totalCount ?? 0}
-                fresh={fresh}
-                category={category}
-                onCategory={changeCategory}
-                loading={loadingMemories}
-                waiting={waiting}
-                onRefresh={refreshMemories}
-                hasMore={Boolean(page?.nextPageToken)}
-                onMore={moreMemories}
-              />
-            }
-          />
+          <BehindTheScenes wire={wire} conversationId={current?.conv.id ?? null} onWire={addWire} panel={panel} onPanel={togglePanel} newMemories={fresh.size} greetingTurn={greeted}>
+            <StepsTab sessions={current ? stories : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories}
+              guide={<GuideBar scenarios={CUSTOMER_SCENARIOS} scenario={scenario} onScenario={setScenarioId} progress={progress} first={first} />}
+            />
+          </BehindTheScenes>
+
+          {panel && sidePanel(true)}
         </div>
       ) : (
-        <TimelineView sessions={sessions} stories={stories} arrivals={arrivals} first={first} agentLabel={agent?.label ?? config?.agent ?? "Agent"} onCalls={openCalls} />
-      )}
-
-      {sheet && (
-        <SideSheet title={sheet === "statements" ? `What ${first} might say` : "Prompts"} onClose={closeSheet}>
-          {sheet === "statements" ? <TopicPanel onInsert={insert} /> : <ScenarioList owner={owner} onInsert={insert} />}
-        </SideSheet>
+        <>
+          <TimelineView sessions={sessions} stories={stories} arrivals={arrivals} first={first} agentLabel={agent?.label ?? config?.agent ?? "Agent"} onCalls={openCalls} />
+          {/* Timeline needs the width, so Statements and Prompts slide over it. */}
+          {(panel === "statements" || panel === "prompts") && sidePanel(false)}
+        </>
       )}
     </div>
   );
