@@ -177,7 +177,8 @@ describe("turn steps", () => {
 
   it("sums only the tokens that have landed and says how many turns they cover", () => {
     const k = wireKpis(wire, (t) => (t === "t1" ? 1200 : undefined));
-    expect(k).toMatchObject({ tokens: 1200, tokenTurns: 1 });
+    expect(k).toMatchObject({ tokens: 1200, tokenTurns: 1, tokensPending: true });
+    expect(wireKpis(wire, () => 600)).toMatchObject({ tokens: 1200, tokenTurns: 2, tokensPending: false });
   });
 
   it("lists the requests a turn carried out, without counting them as memory writes", () => {
@@ -191,9 +192,10 @@ describe("turn steps", () => {
     expect(wireKpis([], () => undefined)).toMatchObject({ turns: 0, calls: 0, avgReplyMs: null, tokens: 0 });
   });
 
-  it("leaves the greeting out of turns, replies and tokens but still counts its calls", () => {
+  it("leaves the greeting out of turns and replies but counts its calls and tokens", () => {
     const k = wireKpis(wire, (t) => (t === "t1" ? 1200 : undefined), 1);
-    expect(k).toMatchObject({ turns: 1, calls: 3, avgReplyMs: 4000, tokens: 0, tokenTurns: 0 });
+    expect(k).toMatchObject({ turns: 1, calls: 3, avgReplyMs: 4000, tokens: 1200, tokenTurns: 1, tokensPending: true });
+    expect(wireKpis(wire.slice(0, 2), () => 900, 1)).toMatchObject({ turns: 0, tokens: 900, tokensPending: false });
   });
 });
 

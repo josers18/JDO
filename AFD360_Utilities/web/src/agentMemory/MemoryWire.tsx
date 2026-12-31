@@ -96,7 +96,7 @@ export function MemoryWire({
 }
 
 function Kpis({ k }: { k: WireKpis }) {
-  const partial = k.tokenTurns < k.turns;
+  const partial = k.tokensPending;
   const items: [string, string, React.ReactNode][] = [
     ["Turns", String(k.turns), <MessagesSquare size={13} />],
     ["Calls", String(k.calls), <Activity size={13} />],

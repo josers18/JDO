@@ -517,17 +517,18 @@ export interface WireKpis {
   memoryWrites: number; // the agent's write steps
   avgReplyMs: number | null;
   tokens: number;
-  tokenTurns: number; // turns whose usage has landed, so the total can say it is partial
+  tokenTurns: number; // streams whose usage has landed, the greeting's included
+  tokensPending: boolean; // some stream's usage hasn't landed yet, so the total is partial
 }
 
 // The numbers at the top of All calls; tokensOf gives a trace's total once Data 360 has it. The greeting turn's calls
-// count, but it isn't one of the customer's turns, replies or token totals.
+// and tokens count, but it isn't one of the customer's turns or replies.
 export function wireKpis(wire: WireEntry[], tokensOf: (traceId: string) => number | undefined, greeting: number | null = null): WireKpis {
   const streams = streamsByTurn(wire);
   const turns = streams.filter((w) => w.turn !== greeting);
   const steps = streams.flatMap((w) => turnSteps(w).steps);
   const replies = turns.map((w) => w.durationMs).filter((n): n is number => typeof n === "number");
-  const tokenList = turns.map((w) => tokensOf(turnStats(w).traceId ?? "")).filter((n): n is number => n !== undefined);
+  const tokenList = streams.map((w) => tokensOf(turnStats(w).traceId ?? "")).filter((n): n is number => n !== undefined);
   return {
     turns: turns.length,
     calls: wire.length,
@@ -536,5 +537,6 @@ export function wireKpis(wire: WireEntry[], tokensOf: (traceId: string) => numbe
     avgReplyMs: replies.length ? replies.reduce((a, b) => a + b, 0) / replies.length : null,
     tokens: tokenList.reduce((a, b) => a + b, 0),
     tokenTurns: tokenList.length,
+    tokensPending: tokenList.length < streams.length,
   };
 }
