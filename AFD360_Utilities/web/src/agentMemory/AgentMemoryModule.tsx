@@ -346,8 +346,15 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     if (draft || starting || !convs.length) return;
     const done = reset(customer, category, last?.conv ?? null);
     const mine = epoch.current;
+    // Claim the start now, so the blank chat shows Starting… rather than an enabled Start conversation while memories load.
+    startingEpoch.current = mine;
+    setStarting(true);
     await done;
-    if (epoch.current === mine) start(mine);
+    if (epoch.current === mine) return start(mine, true);
+    if (startingEpoch.current === mine) {
+      startingEpoch.current = null;
+      setStarting(false);
+    }
   };
 
   const fresh = useMemo(() => newMemoryIds(before, page?.memories ?? []), [before, page]);
