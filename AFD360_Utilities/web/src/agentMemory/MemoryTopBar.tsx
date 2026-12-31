@@ -48,7 +48,7 @@ export function MemoryTopBar({
   canStartOver: boolean;
 }) {
   return (
-    <header className="flex flex-wrap items-center gap-x-3.5 gap-y-2 py-3.5">
+    <header data-panel-anchor className="flex flex-wrap items-center gap-x-3.5 gap-y-2 py-3.5">
       <span aria-hidden className="grid size-[38px] shrink-0 place-items-center rounded-full bg-sent-chip text-sm font-bold text-sent-ink">
         {initials(customer.name)}
       </span>

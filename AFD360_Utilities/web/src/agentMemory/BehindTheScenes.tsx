@@ -35,7 +35,7 @@ export function BehindTheScenes({
     : null;
   return (
     <section aria-label="Behind the scenes" className="flex min-h-0 flex-col overflow-hidden rounded-[24px] bg-surface shadow-[var(--shadow-soft)]">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-6 pb-4 pt-5">
+      <header data-panel-anchor className="flex flex-wrap items-center justify-between gap-3 px-6 pb-4 pt-5">
         <div className="min-w-0">
           <h1 className="text-lg font-semibold text-ink">Behind the scenes</h1>
           {summary && <p className="mt-0.5 font-mono text-xs text-ink-3">{summary}</p>}
