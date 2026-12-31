@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Send } from "lucide-react";
 import { AgentMemoryError, api, memoryApi, streamTurn, type TurnRequest } from "../api";
 import type { ConfirmDecision } from "../chat/ApprovalCard";
-import { AgentCard, MessageView, Parts } from "../chat/MessageView";
-import { CardHead, Chip } from "../chat/CardHead";
 import { applyEvent, draftParts, type Draft } from "../chat/draft";
 import { rememberCustomer, type Customer } from "./CustomerSearch";
+import { CustomerWidget } from "./CustomerWidget";
 import { GuideBar } from "./GuideBar";
 import { MemoryCards } from "./MemoryCards";
 import { MemoryTopBar, type MemoryView } from "./MemoryTopBar";
@@ -14,9 +12,9 @@ import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
 import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, newMemoryIds, stripLead, turnSteps, writeBlock } from "../../../shared/memoryDemo";
 import { STALL_MS, turnStories } from "../../../shared/memoryStory";
-import { guideProgress, type MemorySession } from "../../../shared/memoryTimeline";
+import { guideProgress, sameLine, type MemorySession } from "../../../shared/memoryTimeline";
 import { streamsByTurn } from "../../../shared/turnStats";
-import type { Agent, Conversation, Message, OrgsResponse, WireEntry } from "../../../shared/types";
+import type { Agent, Conversation, OrgsResponse, WireEntry } from "../../../shared/types";
 
 const CUSTOMER_KEY = "afd360.memory.customer";
 const VIEW_KEY = "afd360.memory.view";
@@ -100,7 +98,6 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const known = useRef<Set<string>>(new Set()); // Agent Memory conversations that existed before this chat
   const memConv = useRef<string | null>(null); // the Agent Memory conversation the agent wrote to
   const abort = useRef<AbortController | null>(null);
-  const end = useRef<HTMLDivElement>(null);
 
   const addWire = useCallback((entries: WireEntry[]) => setExtra((w) => upsert(w, entries)), []);
   const updateConv = useCallback(
@@ -267,16 +264,18 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const progress = useMemo(() => guideProgress(scenario, stories.map((st) => ({ said: st.map((t) => t.said) }))), [scenario, stories]);
 
   const messages = (current?.conv.messages ?? []).filter((m) => m.role !== "system");
+  // The guide's next unsaid line; today's waits for a conversation that doesn't already hold the earlier one.
+  const suggestion = !progress.earlier
+    ? (scenario.earlier[0] ?? null)
+    : progress.today || (current && stories.at(-1)?.some((t) => scenario.earlier.some((e) => sameLine(t.said, e))))
+      ? null
+      : scenario.today;
   const said = useMemo(() => {
     const out: Record<number, string> = {};
     for (const m of current?.conv.messages ?? []) if (m.role === "user") out[m.turn] = stripLead(m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join(""));
     return out;
   }, [current?.conv.messages]);
-  const streams = useMemo(() => streamsByTurn(current?.conv.wire ?? []), [current?.conv.wire]);
 
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, draft]);
 
   // After a turn: read what Agent Memory captured, then the memories; if the agent wrote a note, watch for the new memory.
   const afterTurn = async (c: Conversation, mine: number) => {
@@ -416,61 +415,27 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
 
       {view === "live" ? (
         <div className="grid min-h-0 flex-1 grid-cols-[360px_minmax(0,1fr)] gap-6 xl:grid-cols-[432px_minmax(0,1fr)]">
-          <section aria-label={`What ${first} sees`} className="flex min-h-0 flex-col overflow-hidden rounded-[24px] bg-surface shadow-[var(--shadow-widget)]">
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
-              {messages.length === 0 && !draft && (
-                <div className="grid h-full place-items-center px-6 text-center">
-                  <p className="text-sm text-ink-2">Pick a scenario above, or type as {first}.</p>
-                </div>
-              )}
-              {messages.map((m) => (
-                <Turn
-                  key={m.id}
-                  message={m}
-                  first={first}
-                  streams={streams}
-                  agentLabel={agent?.label ?? config?.agent ?? "Agent"}
-                  orgId={orgId}
-                  myDomain={myDomain}
-                  onConfirm={live && !draft ? decide : undefined}
-                />
-              ))}
-              {draft && (
-                <AgentCard label={agent?.label ?? "Agent"} streaming>
-                  <Parts parts={draftParts(draft)} orgId={orgId} myDomain={myDomain} streaming />
-                </AgentCard>
-              )}
-              <div ref={end} />
-            </div>
-            <div className="p-3 pt-0">
-              {error && <p role="alert" className="mb-2 rounded-lg bg-err/10 px-3 py-2 text-sm text-err">{error}</p>}
-              {agentMissing && <p className="mb-2 rounded-lg bg-tint px-3 py-2 text-sm text-ink-2">The agent {config?.agent} isn't in this org's agent list.</p>}
-              <div className="flex items-end gap-2 rounded-xl bg-tint p-2">
-                <textarea
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      send();
-                    }
-                  }}
-                  rows={2}
-                  aria-label={`Message as ${first}`}
-                  placeholder={`Say something as ${first}`}
-                  className="min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] text-ink outline-none"
-                />
-                <button onClick={send} disabled={!canSend} className="flex items-center gap-2 rounded-xl bg-action px-4 py-2.5 text-sm font-semibold text-action-ink disabled:opacity-50">
-                  {busy ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} Send
-                </button>
-              </div>
-              <p className="mt-1.5 px-1 text-xs text-ink-3">
-                {blocked
-                  ? `Writes are off for ${first}. ${blocked} Pick another customer to send.`
-                  : `Sends to ${config?.agent ?? "the agent"}, which may record a note for ${first} in the org.`}
-              </p>
-            </div>
-          </section>
+          <CustomerWidget
+            first={first}
+            messages={messages}
+            draft={draft ? draftParts(draft) : null}
+            orgId={orgId}
+            myDomain={myDomain}
+            onConfirm={live && !draft ? decide : undefined}
+            suggestion={suggestion}
+            input={input}
+            onInput={setInput}
+            onSend={send}
+            canSend={canSend}
+            busy={busy}
+            error={error}
+            notice={agentMissing ? `The agent ${config?.agent} isn't in this org's agent list.` : ""}
+            footnote={
+              blocked
+                ? `Writes are off for ${first}. ${blocked} Pick another customer to send.`
+                : `Sends to ${config?.agent ?? "the agent"}, which may record a note for ${first} in the org.`
+            }
+          />
 
           <section aria-label="Behind the scenes" className="min-h-0 overflow-y-auto rounded-[24px] bg-surface shadow-[var(--shadow-soft)]">
             {behind.tab === "calls" && (
@@ -494,49 +459,6 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
         </div>
       ) : (
         <section aria-label="Timeline" className="min-h-0 flex-1 rounded-[24px] bg-surface shadow-[var(--shadow-soft)]" />
-      )}
-    </div>
-  );
-}
-
-// One message in the thread: the customer's words as sent, or the agent's reply with what it did.
-function Turn({
-  message: m,
-  first,
-  streams,
-  agentLabel,
-  orgId,
-  myDomain,
-  onConfirm,
-}: {
-  message: Message;
-  first: string;
-  streams: WireEntry[];
-  agentLabel: string;
-  orgId: string;
-  myDomain: string;
-  onConfirm?: ConfirmDecision;
-}) {
-  if (m.role === "user") {
-    const text = stripLead(m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join(""));
-    return (
-      <article className="ml-[8%] rounded-2xl border border-sent-line bg-[color-mix(in_oklab,var(--sent)_45%,var(--surface))] px-[18px] pb-4 pt-3.5 shadow-card">
-        <CardHead lane="sent" who={first} time={new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })} />
-        <div className="whitespace-pre-wrap break-words text-[15px] font-medium leading-relaxed text-sent-ink">{text}</div>
-      </article>
-    );
-  }
-  const stream = streams.find((w) => w.turn === m.turn);
-  const steps = stream ? turnSteps(stream) : null;
-  return (
-    <div className="space-y-1.5">
-      <MessageView message={m} agentLabel={agentLabel} orgId={orgId} myDomain={myDomain} onConfirm={onConfirm} />
-      {m.role === "agent" && steps && (steps.read || steps.wrote || steps.actions.length > 0) && (
-        <div className="mr-[4%] flex flex-wrap gap-1.5 px-1">
-          {steps.read && <Chip tone="recv">Read customer context</Chip>}
-          {steps.actions.map((a) => <Chip key={a} tone="sent">{a}</Chip>)}
-          {steps.wrote && <Chip tone="sent">Saved a note to memory</Chip>}
-        </div>
       )}
     </div>
   );

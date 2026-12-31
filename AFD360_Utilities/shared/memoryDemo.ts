@@ -353,6 +353,9 @@ export interface KnownCustomer {
   writeBlock?: string;
 }
 
+// The bank the customer widget stands in for; Customer_Context_Agent speaks for Cumulus.
+export const BANK_NAME = "Cumulus Bank";
+
 // The finsdc3 rehearsal customers. The three IDs differ by one character and are all person Accounts.
 export const KNOWN_CUSTOMERS: KnownCustomer[] = [
   { id: "001am00000qvjsGAAQ", name: "Nigel E Morris" },
