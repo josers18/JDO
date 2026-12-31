@@ -9,8 +9,8 @@ const call = (id: string, turn: number, at: string, label = "Send message (strea
   id, turn, label, startedAt: at, method: "POST", url, requestHeaders: {}, status: 200,
 });
 const step = (kind: StoryStep["kind"], title: string, pack?: string): StoryStep => ({ id: title, kind, title, pack, durationMs: 100 });
-const story = (turn: number, said: string, steps: StoryStep[], endedAt: string): TurnStory => ({
-  turn, said, steps: [step("call", "Send message"), ...steps], wrote: steps.some((s) => s.kind === "write"), endedAt,
+const story = (turn: number, said: string, steps: StoryStep[], endedAt: string, greeting = false): TurnStory => ({
+  turn, said, greeting, steps: [step("call", "Send message"), ...steps], wrote: steps.some((s) => s.kind === "write"), endedAt,
 });
 
 const first = {
@@ -95,5 +95,24 @@ describe("guideProgress", () => {
 
   it("never ticks banker scenarios", () => {
     expect(guideProgress(banker, [{ said: [banker.today] }, { said: [banker.today] }])).toEqual({ earlier: false, today: false });
+  });
+});
+
+describe("timelineColumns with a greeting", () => {
+  const greeted = {
+    startedAt: "2026-12-31T10:00:00.000Z",
+    stories: [story(1, "[conversation started]", [], "2026-12-31T10:00:02.000Z", true), story(2, "Hi", [], "2026-12-31T10:00:09.000Z")],
+    wire: [call("s", 0, "2026-12-31T10:00:00.000Z", "Start session", "https://x/sessions"), call("g", 1, "2026-12-31T10:00:01.000Z"), call("h", 2, "2026-12-31T10:00:05.000Z")],
+  };
+
+  it("leaves the greeting out and numbers the customer's first turn 1", () => {
+    const cols = timelineColumns([greeted], [[]], {});
+    expect(cols.map((c) => ({ turn: c.turn, shown: c.shown, newConversation: c.newConversation }))).toEqual([{ turn: 2, shown: 1, newConversation: false }]);
+    expect(cols[0].calls).toBe(3);
+  });
+
+  it("marks a new conversation on its first turn after the greeting", () => {
+    const cols = timelineColumns([greeted, greeted], [[], []], {});
+    expect(cols.map((c) => [c.session, c.newConversation])).toEqual([[0, false], [1, true]]);
   });
 });

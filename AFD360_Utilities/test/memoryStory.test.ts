@@ -97,6 +97,15 @@ describe("turnStories", () => {
   });
 });
 
+describe("turnStories after a failed greeting", () => {
+  it("tells the customer's first message, not the greeting, when both landed in turn 1", () => {
+    const failed: Message = { id: "e1", role: "error", turn: 1, createdAt: "", parts: [{ kind: "text", markdown: "Agent API 500" }] };
+    const messages = [user(1, "[conversation started]"), failed, { ...user(1, "I lost my card"), id: "u1b" }, agent(1)];
+    const [story] = turnStories(messages, [stream("w1", 1, [inform(10)])]);
+    expect(story).toMatchObject({ turn: 1, said: "I lost my card", greeting: false });
+  });
+});
+
 describe("storySummary", () => {
   const usage = { ...stream("u1", 1, undefined), url: "https://x/ssot/query-sql", label: "Turn usage" };
   const second = (trace: string) => stream("w2", 2, [{ ...progress(0, "Loading customer context..."), data: { ...progress(0, "").data, traceId: trace } }], "2026-12-31T10:01:00.000Z");
@@ -115,6 +124,13 @@ describe("storySummary", () => {
   it("has no turns or tokens before the first message", () => {
     expect(storySummary([usage, usage], () => undefined)).toEqual({ turns: 0, calls: 2, tokens: 0, tokensPending: false });
   });
+
+  it("leaves the greeting out of turns but counts its calls and tokens", () => {
+    const wire = [stream("w1", 1, [inform(10)]), second("trace-2")];
+    const s = storySummary(wire, (trace) => (trace === "trace-1" ? 1_000 : undefined), 1);
+    expect(s).toEqual({ turns: 1, calls: 2, tokens: 1_000, tokensPending: true });
+    expect(storySummary(wire.slice(0, 1), () => 1_000, 1)).toEqual({ turns: 0, calls: 1, tokens: 1_000, tokensPending: false });
+  });
 });
 
 describe("usageTargets", () => {
@@ -128,7 +144,7 @@ describe("usageTargets", () => {
 
 describe("sessionExtractions", () => {
   const extractions = (st: TurnStory[], arrivals: { memoryId: string; at: number }[], now: number) => sessionExtractions([st], arrivals, now)[0];
-  const story = (turn: number, wrote: boolean, endedAt: string): TurnStory => ({ turn, said: "", steps: [], wrote, endedAt });
+  const story = (turn: number, wrote: boolean, endedAt: string): TurnStory => ({ turn, said: "", greeting: false, steps: [], wrote, endedAt });
   const t0 = Date.parse("2026-12-31T10:00:00.000Z");
   const stories = [story(1, true, "2026-12-31T10:00:00.000Z"), story(2, false, "2026-12-31T10:01:00.000Z"), story(3, true, "2026-12-31T10:02:00.000Z")];
 
@@ -171,5 +187,13 @@ describe("sessionExtractions", () => {
   it("stalls a running turn after STALL_MS", () => {
     const got = extractions([story(1, true, "2026-12-31T10:00:00.000Z")], [], t0 + STALL_MS);
     expect(got).toEqual([{ turn: 1, state: "stalled", elapsedMs: STALL_MS }]);
+  });
+});
+
+describe("greeting story", () => {
+  it("marks the turn that started the conversation", () => {
+    const wire = [stream("w1", 1, [inform(100), end(200)]), stream("w2", 2, [inform(100), end(200)], "2026-12-31T10:01:00.000Z")];
+    const stories = turnStories([user(1, "[conversation started]"), user(2, "Hi")], wire);
+    expect(stories.map((s) => s.greeting)).toEqual([true, false]);
   });
 });

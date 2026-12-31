@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { getOrgCredentials } from "./orgStore.ts";
 import { AGENT_API, restUrl, sfJson, sfStream } from "./salesforce.ts";
 import type { WireSink } from "./wire.ts";
-import type { Agent } from "../shared/types.ts";
+import type { Agent, SessionVariable } from "../shared/types.ts";
 
 export async function listAgents(orgId: string, wire?: WireSink): Promise<Agent[]> {
   const { myDomain } = getOrgCredentials(orgId);
@@ -28,7 +28,7 @@ export async function listAgents(orgId: string, wire?: WireSink): Promise<Agent[
   }));
 }
 
-export async function startSession(orgId: string, agentId: string, bypassUser: boolean, wire: WireSink) {
+export async function startSession(orgId: string, agentId: string, bypassUser: boolean, wire: WireSink, variables: SessionVariable[] = []) {
   const { myDomain } = getOrgCredentials(orgId);
   return sfJson<{ sessionId: string; messages?: { type: string; message?: string }[] }>({
     orgId,
@@ -40,6 +40,7 @@ export async function startSession(orgId: string, agentId: string, bypassUser: b
       instanceConfig: { endpoint: myDomain },
       streamingCapabilities: { chunkTypes: ["Text", "LightningChunk"] },
       bypassUser,
+      ...(variables.length ? { variables } : {}),
     },
     turn: 0,
     wire,

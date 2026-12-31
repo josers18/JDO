@@ -1,5 +1,5 @@
-import type { WireEntry } from "./types.ts";
-import { turnStats, type StepTiming } from "./turnStats.ts";
+import type { Conversation, Message, SessionVariable, WireEntry } from "./types.ts";
+import { streamsByTurn, turnStats, type StepTiming } from "./turnStats.ts";
 
 // What a customer might say in a demo, by scenario. Picking one fills the message box. Each line is one fact the agent
 // can keep, so the lines stay first-person and specific; Recall and Corrections are the ones that test memory itself.
@@ -361,11 +361,40 @@ export const KNOWN_CUSTOMERS: KnownCustomer[] = [
   { id: "001am00000qvjsCAAQ", name: "Rachel E Morris" },
 ];
 
-// The Customer_Context_Agent learns who the conversation is about from the Individual ID in the message, and keeps one
-// customer per conversation, so the first message names the customer.
+// Customer_Context_Agent v16 learns the customer from these session variables; it greets them by first name.
+export const sessionVariables = (c: { id: string; name: string }): SessionVariable[] => [
+  { name: "individual_id", type: "Text", value: c.id },
+  { name: "customer_first_name", type: "Text", value: c.name.trim().split(/\s+/)[0] ?? "" },
+];
+
+// The hidden first message of a conversation: the agent answers it with the greeting.
+export const GREETING = "[conversation started]";
+
+// Why a new conversation can't be greeted: the server hands back an ended conversation, with an error message, when
+// the Agent API session didn't open. Null when it opened.
+export const startFailure = (c: Pick<Conversation, "status" | "messages">): string | null => {
+  if (c.status === "live") return null;
+  const why = c.messages.filter((m) => m.role === "error").at(-1);
+  return why?.parts.flatMap((p) => (p.kind === "text" ? [p.markdown] : [])).join("\n").trim() || "Could not start the conversation.";
+};
+
+// Before v16 the first message named the customer with this prefix; the agent still accepts it, and old history has it.
 const LEAD = "Individual ID ";
 export const firstMessage = (ownerId: string, text: string) => `${LEAD}${ownerId}. ${text}`;
 export const stripLead = (text: string) => text.replace(/^Individual ID [A-Za-z0-9]{15,18}\. /, "");
+
+const userText = (m: Message) => stripLead(m.parts.flatMap((p) => (p.kind === "text" ? [p.markdown] : [])).join("\n").trim()).trim();
+// The hidden greeting message itself, known by its text: a failed greeting shares its turn with the customer's first message.
+export const isGreeting = (m: Message) => m.role === "user" && userText(m) === GREETING;
+// The turn that opened the conversation with the hidden greeting message, if this conversation has one. If the greeting
+// failed, the server reuses its turn for the customer's first message, and that turn is the customer's.
+export const greetingTurn = (messages: Message[]): number | null => {
+  const turn = messages.find(isGreeting)?.turn;
+  if (turn === undefined) return null;
+  return messages.some((m) => m.turn === turn && m.role === "user" && !isGreeting(m)) ? null : turn;
+};
+// Turn numbers as the customer sees them: the greeting isn't one of their turns.
+export const shownTurn = (turn: number, greeting: number | null) => (greeting !== null && turn > greeting ? turn - 1 : turn);
 
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
@@ -487,4 +516,35 @@ export function agentConversation(known: ReadonlySet<string>, list: { id: string
   const fresh = list.filter((c) => !known.has(c.id));
   fresh.sort((a, b) => (b.startTime ?? "").localeCompare(a.startTime ?? ""));
   return fresh[0]?.id ?? null;
+}
+
+export interface WireKpis {
+  turns: number;
+  calls: number;
+  contextReads: number; // the agent's read steps, plus any direct get-context call
+  memoryWrites: number; // the agent's write steps
+  avgReplyMs: number | null;
+  tokens: number;
+  tokenTurns: number; // streams whose usage has landed, the greeting's included
+  tokensPending: boolean; // some stream's usage hasn't landed yet, so the total is partial
+}
+
+// The numbers at the top of All calls; tokensOf gives a trace's total once Data 360 has it. The greeting turn's calls
+// and tokens count, but it isn't one of the customer's turns or replies.
+export function wireKpis(wire: WireEntry[], tokensOf: (traceId: string) => number | undefined, greeting: number | null = null): WireKpis {
+  const streams = streamsByTurn(wire);
+  const turns = streams.filter((w) => w.turn !== greeting);
+  const steps = streams.flatMap((w) => turnSteps(w).steps);
+  const replies = turns.map((w) => w.durationMs).filter((n): n is number => typeof n === "number");
+  const tokenList = streams.map((w) => tokensOf(turnStats(w).traceId ?? "")).filter((n): n is number => n !== undefined);
+  return {
+    turns: turns.length,
+    calls: wire.length,
+    contextReads: steps.filter((s) => s.kind === "read").length + wire.filter((w) => describeWire(w).kind === "context").length,
+    memoryWrites: steps.filter((s) => s.kind === "write").length,
+    avgReplyMs: replies.length ? replies.reduce((a, b) => a + b, 0) / replies.length : null,
+    tokens: tokenList.reduce((a, b) => a + b, 0),
+    tokenTurns: tokenList.length,
+    tokensPending: tokenList.length < streams.length,
+  };
 }

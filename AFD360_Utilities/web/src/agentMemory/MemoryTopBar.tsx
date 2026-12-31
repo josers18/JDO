@@ -1,4 +1,4 @@
-import { MessagesSquare, ScrollText, SquarePen } from "lucide-react";
+import { MessagesSquare, RotateCcw, ScrollText, SquarePen } from "lucide-react";
 import { CustomerSearch, type Customer } from "./CustomerSearch";
 import { initials } from "../../../shared/memoryDemo";
 import type { WireEntry } from "../../../shared/types";
@@ -11,7 +11,7 @@ const VIEWS: { id: MemoryView; label: string }[] = [
 ];
 
 const quiet =
-  "flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-sm font-medium text-ink-2 shadow-[0_1px_2px_rgb(26_29_41/0.06)] hover:text-ink disabled:opacity-50 disabled:hover:text-ink-2";
+  "flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-sm font-medium text-ink-2 shadow-[0_1px_2px_rgb(26_29_41/0.06)] hover:text-ink aria-pressed:bg-sent-chip aria-pressed:text-sent-ink disabled:opacity-50 disabled:hover:text-ink-2";
 
 // Who the demo is for, which agent answers, and the view: one row above everything else in the tab.
 export function MemoryTopBar({
@@ -26,8 +26,10 @@ export function MemoryTopBar({
   onView,
   onStatements,
   onPrompts,
-  sheet,
+  panel,
   onNewConversation,
+  onStartOver,
+  canStartOver,
 }: {
   orgId: string;
   customer: Customer;
@@ -40,11 +42,13 @@ export function MemoryTopBar({
   onView: (v: MemoryView) => void;
   onStatements: () => void;
   onPrompts: () => void;
-  sheet: "statements" | "prompts" | null;
+  panel: "statements" | "prompts" | null;
   onNewConversation: () => void;
+  onStartOver: () => void;
+  canStartOver: boolean;
 }) {
   return (
-    <header className="flex flex-wrap items-center gap-x-3.5 gap-y-2 py-3.5">
+    <header data-panel-anchor className="flex flex-wrap items-center gap-x-3.5 gap-y-2 py-3.5">
       <span aria-hidden className="grid size-[38px] shrink-0 place-items-center rounded-full bg-sent-chip text-sm font-bold text-sent-ink">
         {initials(customer.name)}
       </span>
@@ -74,14 +78,17 @@ export function MemoryTopBar({
             </button>
           ))}
         </div>
-        <button onClick={onStatements} aria-expanded={sheet === "statements"} aria-haspopup="dialog" className={quiet}>
+        <button onClick={onStatements} aria-pressed={panel === "statements"} className={quiet}>
           <MessagesSquare size={16} aria-hidden /> Statements
         </button>
-        <button onClick={onPrompts} aria-expanded={sheet === "prompts"} aria-haspopup="dialog" className={quiet}>
+        <button onClick={onPrompts} aria-pressed={panel === "prompts"} className={quiet}>
           <ScrollText size={16} aria-hidden /> Prompts
         </button>
         <button onClick={onNewConversation} disabled={busy || !live} className={quiet}>
           <SquarePen size={16} aria-hidden /> New conversation
+        </button>
+        <button onClick={onStartOver} disabled={!canStartOver} className={quiet}>
+          <RotateCcw size={16} aria-hidden /> Start over
         </button>
       </div>
     </header>

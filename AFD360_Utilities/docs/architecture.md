@@ -174,8 +174,11 @@ Tests:
     family: ingest uses `dataspace`, `owner_id` and `agent_id`, context uses `ctx-dataspace-ds_name` and `agent_id`,
     reads use `x-sfdc-dataspace` and `agent_id`.
   - **Writes.** The Memory tab doesn't write to Beacon itself. It sends the customer's words to the agent through
-    the Chat routes (`/api/conversations`), and the agent's own actions read context and record notes. The first
-    message starts with `Individual ID <id>.` because the session carries no variables. The `/send` and `/close`
+    the Chat routes (`/api/conversations`), and the agent's own actions read context and record notes. The session
+    starts with `individual_id` and `customer_first_name` variables (`sessionVariables`), and the tab sends the hidden
+    `[conversation started]` (`GREETING`), which v16 answers with "Hi <first name>, welcome to Cumulus Bank". The
+    thread hides that message, Steps and All calls title its group "Conversation started", and Timeline columns, turn
+    numbers and the Turns KPI skip it (`greetingTurn`, `shownTurn`, `wireKpis`). The `/send` and `/close`
     routes remain for direct calls (four calls to start, two to close, `approved: true` required).
   - **Actions the customer approves.** `Customer_Context_Agent` has five request actions (travel notice, dispute,
     case update, alerts, advisor review), all backed by `AgentCustomerRequest` and all behind
@@ -192,8 +195,16 @@ Tests:
     memory arrives. Picking another customer or category forgets every conversation and bumps an epoch, so a late
     read for the previous customer resolves nothing. `shared/memoryTimeline.ts` lays the conversations out as
     Timeline columns. Pack reads and actions go in the Salesforce lane, a read with no pack and a saved note in the
-    Agent Memory lane. Conversations stay in memory until a reload. The view, tab and customer are kept in
+    Agent Memory lane. Conversations stay in memory until a reload. The view, open side bar and customer are kept in
     `localStorage` (`afd360.memory.*`).
+  - **Starting and restarting.** Opening the tab or picking a customer starts nothing; Start conversation does. New
+    conversation ends the live session (Timeline keeps it, and its memory is still watched) and greets in a new one.
+    Start over forgets every conversation, as a customer change does, then greets. A start holds the epoch it began
+    in, so a second click waits and a start overtaken by a customer change ends the session it opened.
+  - **Side bar.** All calls (six KPI tiles over the per-turn groups), Memory, Statements and Prompts share one slot
+    (`SidePanel`), one at a time. In Live it's a third column beside Steps from 1400 px and a slide-over below; in
+    Timeline only Statements and Prompts open, as a slide-over. Inserting a line leaves it open; Escape closes it
+    unless a dialog is open.
   - **Finding what the agent wrote.** Before the first message the tab lists the customer's Beacon conversations; the
     new id after the turn is the agent's. Read and write steps are inferred from the agent's progress labels
     (`stepKind` in `shared/memoryDemo.ts`). After a write it re-reads the memory category every 10 s until a new memory

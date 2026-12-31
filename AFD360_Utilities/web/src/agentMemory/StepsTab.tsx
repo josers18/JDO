@@ -3,6 +3,7 @@ import { Activity, BookOpen, Brain, CheckCircle2, ChevronDown, ChevronRight, Cir
 import { secs } from "../chat/TurnStats";
 import { WireDetail } from "../chat/WirePanel";
 import type { MemoryItem } from "../../../shared/agentMemory";
+import { shownTurn } from "../../../shared/memoryDemo";
 import { sessionExtractions, type Extraction, type StoryKind, type StoryStep, type TurnStory } from "../../../shared/memoryStory";
 import type { WireEntry } from "../../../shared/types";
 import type { Arrival } from "./AgentMemoryModule";
@@ -31,12 +32,14 @@ export function StepsTab({
   arrivals,
   memories,
   onRefresh,
+  guide,
 }: {
   sessions: TurnStory[][]; // every conversation this session, the shown one last, so each memory goes to one note
   wire: WireEntry[];
   arrivals: Arrival[];
   memories: MemoryItem[];
   onRefresh: () => void;
+  guide: React.ReactNode; // the scenario card, above the turns
 }) {
   const [now, setNow] = useState(() => Date.now());
   const stories = sessions.at(-1) ?? [];
@@ -48,12 +51,14 @@ export function StepsTab({
     return () => clearInterval(id);
   }, [running]);
 
-  if (!stories.length) return <p className="px-6 py-4 text-sm text-ink-2">Each turn's steps appear here: what the agent read, did and saved.</p>;
+  const greeting = stories.find((t) => t.greeting)?.turn ?? null;
   return (
     <div className="space-y-6 px-5 pb-5">
+      {guide}
+      {!stories.length && <p className="px-1 text-sm text-ink-2">Start the conversation to see each turn's steps: what the agent read, did and saved.</p>}
       {stories.map((t) => (
-        <section key={t.turn} aria-label={`Turn ${t.turn}`}>
-          <h3 className="mb-3 text-[15px] font-semibold leading-snug text-ink">“{t.said || "…"}”</h3>
+        <section key={t.turn} aria-label={t.greeting ? "Conversation started" : `Turn ${shownTurn(t.turn, greeting)}`}>
+          <h3 className="mb-3 text-[15px] font-semibold leading-snug text-ink">{t.greeting ? "Conversation started" : `“${t.said || "…"}”`}</h3>
           <ol className="relative space-y-1 before:absolute before:bottom-4 before:left-[15px] before:top-4 before:w-px before:bg-line">
             {t.steps.map((s) => (
               <Step key={s.id} step={s} entry={s.wireId ? wire.find((w) => w.id === s.wireId) : undefined} />
