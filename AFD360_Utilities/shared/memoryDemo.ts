@@ -1,4 +1,4 @@
-import type { Message, SessionVariable, WireEntry } from "./types.ts";
+import type { Conversation, Message, SessionVariable, WireEntry } from "./types.ts";
 import { streamsByTurn, turnStats, type StepTiming } from "./turnStats.ts";
 
 // What a customer might say in a demo, by scenario. Picking one fills the message box. Each line is one fact the agent
@@ -369,6 +369,14 @@ export const sessionVariables = (c: { id: string; name: string }): SessionVariab
 
 // The hidden first message of a conversation: the agent answers it with the greeting.
 export const GREETING = "[conversation started]";
+
+// Why a new conversation can't be greeted: the server hands back an ended conversation, with an error message, when
+// the Agent API session didn't open. Null when it opened.
+export const startFailure = (c: Pick<Conversation, "status" | "messages">): string | null => {
+  if (c.status === "live") return null;
+  const why = c.messages.filter((m) => m.role === "error").at(-1);
+  return why?.parts.flatMap((p) => (p.kind === "text" ? [p.markdown] : [])).join("\n").trim() || "Could not start the conversation.";
+};
 
 // Before v16 the first message named the customer with this prefix; the agent still accepts it, and old history has it.
 const LEAD = "Individual ID ";

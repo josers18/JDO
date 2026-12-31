@@ -16,7 +16,7 @@ import { TimelineView } from "./TimelineView";
 import { TopicPanel } from "./TopicPanel";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
-import { GREETING, KNOWN_CUSTOMERS, SCENARIOS, agentConversation, greetingTurn, isGreeting, newMemoryIds, sessionVariables, stripLead, turnSteps } from "../../../shared/memoryDemo";
+import { GREETING, KNOWN_CUSTOMERS, SCENARIOS, agentConversation, greetingTurn, isGreeting, newMemoryIds, sessionVariables, startFailure, stripLead, turnSteps } from "../../../shared/memoryDemo";
 import { stillExtracting, turnStories } from "../../../shared/memoryStory";
 import { guideProgress, type MemorySession } from "../../../shared/memoryTimeline";
 import { streamsByTurn } from "../../../shared/turnStats";
@@ -305,6 +305,11 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
       });
       if (epoch.current !== mine) {
         api.endSession(c.id).catch(() => {});
+        return;
+      }
+      const failed = startFailure(c);
+      if (failed) {
+        setError(failed);
         return;
       }
       setConvs((cs) => [...cs, { conv: c, startedAt }]);

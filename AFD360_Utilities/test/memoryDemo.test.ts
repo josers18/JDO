@@ -21,6 +21,7 @@ import {
   scenariosMarkdown,
   sessionVariables,
   shownTurn,
+  startFailure,
   stepKind,
   stepTitle,
   stripLead,
@@ -270,6 +271,20 @@ describe("session variables", () => {
 
   it("sends a blank first name when there is no name", () => {
     expect(sessionVariables({ id: "001am00000qvjsGAAQ", name: "  " })[1]).toEqual({ name: "customer_first_name", type: "Text", value: "" });
+  });
+});
+
+describe("start failure", () => {
+  const conv = (status: "live" | "ended", messages: Message[] = []) => ({ status, messages });
+  const err = (text: string): Message => ({ id: "e0", role: "error", turn: 0, createdAt: "", parts: [{ kind: "text", markdown: text }] });
+
+  it("is nothing when the session opened", () => {
+    expect(startFailure(conv("live"))).toBeNull();
+  });
+
+  it("gives the server's reason when the session did not open, so the greeting is not sent", () => {
+    expect(startFailure(conv("ended", [err("Could not start session: Agent API 401")]))).toBe("Could not start session: Agent API 401");
+    expect(startFailure(conv("ended"))).toBe("Could not start the conversation.");
   });
 });
 
