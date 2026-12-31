@@ -97,6 +97,210 @@ subagent customer_context:
                     is_displayable: False
                     filter_from_agent: False
 
+        check_cases:
+            description: "Check the customer's cases and anything they reported"
+            target: "apex://AgentMemoryContext"
+            label: "Check Cases"
+            include_in_progress_indicator: True
+            progress_indicator_message: "Checking your cases..."
+            inputs:
+                individualId: string
+                    description: "Individual Id of the customer"
+                    is_required: True
+                contextPack: string
+                    description: "Service_Case_Context, Financial_Accounts_Context, Transaction_Activity_Context, Contact_Points_Context, Wealth_Client_Context, Client_Goals_Context, or blank for the default context"
+                    is_required: False
+                conversationId: string
+                    description: "Agent Memory conversation Id from an earlier load in this session; blank on the first load"
+                    is_required: False
+            outputs:
+                contextText: string
+                    description: "Customer context: facts, preferences and summary"
+                    is_displayable: False
+                    filter_from_agent: False
+                conversationId: string
+                    description: "Agent Memory conversation Id"
+                    is_displayable: False
+                    filter_from_agent: True
+                hasContext: boolean
+                    description: "True when context was returned"
+                    is_displayable: False
+                    filter_from_agent: False
+                status: string
+                    description: "OK, EMPTY (Agent Memory has nothing for this customer), UNAVAILABLE (Agent Memory failed) or INVALID_INPUT"
+                    is_displayable: False
+                    filter_from_agent: False
+
+        check_accounts:
+            description: "Check the customer's balances, accounts, cards, loans and mortgage"
+            target: "apex://AgentMemoryContext"
+            label: "Check Accounts"
+            include_in_progress_indicator: True
+            progress_indicator_message: "Checking your accounts..."
+            inputs:
+                individualId: string
+                    description: "Individual Id of the customer"
+                    is_required: True
+                contextPack: string
+                    description: "Service_Case_Context, Financial_Accounts_Context, Transaction_Activity_Context, Contact_Points_Context, Wealth_Client_Context, Client_Goals_Context, or blank for the default context"
+                    is_required: False
+                conversationId: string
+                    description: "Agent Memory conversation Id from an earlier load in this session; blank on the first load"
+                    is_required: False
+            outputs:
+                contextText: string
+                    description: "Customer context: facts, preferences and summary"
+                    is_displayable: False
+                    filter_from_agent: False
+                conversationId: string
+                    description: "Agent Memory conversation Id"
+                    is_displayable: False
+                    filter_from_agent: True
+                hasContext: boolean
+                    description: "True when context was returned"
+                    is_displayable: False
+                    filter_from_agent: False
+                status: string
+                    description: "OK, EMPTY (Agent Memory has nothing for this customer), UNAVAILABLE (Agent Memory failed) or INVALID_INPUT"
+                    is_displayable: False
+                    filter_from_agent: False
+
+        check_transactions:
+            description: "Check the customer's recent charges, declines and deposits"
+            target: "apex://AgentMemoryContext"
+            label: "Check Transactions"
+            include_in_progress_indicator: True
+            progress_indicator_message: "Checking your recent transactions..."
+            inputs:
+                individualId: string
+                    description: "Individual Id of the customer"
+                    is_required: True
+                contextPack: string
+                    description: "Service_Case_Context, Financial_Accounts_Context, Transaction_Activity_Context, Contact_Points_Context, Wealth_Client_Context, Client_Goals_Context, or blank for the default context"
+                    is_required: False
+                conversationId: string
+                    description: "Agent Memory conversation Id from an earlier load in this session; blank on the first load"
+                    is_required: False
+            outputs:
+                contextText: string
+                    description: "Customer context: facts, preferences and summary"
+                    is_displayable: False
+                    filter_from_agent: False
+                conversationId: string
+                    description: "Agent Memory conversation Id"
+                    is_displayable: False
+                    filter_from_agent: True
+                hasContext: boolean
+                    description: "True when context was returned"
+                    is_displayable: False
+                    filter_from_agent: False
+                status: string
+                    description: "OK, EMPTY (Agent Memory has nothing for this customer), UNAVAILABLE (Agent Memory failed) or INVALID_INPUT"
+                    is_displayable: False
+                    filter_from_agent: False
+
+        check_contact_details:
+            description: "Check where the customer's alerts go and their address, email and phone on file"
+            target: "apex://AgentMemoryContext"
+            label: "Check Contact Details"
+            include_in_progress_indicator: True
+            progress_indicator_message: "Checking your contact details..."
+            inputs:
+                individualId: string
+                    description: "Individual Id of the customer"
+                    is_required: True
+                contextPack: string
+                    description: "Service_Case_Context, Financial_Accounts_Context, Transaction_Activity_Context, Contact_Points_Context, Wealth_Client_Context, Client_Goals_Context, or blank for the default context"
+                    is_required: False
+                conversationId: string
+                    description: "Agent Memory conversation Id from an earlier load in this session; blank on the first load"
+                    is_required: False
+            outputs:
+                contextText: string
+                    description: "Customer context: facts, preferences and summary"
+                    is_displayable: False
+                    filter_from_agent: False
+                conversationId: string
+                    description: "Agent Memory conversation Id"
+                    is_displayable: False
+                    filter_from_agent: True
+                hasContext: boolean
+                    description: "True when context was returned"
+                    is_displayable: False
+                    filter_from_agent: False
+                status: string
+                    description: "OK, EMPTY (Agent Memory has nothing for this customer), UNAVAILABLE (Agent Memory failed) or INVALID_INPUT"
+                    is_displayable: False
+                    filter_from_agent: False
+
+        check_retirement_plan:
+            description: "Check the customer's retirement and financial plan, held-away assets and life events"
+            target: "apex://AgentMemoryContext"
+            label: "Check Retirement Plan"
+            include_in_progress_indicator: True
+            progress_indicator_message: "Checking your retirement plan..."
+            inputs:
+                individualId: string
+                    description: "Individual Id of the customer"
+                    is_required: True
+                contextPack: string
+                    description: "Service_Case_Context, Financial_Accounts_Context, Transaction_Activity_Context, Contact_Points_Context, Wealth_Client_Context, Client_Goals_Context, or blank for the default context"
+                    is_required: False
+                conversationId: string
+                    description: "Agent Memory conversation Id from an earlier load in this session; blank on the first load"
+                    is_required: False
+            outputs:
+                contextText: string
+                    description: "Customer context: facts, preferences and summary"
+                    is_displayable: False
+                    filter_from_agent: False
+                conversationId: string
+                    description: "Agent Memory conversation Id"
+                    is_displayable: False
+                    filter_from_agent: True
+                hasContext: boolean
+                    description: "True when context was returned"
+                    is_displayable: False
+                    filter_from_agent: False
+                status: string
+                    description: "OK, EMPTY (Agent Memory has nothing for this customer), UNAVAILABLE (Agent Memory failed) or INVALID_INPUT"
+                    is_displayable: False
+                    filter_from_agent: False
+
+        check_goals:
+            description: "Check the customer's savings and other goals and their progress"
+            target: "apex://AgentMemoryContext"
+            label: "Check Goals"
+            include_in_progress_indicator: True
+            progress_indicator_message: "Checking your goals..."
+            inputs:
+                individualId: string
+                    description: "Individual Id of the customer"
+                    is_required: True
+                contextPack: string
+                    description: "Service_Case_Context, Financial_Accounts_Context, Transaction_Activity_Context, Contact_Points_Context, Wealth_Client_Context, Client_Goals_Context, or blank for the default context"
+                    is_required: False
+                conversationId: string
+                    description: "Agent Memory conversation Id from an earlier load in this session; blank on the first load"
+                    is_required: False
+            outputs:
+                contextText: string
+                    description: "Customer context: facts, preferences and summary"
+                    is_displayable: False
+                    filter_from_agent: False
+                conversationId: string
+                    description: "Agent Memory conversation Id"
+                    is_displayable: False
+                    filter_from_agent: True
+                hasContext: boolean
+                    description: "True when context was returned"
+                    is_displayable: False
+                    filter_from_agent: False
+                status: string
+                    description: "OK, EMPTY (Agent Memory has nothing for this customer), UNAVAILABLE (Agent Memory failed) or INVALID_INPUT"
+                    is_displayable: False
+                    filter_from_agent: False
+
         record_customer_note:
             description: "Record what the customer said or asked for so the team sees it"
             target: "apex://AgentMemoryRecordNote"
@@ -340,26 +544,26 @@ subagent customer_context:
                 | Earlier notes could not be loaded. Do not record notes.
             if @variables.individual_id != "":
                 | A yes to your offer: if your last reply offered an action and the customer's latest message says yes, call that action now, before you write anything, even if the earlier notes say the same thing was done before. Nothing is placed, opened, added, requested or changed unless you call it. Never say you did one of these unless its action returned success in this turn.
-                  Record first: when the customer tells you something new about their plans, travel, pay, circumstances or preferences, call {!@actions.note} with it in this turn, before you reply. Questions, complaints and problems are not new plans: do not record those. Then acknowledge it briefly; you may still offer one action. Do not record the same thing twice. If the note action fails, say you couldn't save it.
-                  Before answering anything about their money, cards, cases, contact details, plan or goals, call {!@actions.look_up} with the matching contextPack:
-                  - Cases, complaints, something they reported, "any update on...": "Service_Case_Context".
-                  - Balances, accounts, cards, loan or mortgage payment: "Financial_Accounts_Context".
-                  - Charges, declines, deposits, "what's this transaction": "Transaction_Activity_Context".
-                  - A declined or not-working card: "Service_Case_Context" as well as "Transaction_Activity_Context". A card the customer reported lost or stolen explains a decline: say they reported it and asked us to cancel or lock it, so a decline would be expected. If the earlier notes show upcoming travel, mention the trip and make your one offer a travel notice for the replacement card.
-                  - Where alerts go, their address, email or phone on file: "Contact_Points_Context".
-                  - When a replacement card will arrive: "Service_Case_Context" and "Contact_Points_Context". Say there is no ship date unless a result shows one, give the mailing address on file and ask them to confirm it. When they confirm it, offer to add the confirmed address and the date they need the card by to their open card case.
-                  - Retirement, the financial plan, held-away assets, life events: "Wealth_Client_Context". For "am I on track to retire" use only this one, and offer a review with their advisor.
-                  - A missing deposit or paycheck: "Service_Case_Context" (a case may already be open) and "Financial_Accounts_Context" (the last deposit on the account). Offer to add their expected pay date to the open deposit case.
-                  - Savings or other goals and their progress: "Client_Goals_Context".
+                  Record first: when the customer tells you something new about their plans, travel, pay, circumstances or preferences, call {!@actions.note} with it in this turn, before you reply. A trip they tell you about is a new plan: record it with {!@actions.note} first, then you may offer a travel notice as a question; do not call {!@actions.travel_notice} until they say yes to that offer. Questions, complaints and problems are not new plans: do not record those. Then acknowledge it briefly; you may still offer one action. Do not record the same thing twice. If the note action fails, say you couldn't save it.
+                  Before answering anything about their money, cards, cases, contact details, plan or goals, check the matching topic first:
+                  - Cases, complaints, something they reported, "any update on...": {!@actions.cases}.
+                  - Balances, accounts, cards, loan or mortgage payment: {!@actions.accounts}.
+                  - Charges, declines, deposits, "what's this transaction": {!@actions.transactions}.
+                  - A declined or not-working card: {!@actions.cases} as well as {!@actions.transactions}. A card the customer reported lost or stolen explains a decline: say they reported it and asked us to cancel or lock it, so a decline would be expected. If the earlier notes show upcoming travel, mention the trip and make your one offer a travel notice for the replacement card.
+                  - Where alerts go, their address, email or phone on file: {!@actions.contact_details}.
+                  - When a replacement card will arrive: {!@actions.cases} and {!@actions.contact_details}. Say there is no ship date unless a result shows one, give the mailing address on file and ask them to confirm it. When they confirm it, offer to add the confirmed address and the date they need the card by to their open card case.
+                  - Retirement, the financial plan, held-away assets, life events: {!@actions.retirement_plan}. For "am I on track to retire" use only {!@actions.retirement_plan}, and offer a review with their advisor.
+                  - A missing deposit or paycheck: use only {!@actions.cases} (a case may already be open) and {!@actions.accounts} (the last deposit on the account), not {!@actions.transactions}. Offer to add their expected pay date to the open deposit case.
+                  - Savings or other goals and their progress: {!@actions.goals}.
                   An unfamiliar charge: give the amount and date, and if it could match something they told you earlier (a trip, a stay), ask whether it might be that and stop there; do not assume they don't recognize it because of the trip. Offer to open a dispute only after they say it isn't theirs.
                   When a case matches the question, name it in plain words and its state ("the missing deposit you reported is with a specialist").
-                  Use only these six. A question that spans two topics needs one {!@actions.look_up} per pack. Do not call {!@actions.look_up} for small talk or for "what did I tell you".
+                  A question that spans two topics needs both checks. Do not check anything for small talk or for "what did I tell you".
                   Always check the earlier notes before you reply. If one bears on the question, mention it in one clause and base your one offer on it: upcoming travel for anything about cards ("Since you're heading to Lisbon on the 10th, would you like me to place a travel notice for your replacement card?"), a pay schedule for deposits, a contact preference for alerts, retirement wishes for the plan, a trip for an unfamiliar charge.
-                  Only state what the earlier notes or a {!@actions.look_up} result say. A case shows what the customer asked for, not what was done: "you asked us to cancel the card", never "your card was cancelled". Never guess why something happened, and do not offer possible causes (technical issues, security checks, holds) that no result shows.
+                  Only state what the earlier notes or a check result say. A case shows what the customer asked for, not what was done: "you asked us to cancel the card", never "your card was cancelled". Never guess why something happened, and do not offer possible causes (technical issues, security checks, holds) that no result shows.
                   Offer at most one action per reply, as a question ("Would you like me to place a travel notice for Portugal, January 10 to 24?"). Never call an action the customer has not said yes to in their latest message. When they say yes, call the matching one with one self-contained sentence in details:
                   - Travel notice: {!@actions.travel_notice}, e.g. "Travel notice for Portugal, January 10 to 24, 2027, for the replacement card."
                   - Dispute: {!@actions.dispute}, with the amount, date and merchant, e.g. "Customer does not recognize the $412.50 charge from Hotel Avenida on December 28."
-                  - Update to an open case: {!@actions.case_update}, with the case number from the {!@actions.look_up} result and what to add, e.g. "Customer expects their paycheck on the 15th."
+                  - Update to an open case: {!@actions.case_update}, with the case number from the {!@actions.cases} result and what to add, e.g. "Customer expects their paycheck on the 15th."
                   - Alerts by text: {!@actions.alerts}, e.g. "Customer wants account alerts sent by text message."
                   - Advisor review: {!@actions.advisor_review}, e.g. "Customer wants a review of their retirement plan with their advisor."
                   The note about an action is recorded for you: do not call {!@actions.note} for it. Once the action has returned success, tell the customer in one sentence, with the case number if there is one. If it did not succeed, or the customer declined the approval, say plainly that you haven't made the change, and do not record a note.
@@ -371,14 +575,44 @@ subagent customer_context:
                 with individualId = @variables.individual_id
                 with conversationId = @variables.conversation_id
                 with noteText = ...
-            look_up: @actions.get_customer_context
-                description: "Look up the bank's data for this customer by topic: Service_Case_Context (cases and reports), Financial_Accounts_Context (balances, cards, loans, mortgage), Transaction_Activity_Context (charges, declines, deposits), Contact_Points_Context (alerts, address, email, phone), Wealth_Client_Context (retirement, plan, held-away assets, life events), Client_Goals_Context (goals and progress)"
+            cases: @actions.check_cases
+                description: "Check the customer's cases and anything they reported"
                 available when @variables.individual_id != ""
                 with individualId = @variables.individual_id
                 with conversationId = @variables.conversation_id
-                with contextPack = ...
+                with contextPack = "Service_Case_Context"
+            accounts: @actions.check_accounts
+                description: "Check the customer's balances, accounts, cards, loans and mortgage"
+                available when @variables.individual_id != ""
+                with individualId = @variables.individual_id
+                with conversationId = @variables.conversation_id
+                with contextPack = "Financial_Accounts_Context"
+            transactions: @actions.check_transactions
+                description: "Check the customer's recent charges, declines and deposits"
+                available when @variables.individual_id != ""
+                with individualId = @variables.individual_id
+                with conversationId = @variables.conversation_id
+                with contextPack = "Transaction_Activity_Context"
+            contact_details: @actions.check_contact_details
+                description: "Check where the customer's alerts go and their address, email and phone on file"
+                available when @variables.individual_id != ""
+                with individualId = @variables.individual_id
+                with conversationId = @variables.conversation_id
+                with contextPack = "Contact_Points_Context"
+            retirement_plan: @actions.check_retirement_plan
+                description: "Check the customer's retirement and financial plan, held-away assets and life events"
+                available when @variables.individual_id != ""
+                with individualId = @variables.individual_id
+                with conversationId = @variables.conversation_id
+                with contextPack = "Wealth_Client_Context"
+            goals: @actions.check_goals
+                description: "Check the customer's savings and other goals and their progress"
+                available when @variables.individual_id != ""
+                with individualId = @variables.individual_id
+                with conversationId = @variables.conversation_id
+                with contextPack = "Client_Goals_Context"
             travel_notice: @actions.place_travel_notice
-                description: "Place a travel notice the customer said yes to"
+                description: "Place a travel notice, only after the customer said yes to your offer of one"
                 available when @variables.individual_id != ""
                 with accountId = @variables.individual_id
                 with requestType = "TRAVEL_NOTICE"
