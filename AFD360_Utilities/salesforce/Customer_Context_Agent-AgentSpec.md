@@ -1,6 +1,6 @@
 # Customer_Context_Agent — Agent Spec (perform accepted actions)
 
-Status: v15 is active in finsdc3 (`jdo-gj9q5q`); v14 is the rollback. **v16 is a draft for review** (last section).
+Status: v16 is active in finsdc3 (`jdo-gj9q5q`); v15 is the rollback.
 
 ## Purpose
 
@@ -227,7 +227,7 @@ After activation, `--api-name` gave the same tools for paycheck, retirement and 
 
 ## v16: greeting by name, customer passed at session start, reference links
 
-Status: **Draft for review.** Nothing is deployed, published or activated.
+Status: **Approved, published and active** (see "As built (v16)").
 
 **Why:** in the Memory tab, a new conversation should open the way a real bank chat does. The agent greets the
 customer by first name and names Cumulus Bank, and the presenter then picks what the customer says. When a request
@@ -403,3 +403,7 @@ Live preview (`--use-live-actions`, prefix sign-in), last run:
 
 Not yet verified: the `customer_first_name` greeting and session-start variables. That needs a published v16 and the
 Agent API.
+
+Verified after activation (2026-12-31), through the Agent API with `individual_id` and `customer_first_name` in the start
+body: `[conversation started]` came back as "Hi Nigel, welcome to Cumulus Bank. How can I help today?". AFD360 turns the
+bare `https://salesforce.rel/lightning/r/...` link into a My Domain link (`shared/orgLink.ts`).
