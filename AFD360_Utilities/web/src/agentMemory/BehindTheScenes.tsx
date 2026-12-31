@@ -17,6 +17,7 @@ export function BehindTheScenes({
   panel,
   onPanel,
   newMemories,
+  greetingTurn,
   children,
 }: {
   wire: WireEntry[];
@@ -25,9 +26,10 @@ export function BehindTheScenes({
   panel: MemoryPanel | null;
   onPanel: (panel: "calls" | "memory") => void;
   newMemories: number;
+  greetingTurn: number | null;
   children: React.ReactNode;
 }) {
-  const s = storySummary(wire, (traceId) => usageCache.get(traceId)?.totalTokens);
+  const s = storySummary(wire, (traceId) => usageCache.get(traceId)?.totalTokens, greetingTurn);
   const summary = s.turns
     ? `${plural(s.turns, "turn")} · ${plural(s.calls, "call")} · ${s.tokensPending ? "tokens pending" : `${fmt(s.tokens)} tokens`}`
     : null;

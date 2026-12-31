@@ -115,6 +115,13 @@ describe("storySummary", () => {
   it("has no turns or tokens before the first message", () => {
     expect(storySummary([usage, usage], () => undefined)).toEqual({ turns: 0, calls: 2, tokens: 0, tokensPending: false });
   });
+
+  it("leaves the greeting out of turns and tokens but counts its calls", () => {
+    const wire = [stream("w1", 1, [inform(10)]), second("trace-2")];
+    const s = storySummary(wire, (trace) => (trace === "trace-1" ? 1_000 : undefined), 1);
+    expect(s).toEqual({ turns: 1, calls: 2, tokens: 0, tokensPending: true });
+    expect(storySummary(wire.slice(0, 1), () => 1_000, 1)).toEqual({ turns: 0, calls: 1, tokens: 0, tokensPending: false });
+  });
 });
 
 describe("usageTargets", () => {

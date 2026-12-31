@@ -542,7 +542,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
             footnote={`Sends to ${config?.agent ?? "the agent"}, which may record a note for ${first} in the org.`}
           />
 
-          <BehindTheScenes wire={wire} conversationId={current?.conv.id ?? null} onWire={addWire} panel={panel} onPanel={togglePanel} newMemories={fresh.size}>
+          <BehindTheScenes wire={wire} conversationId={current?.conv.id ?? null} onWire={addWire} panel={panel} onPanel={togglePanel} newMemories={fresh.size} greetingTurn={greeted}>
             <StepsTab sessions={current ? stories : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories}
               guide={<GuideBar scenarios={CUSTOMER_SCENARIOS} scenario={scenario} onScenario={setScenarioId} progress={progress} first={first} />}
             />

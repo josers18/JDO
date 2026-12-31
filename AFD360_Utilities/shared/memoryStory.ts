@@ -115,8 +115,9 @@ export interface Summary {
 }
 
 // The one-line summary over Behind the scenes; tokensOf gives a trace's total once Data 360 has it.
-export function storySummary(wire: WireEntry[], tokensOf: (traceId: string) => number | undefined): Summary {
-  const streams = streamsByTurn(wire);
+// The greeting turn's calls count; it isn't a turn and its tokens stay out, as in the All calls tiles.
+export function storySummary(wire: WireEntry[], tokensOf: (traceId: string) => number | undefined, greeting: number | null = null): Summary {
+  const streams = streamsByTurn(wire).filter((w) => w.turn !== greeting);
   const known = streams.map((w) => tokensOf(turnStats(w).traceId ?? "")).filter((n): n is number => n !== undefined);
   return { turns: streams.length, calls: wire.length, tokens: known.reduce((a, b) => a + b, 0), tokensPending: known.length < streams.length };
 }
