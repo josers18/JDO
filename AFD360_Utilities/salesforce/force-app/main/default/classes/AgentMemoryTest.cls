@@ -85,6 +85,24 @@ private class AgentMemoryTest {
     }
 
     @IsTest
+    static void contextForNamedPackSendsAccountId() {
+        BeaconMock mock = arm();
+        Test.startTest();
+        AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ ctxRequest('Service_Case_Context') });
+        Test.stopTest();
+        Map<String, Object> sent = (Map<String, Object>) JSON.deserializeUntyped(mock.contextRequestBody);
+        System.assertEquals('Service_Case_Context', sent.get('context_pack'));
+        System.assertEquals(CUSTOMER, ((Map<String, Object>) sent.get('params')).get('account_id'));
+    }
+
+    @IsTest
+    static void packParamsOnlyForAccountIds() {
+        System.assertEquals(new Map<String, Object>{ 'account_id' => '001am00000qvjsGAAQ' }, AgentMemoryContext.packParams(' 001am00000qvjsGAAQ '));
+        System.assert(AgentMemoryContext.packParams('0PK000000000999').isEmpty());
+        System.assert(AgentMemoryContext.packParams(null).isEmpty());
+    }
+
+    @IsTest
     static void contextRejectsUnsafePackName() {
         BeaconMock mock = arm();
         Test.startTest();
