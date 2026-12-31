@@ -116,6 +116,9 @@ describe("describeWire", () => {
     expect(describeWire(entry("Start session", "t", 0)).kind).toBe("session");
     expect(describeWire(entry("Agent Memory: Memories: Customer_Memory", "t", null))).toMatchObject({ kind: "memories", hint: "Customer_Memory" });
     expect(describeWire(entry("Agent Memory: Read conversation", "t", null)).kind).toBe("conversation");
+    // Suggest scenarios reads the profile itself; those reads aren't what the agent is told.
+    expect(describeWire(entry("Agent Memory: Suggest read: Client_Goals_Context", "t", null))).toEqual({ kind: "suggest", title: "Read for Suggest scenarios", hint: "Client_Goals_Context" });
+    expect(describeWire(entry("Agent Memory: Context: Client_Goals_Context", "t", null)).title).toBe("Get context");
     expect(describeWire(entry("Turn usage (Data 360)", "t", 1)).kind).toBe("usage");
     expect(describeWire(entry("Agent Memory: JWT bearer login", "t", null)).kind).toBe("login");
     expect(describeWire(entry("Submit SQL query", "t", null)).title).toBe("Search customers");
@@ -172,6 +175,11 @@ describe("turn steps", () => {
   it("counts turns, calls, reads, writes and the average reply", () => {
     const k = wireKpis(wire, () => undefined);
     expect(k).toMatchObject({ turns: 2, calls: 3, contextReads: 2, memoryWrites: 1, avgReplyMs: 6000 });
+  });
+
+  it("doesn't count Suggest scenarios reads as the agent's context reads", () => {
+    const k = wireKpis([...wire, entry("Agent Memory: Suggest read: Client_Goals_Context", "2026-01-01T00:03:00Z", null)], () => undefined);
+    expect(k).toMatchObject({ calls: 4, contextReads: 2 });
   });
 
   it("sums only the tokens that have landed and says how many turns they cover", () => {

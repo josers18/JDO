@@ -166,7 +166,7 @@ export const memoryApi = {
   customers: (orgId: string, text: string) => memoryCall<{ customers: { id: string; name: string }[] }>("/customers", { orgId, text }),
   // Saved scenarios for this customer (null when none), and a fresh set: reads the profile and calls the template (~1 min).
   suggestions: (orgId: string, customerId: string) => memoryCall<{ set: SuggestionSet | null }>("/suggestions", { orgId, customerId }),
-  suggest: (orgId: string, customerId: string, customerName: string) => memoryCall<{ set: SuggestionSet }>("/suggest", { orgId, customerId, customerName }),
+  suggest: (orgId: string, customerId: string, customerName: string) => memoryCall<{ set: SuggestionSet; saveError?: string }>("/suggest", { orgId, customerId, customerName }),
 };
 
 export type TurnRequest = { kind: "text"; text: string } | { kind: "confirm"; decision: "approve" | "reject"; toolIds?: string[] };

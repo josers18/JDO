@@ -1,6 +1,7 @@
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { memoryRef, type CustomerScenario } from "../../../shared/suggestedScenarios";
-import type { SuggestState } from "./ScenarioList";
+import { suggestError } from "./ScenarioList";
+import type { SuggestState } from "./suggestFlow";
 
 // A small card at the top of Steps: pick one of this customer's suggested scenarios, then its checklist. Earlier and
 // Today tick from what was sent; a scenario built on an existing memory starts with that memory ticked. Look for is
@@ -23,12 +24,20 @@ export function GuideBar({
   first: string;
 }) {
   const scenarios = state.set?.customer ?? [];
+  // Holds the picker's place while the saved set loads, so "No scenarios yet" doesn't flash first.
+  if (state.status === "checking") {
+    return (
+      <div aria-busy="true" className="rounded-2xl bg-ground p-3.5">
+        <div className="h-9 animate-pulse rounded-full bg-surface motion-reduce:animate-none" />
+      </div>
+    );
+  }
   if (!scenarios.length) {
     const message =
       state.status === "loading"
         ? `Suggesting scenarios for ${first}…`
         : state.status === "error"
-          ? `No scenarios: ${state.error}`
+          ? suggestError(state)
           : "No scenarios yet — open Prompts and click Suggest scenarios";
     return (
       <div role={state.status === "error" ? "alert" : undefined} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-ground p-3.5 text-sm text-ink-2">
@@ -50,6 +59,20 @@ export function GuideBar({
   const remembered = scenario ? memoryRef(scenario) : undefined;
   return (
     <div className="space-y-3 rounded-2xl bg-ground p-3.5 text-sm text-ink-2">
+      {state.status === "loading" && (
+        <p role="status" className="flex items-center gap-1.5 px-1 text-xs text-ink-3">
+          <Loader2 size={12} aria-hidden className="animate-spin motion-reduce:animate-none" />
+          Suggesting new scenarios for {first}…
+        </p>
+      )}
+      {state.status === "error" && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-err">
+          <p className="min-w-0">{suggestError(state)}</p>
+          <button onClick={onSuggest} className="rounded-full bg-surface px-3 py-1 font-semibold text-ink shadow-card">
+            Try again
+          </button>
+        </div>
+      )}
       <label className="relative block">
         <span className="sr-only">Scenario</span>
         <select

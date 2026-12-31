@@ -14,21 +14,26 @@ function file(orgId: string, customerId: string, dir: string): string {
   return path.join(dir, "suggestions", orgId, `${customerId}.json`);
 }
 
-const isSet = (v: unknown): v is SuggestionSet => {
-  const s = v as SuggestionSet;
-  return (
-    !!s &&
-    typeof s === "object" &&
-    typeof s.orgId === "string" &&
-    typeof s.customerId === "string" &&
-    typeof s.customerName === "string" &&
-    typeof s.createdAt === "string" &&
-    Array.isArray(s.customer) &&
-    Array.isArray(s.banker) &&
-    Array.isArray(s.gaps) &&
-    typeof s.trimmed === "boolean"
-  );
-};
+// Every field the cards read, all the way down, so a file from an older build can't crash the tab.
+type Rec = Record<string, unknown>;
+const isObj = (v: unknown): v is Rec => !!v && typeof v === "object" && !Array.isArray(v);
+const strings = (o: Rec, keys: string[]) => keys.every((k) => typeof o[k] === "string");
+const stringList = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === "string");
+const isRef = (v: unknown) =>
+  isObj(v) && typeof v.label === "string" && ((v.kind === "memory" && typeof v.id === "string") || (v.kind === "pack" && strings(v, ["pack", "record"])));
+const isScenario = (v: unknown, keys: string[]) =>
+  isObj(v) && strings(v, ["id", "title", "cumulus", "claude", "lookFor", ...keys]) && stringList(v.packs) && Array.isArray(v.evidence) && v.evidence.every(isRef);
+const isCustomer = (v: unknown) => isScenario(v, ["today"]) && isObj(v) && (v.earlier === null || typeof v.earlier === "string");
+
+const isSet = (v: unknown): v is SuggestionSet =>
+  isObj(v) &&
+  strings(v, ["orgId", "customerId", "customerName", "createdAt"]) &&
+  Array.isArray(v.customer) &&
+  v.customer.every(isCustomer) &&
+  Array.isArray(v.banker) &&
+  v.banker.every((b) => isScenario(b, [])) &&
+  stringList(v.gaps) &&
+  typeof v.trimmed === "boolean";
 
 export function saveSuggestions(set: SuggestionSet, dir = DATA_DIR): void {
   const p = file(set.orgId, set.customerId, dir);
