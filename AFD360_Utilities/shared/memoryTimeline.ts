@@ -1,4 +1,4 @@
-import { groupWire, shownTurn, stripLead, type Scenario } from "./memoryDemo.ts";
+import { groupWire, shownTurn, stripLead } from "./memoryDemo.ts";
 import type { Extraction, TurnStory } from "./memoryStory.ts";
 import type { Conversation, WireEntry } from "./types.ts";
 
@@ -77,10 +77,13 @@ export function timelineColumns(
 const norm = (line: string) => stripLead(line.trim()).replace(/\s+/g, " ").toLowerCase();
 export const sameLine = (a: string, b: string) => norm(a) === norm(b);
 
-// Earlier ticks once an earlier line is sent; today only when its line is sent in a later conversation than that.
-export function guideProgress(s: Scenario, sessions: { said: string[] }[]): { earlier: boolean; today: boolean } {
-  if (!s.earlier.length) return { earlier: false, today: false };
-  const first = sessions.findIndex((x) => x.said.some((line) => s.earlier.some((e) => sameLine(line, e))));
+// Earlier ticks once the earlier line is sent; today only when its line is sent in a later conversation than that.
+// A scenario built on an existing memory has no earlier line: the memory is already there, so today can go any time.
+export function guideProgress(s: { earlier: string | null; today: string }, sessions: { said: string[] }[]): { earlier: boolean; today: boolean } {
+  const says = (x: { said: string[] }, line: string) => x.said.some((l) => sameLine(l, line));
+  if (s.earlier === null) return { earlier: true, today: sessions.some((x) => says(x, s.today)) };
+  const earlier = s.earlier;
+  const first = sessions.findIndex((x) => says(x, earlier));
   if (first < 0) return { earlier: false, today: false };
-  return { earlier: true, today: sessions.slice(first + 1).some((x) => x.said.some((line) => sameLine(line, s.today))) };
+  return { earlier: true, today: sessions.slice(first + 1).some((x) => says(x, s.today)) };
 }

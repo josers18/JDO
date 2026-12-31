@@ -9,14 +9,14 @@ import { GuideBar } from "./GuideBar";
 import { MemoryCards } from "./MemoryCards";
 import { MemoryTopBar, type MemoryView } from "./MemoryTopBar";
 import { MemoryWire } from "./MemoryWire";
-import { ScenarioList } from "./ScenarioList";
+import { ScenarioList, SuggestButton, type SuggestState } from "./ScenarioList";
 import { SidePanel } from "./SidePanel";
 import { StepsTab } from "./StepsTab";
 import { TimelineView } from "./TimelineView";
 import { TopicPanel } from "./TopicPanel";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
-import { GREETING, KNOWN_CUSTOMERS, SCENARIOS, agentConversation, greetingTurn, isGreeting, newMemoryIds, sessionVariables, startFailure, stripLead, turnSteps } from "../../../shared/memoryDemo";
+import { GREETING, KNOWN_CUSTOMERS, agentConversation, greetingTurn, isGreeting, newMemoryIds, sessionVariables, startFailure, stripLead, turnSteps } from "../../../shared/memoryDemo";
 import { stillExtracting, turnStories } from "../../../shared/memoryStory";
 import { guideProgress, type MemorySession } from "../../../shared/memoryTimeline";
 import { streamsByTurn } from "../../../shared/turnStats";
@@ -31,8 +31,6 @@ const WATCH_EVERY_MS = 10_000; // extraction takes about a minute; keep asking u
 export type MemoryPanel = "calls" | "memory" | "statements" | "prompts";
 const PANELS: readonly MemoryPanel[] = ["calls", "memory", "statements", "prompts"];
 export type Arrival = { memoryId: string; at: number };
-
-const CUSTOMER_SCENARIOS = SCENARIOS.filter((s) => s.audience === "customer");
 
 const loadCustomer = (): Customer => {
   try {
@@ -103,6 +101,9 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     return PANELS.includes(v as MemoryPanel) ? (v as MemoryPanel) : null;
   });
   const [scenarioId, setScenarioId] = useState<string | null>(null);
+  // This customer's suggested scenarios: the saved set, or the click that is making a new one.
+  const [suggest, setSuggest] = useState<SuggestState>({ status: "idle" });
+  const suggestFor = useRef(customer.id); // a suggestion that comes back after a customer switch is dropped
   // Timeline's "N calls" link: All calls shows that conversation, scrolled to the turn, until the next send.
   const [callsAt, setCallsAt] = useState<{ session: number; turn: number } | null>(null);
 
@@ -196,6 +197,44 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
       (e) => setError(e.message),
     );
   }, [orgId, config]);
+
+  // The saved set for this customer, if any. Nothing is generated here: only the Suggest scenarios click does that.
+  useEffect(() => {
+    suggestFor.current = customer.id;
+    setScenarioId(null);
+    setSuggest({ status: "idle" });
+    let live = true;
+    memoryApi.suggestions(orgId, customer.id).then(
+      (r) => {
+        if (!live) return;
+        addWire(r.wire);
+        const set = r.set;
+        if (set) setSuggest((s) => (s.status === "idle" ? { status: "ready", set } : s));
+      },
+      (e) => {
+        if (live && e instanceof AgentMemoryError) addWire(e.wire);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [orgId, customer.id, addWire]);
+
+  const runSuggest = async () => {
+    const who = customer;
+    setSuggest((s) => ({ status: "loading", set: s.set }));
+    try {
+      const r = await memoryApi.suggest(orgId, who.id, who.name);
+      if (suggestFor.current !== who.id) return;
+      addWire(r.wire);
+      setScenarioId(null);
+      setSuggest({ status: "ready", set: r.set });
+    } catch (e) {
+      if (suggestFor.current !== who.id) return;
+      if (e instanceof AgentMemoryError) addWire(e.wire);
+      setSuggest((s) => ({ status: "error", set: s.set, error: (e as Error).message }));
+    }
+  };
 
   const readMemories = useCallback(
     async (who: string, cat: string, mine: number) => {
@@ -359,7 +398,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
 
   const fresh = useMemo(() => newMemoryIds(before, page?.memories ?? []), [before, page]);
   const first = customer.name.split(/\s+/)[0] ?? customer.name;
-  const scenario = CUSTOMER_SCENARIOS.find((s) => s.id === scenarioId) ?? null;
+  const scenario = suggest.set?.customer.find((s) => s.id === scenarioId) ?? null;
   const progress = useMemo(
     () => (scenario ? guideProgress(scenario, stories.map((st) => ({ said: st.map((t) => t.said) }))) : { earlier: false, today: false }),
     [scenario, stories],
@@ -474,11 +513,10 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     setInput(text);
     onView("live");
   };
-  const owner = { name: customer.name, id: customer.id };
   const panelTitles: Record<MemoryPanel, string> = { calls: "All calls", memory: "Memory", statements: `What ${first} might say`, prompts: "Prompts" };
   const sidePanel = (docked: boolean) =>
     panel && (
-      <SidePanel title={panelTitles[panel]} docked={docked} onClose={closePanel}>
+      <SidePanel title={panelTitles[panel]} docked={docked} onClose={closePanel} action={panel === "prompts" ? <SuggestButton state={suggest} onSuggest={runSuggest} /> : undefined}>
         {panel === "calls" ? (
           <MemoryWire
             wire={callsOf?.wire ?? wire}
@@ -504,7 +542,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
           />
         ) : (
           <div className="flex h-full min-h-0 flex-col px-5 pb-5">
-            {panel === "statements" ? <TopicPanel onInsert={insert} /> : <ScenarioList owner={owner} onInsert={insert} />}
+            {panel === "statements" ? <TopicPanel onInsert={insert} /> : <ScenarioList first={first} state={suggest} onSuggest={runSuggest} onInsert={insert} />}
           </div>
         )}
       </SidePanel>
@@ -556,7 +594,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
 
           <BehindTheScenes wire={wire} conversationId={current?.conv.id ?? null} onWire={addWire} panel={panel} onPanel={togglePanel} newMemories={fresh.size} greetingTurn={greeted}>
             <StepsTab sessions={current ? stories : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories}
-              guide={<GuideBar scenarios={CUSTOMER_SCENARIOS} scenario={scenario} onScenario={setScenarioId} progress={progress} first={first} />}
+              guide={<GuideBar state={suggest} scenario={scenario} onScenario={setScenarioId} onOpenPrompts={() => openPanel("prompts")} onSuggest={runSuggest} progress={progress} first={first} />}
             />
           </BehindTheScenes>
 

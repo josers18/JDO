@@ -15,9 +15,12 @@ import {
   memoryItems,
   personAccountSoql,
   sessionBody,
+  type MemoryItem,
   type Turn,
 } from "../shared/agentMemory.ts";
 import type { WireEntry } from "../shared/types.ts";
+import { suggestScenarios } from "./suggest.ts";
+import { loadSuggestions, saveSuggestions } from "./suggestionStore.ts";
 
 export const agentMemoryApi = Router();
 
@@ -155,4 +158,65 @@ agentMemoryApi.post("/memories", route(async ({ orgId, ownerId, category, pageTo
     query: { profile_id: owner, profile_type: OWNER_TYPE, category, is_unified: "false", include_metadata: "true", page_size: "50", ...(typeof pageToken === "string" && pageToken ? { page_token: pageToken } : {}) },
   }, wire);
   return memoryItems(raw);
+}));
+
+const MEMORY_CATEGORY = "Customer_Memory";
+const MAX_MEMORY_PAGES = 20;
+const TEMPLATE = "AFD360_Suggest_Scenarios";
+const TEMPLATE_TIMEOUT_MS = 120_000;
+
+// The last suggested set for this customer, or null when none was saved (or the file is unreadable).
+agentMemoryApi.post("/suggestions", route(async ({ orgId, customerId }) => {
+  const owner = id(customerId, "Customer ID");
+  return { set: typeof orgId === "string" ? loadSuggestions(orgId, owner) : null };
+}));
+
+// Suggest scenarios: reads every memory page and all 9 packs, asks the template, keeps what the evidence backs and
+// saves it. Read-only against the org and Agent Memory; every call lands in the Wire.
+agentMemoryApi.post("/suggest", route(async ({ orgId, customerId, customerName }, wire) => {
+  const owner = id(customerId, "Customer ID");
+  const name = typeof customerName === "string" && customerName.trim() ? customerName.trim().slice(0, 120) : owner;
+  const { agent } = agentMemoryConfig(orgId);
+  const { myDomain } = getOrgCredentials(orgId);
+  const set = await suggestScenarios({ orgId, customerId: owner, customerName: name }, {
+    readMemories: async () => {
+      const all: MemoryItem[] = [];
+      let token: string | undefined;
+      for (let page = 0; page < MAX_MEMORY_PAGES; page++) {
+        const raw = await beacon(orgId, {
+          owner, plane: "read", label: `Memories: ${MEMORY_CATEGORY}`, method: "GET", path: "/memory",
+          query: { profile_id: owner, profile_type: OWNER_TYPE, category: MEMORY_CATEGORY, is_unified: "false", include_metadata: "true", page_size: "50", ...(token ? { page_token: token } : {}) },
+        }, wire);
+        const r = memoryItems(raw);
+        all.push(...r.memories);
+        token = r.nextPageToken;
+        if (!token) break;
+      }
+      return all;
+    },
+    readPack: async (pack) => {
+      const raw = await beacon(orgId, {
+        owner, plane: "context", label: `Context: ${pack}`, method: "POST", path: "/context",
+        body: contextBody({ conversationId: newConversationId(), ownerId: owner, agentId: agent, pack, params: { account_id: owner } }),
+      }, wire);
+      return contextItems(raw);
+    },
+    generate: async (corpus) => {
+      const body = await sfJson<{ generations?: { text?: string }[] }>({
+        orgId,
+        label: "Suggest scenarios (prompt template)",
+        method: "POST",
+        url: restUrl(myDomain, `/einstein/prompt-templates/${TEMPLATE}/generations`),
+        body: { isPreview: false, inputParams: { valueMap: { "Input:Corpus": { value: corpus } } }, additionalConfig: { applicationName: "PromptTemplateGenerationsInvocable" } },
+        signal: AbortSignal.timeout(TEMPLATE_TIMEOUT_MS),
+        wire,
+      });
+      const text = body.generations?.[0]?.text;
+      if (!text) throw new Error("it returned no text");
+      return text;
+    },
+    now: () => new Date(),
+  });
+  saveSuggestions(set);
+  return { set };
 }));

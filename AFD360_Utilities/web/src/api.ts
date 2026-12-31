@@ -22,6 +22,7 @@ import type {
   WireEntry,
 } from "../../shared/types";
 import type { MemoryItem } from "../../shared/agentMemory";
+import type { SuggestionSet } from "../../shared/suggestedScenarios";
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -163,6 +164,9 @@ export const memoryApi = {
   memories: (orgId: string, ownerId: string, category: string, pageToken?: string) =>
     memoryCall<{ memories: MemoryItem[]; totalCount: number; nextPageToken?: string }>("/memories", { orgId, ownerId, category, ...(pageToken ? { pageToken } : {}) }),
   customers: (orgId: string, text: string) => memoryCall<{ customers: { id: string; name: string }[] }>("/customers", { orgId, text }),
+  // Saved scenarios for this customer (null when none), and a fresh set: reads the profile and calls the template (~1 min).
+  suggestions: (orgId: string, customerId: string) => memoryCall<{ set: SuggestionSet | null }>("/suggestions", { orgId, customerId }),
+  suggest: (orgId: string, customerId: string, customerName: string) => memoryCall<{ set: SuggestionSet }>("/suggest", { orgId, customerId, customerName }),
 };
 
 export type TurnRequest = { kind: "text"; text: string } | { kind: "confirm"; decision: "approve" | "reject"; toolIds?: string[] };
