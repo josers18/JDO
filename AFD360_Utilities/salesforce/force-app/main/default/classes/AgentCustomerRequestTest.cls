@@ -22,8 +22,9 @@ private class AgentCustomerRequestTest {
         Account a = person('Traveler');
         AgentCustomerRequest.Result r = call(a.Id, 'TRAVEL_NOTICE', 'Travel notice for Portugal, January 10 to 24, 2027.', null);
         System.assert(r.success, r.message);
-        Case c = [SELECT Subject, AccountId, CaseNumber, Origin FROM Case WHERE AccountId = :a.Id];
+        Case c = [SELECT Id, Subject, AccountId, CaseNumber, Origin FROM Case WHERE AccountId = :a.Id];
         System.assertEquals('Travel notice', c.Subject);
+        System.assertEquals('/lightning/r/Case/' + c.Id + '/view', r.recordLink);
         System.assertEquals(c.CaseNumber, r.recordNumber);
         System.assertEquals('Chat', c.Origin);
         System.assertEquals('Travel notice for Portugal, January 10 to 24, 2027. Travel notice opened as case ' + c.CaseNumber + '.', r.noteText);
@@ -32,10 +33,15 @@ private class AgentCustomerRequestTest {
     @IsTest
     static void disputeAndAlertsOpenCases() {
         Account a = person('Disputer');
-        System.assert(call(a.Id, 'dispute', 'Customer does not recognize a $412.50 charge on December 28.', null).success);
-        System.assert(call(a.Id, 'ALERTS', 'Customer wants account alerts by text.', null).success);
+        AgentCustomerRequest.Result dispute = call(a.Id, 'dispute', 'Customer does not recognize a $412.50 charge on December 28.', null);
+        AgentCustomerRequest.Result alerts = call(a.Id, 'ALERTS', 'Customer wants account alerts by text.', null);
+        System.assert(dispute.success && alerts.success);
         System.assertEquals(2, [SELECT COUNT() FROM Case WHERE AccountId = :a.Id]);
-        System.assertEquals('Transaction Dispute', [SELECT Reason FROM Case WHERE Subject = 'Transaction dispute'].Reason);
+        Case d = [SELECT Id, Reason FROM Case WHERE Subject = 'Transaction dispute'];
+        System.assertEquals('Transaction Dispute', d.Reason);
+        System.assertEquals('/lightning/r/Case/' + d.Id + '/view', dispute.recordLink);
+        Id alertsId = [SELECT Id FROM Case WHERE Subject = 'Change alerts to text'].Id;
+        System.assertEquals('/lightning/r/Case/' + alertsId + '/view', alerts.recordLink);
     }
 
     @IsTest
@@ -51,8 +57,11 @@ private class AgentCustomerRequestTest {
         AgentCustomerRequest.Result r = call(a.Id, 'CASE_UPDATE', 'Customer expects pay on the 15th.', mineNum);
         System.assert(r.success, r.message);
         System.assertEquals(1, [SELECT COUNT() FROM CaseComment WHERE ParentId = :mine.Id]);
+        System.assertEquals('/lightning/r/Case/' + mine.Id + '/view', r.recordLink);
 
-        System.assert(!call(a.Id, 'CASE_UPDATE', 'Should not land.', theirNum).success);
+        AgentCustomerRequest.Result blocked = call(a.Id, 'CASE_UPDATE', 'Should not land.', theirNum);
+        System.assert(!blocked.success);
+        System.assertEquals(null, blocked.recordLink);
         System.assertEquals(0, [SELECT COUNT() FROM CaseComment WHERE ParentId = :theirs.Id]);
     }
 
@@ -61,7 +70,9 @@ private class AgentCustomerRequestTest {
         Account a = person('Retiree');
         AgentCustomerRequest.Result r = call(a.Id, 'ADVISOR_REVIEW', 'Customer wants a retirement plan review.', null);
         System.assert(r.success, r.message);
-        Task t = [SELECT Subject, ActivityDate FROM Task WHERE WhatId = :a.Id];
+        Task t = [SELECT Id, Subject, ActivityDate FROM Task WHERE WhatId = :a.Id];
+        System.assertEquals('/lightning/r/Task/' + t.Id + '/view', r.recordLink);
+        System.assertEquals(null, r.recordNumber);
         System.assertEquals('Retirement plan review requested', t.Subject);
         System.assert(t.ActivityDate > Date.today());
     }
@@ -74,6 +85,7 @@ private class AgentCustomerRequestTest {
         AgentCustomerRequest.Result locked = call(a.Id, 'LOCK_CARD', 'Lock my card.', null);
         System.assert(!locked.success);
         System.assertEquals(null, locked.noteText);
+        System.assertEquals(null, locked.recordLink);
         System.assertEquals(0, [SELECT COUNT() FROM Case WHERE AccountId = :a.Id]);
     }
 

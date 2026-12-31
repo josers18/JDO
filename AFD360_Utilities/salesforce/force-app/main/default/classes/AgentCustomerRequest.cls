@@ -67,7 +67,7 @@ public with sharing class AgentCustomerRequest {
         if (reason != null) c.Reason = reason;
         insert as user c;
         String num = [SELECT CaseNumber FROM Case WHERE Id = :c.Id WITH USER_MODE].CaseNumber;
-        return ok(num, subject + ' opened as case ' + num + '.');
+        return ok(num, link(c.Id), subject + ' opened as case ' + num + '.');
     }
 
     // Only an open case on the same account can be updated, so a typed case number can't reach another customer.
@@ -79,7 +79,7 @@ public with sharing class AgentCustomerRequest {
         ];
         if (cases.size() != 1) return fail('No open case ' + num + ' was found for this customer.');
         insert as user new CaseComment(ParentId = cases[0].Id, CommentBody = details, IsPublished = false);
-        return ok(cases[0].CaseNumber, 'Case ' + cases[0].CaseNumber + ' updated.');
+        return ok(cases[0].CaseNumber, link(cases[0].Id), 'Case ' + cases[0].CaseNumber + ' updated.');
     }
 
     private static Result advisorTask(Account acct, String details) {
@@ -94,7 +94,7 @@ public with sharing class AgentCustomerRequest {
             OwnerId = UserInfo.getUserId()
         );
         insert as user t;
-        return ok(null, 'Advisor review requested; an advisor will follow up by ' + t.ActivityDate.format() + '.');
+        return ok(null, link(t.Id), 'Advisor review requested; an advisor will follow up by ' + t.ActivityDate.format() + '.');
     }
 
     @TestVisible
@@ -116,10 +116,16 @@ public with sharing class AgentCustomerRequest {
         return info == null || !info.isAvailable() ? null : info.getRecordTypeId();
     }
 
-    private static Result ok(String recordNumber, String message) {
+    // Org-relative, so the agent can hand the presenter a link without building one from an Id.
+    private static String link(Id recordId) {
+        return '/lightning/r/' + recordId.getSObjectType().getDescribe().getName() + '/' + recordId + '/view';
+    }
+
+    private static Result ok(String recordNumber, String recordLink, String message) {
         Result r = new Result();
         r.success = true;
         r.recordNumber = recordNumber;
+        r.recordLink = recordLink;
         r.message = message;
         return r;
     }
@@ -147,6 +153,8 @@ public with sharing class AgentCustomerRequest {
         public Boolean success;
         @InvocableVariable(label='Record Number' description='Case number of the case opened or updated')
         public String recordNumber;
+        @InvocableVariable(label='Record Link' description='Link to the record opened or updated')
+        public String recordLink;
         @InvocableVariable(label='Message' description='What was done, or why it could not be done')
         public String message;
         @InvocableVariable(label='Note Text' description='On success: the request and what was done, as one note to record')
