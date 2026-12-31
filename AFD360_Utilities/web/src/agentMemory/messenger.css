@@ -56,3 +56,14 @@
   background: var(--sent-chip);
   color: var(--sent-ink);
 }
+
+/* A memory that just landed eases in; with reduced motion it simply appears. */
+@keyframes memory-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+.memory-look .memory-fade-in {
+  animation: memory-fade-in 300ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-look .memory-fade-in { animation: none; }
+}

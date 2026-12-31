@@ -3,11 +3,13 @@ import { AgentMemoryError, api, memoryApi, streamTurn, type TurnRequest } from "
 import type { ConfirmDecision } from "../chat/ApprovalCard";
 import { applyEvent, draftParts, type Draft } from "../chat/draft";
 import { rememberCustomer, type Customer } from "./CustomerSearch";
+import { BehindTheScenes } from "./BehindTheScenes";
 import { CustomerWidget } from "./CustomerWidget";
 import { GuideBar } from "./GuideBar";
 import { MemoryCards } from "./MemoryCards";
 import { MemoryTopBar, type MemoryView } from "./MemoryTopBar";
 import { MemoryWire } from "./MemoryWire";
+import { StepsTab } from "./StepsTab";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
 import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, newMemoryIds, stripLead, turnSteps, writeBlock } from "../../../shared/memoryDemo";
@@ -392,8 +394,6 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
 
   const busy = Boolean(draft);
   const canSend = Boolean(input.trim()) && !busy && Boolean(agent) && !blocked;
-  // Task 9 replaces these with the Behind the scenes panel; until then the tab picks one of the existing bodies.
-  const behind = { tab, onTab, sessions, stories, arrivals };
 
   return (
     <div className="memory-look flex h-full min-w-0 flex-col overflow-hidden px-6 pb-5">
@@ -437,11 +437,14 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
             }
           />
 
-          <section aria-label="Behind the scenes" className="min-h-0 overflow-y-auto rounded-[24px] bg-surface shadow-[var(--shadow-soft)]">
-            {behind.tab === "calls" && (
-              <MemoryWire wire={wire} conversationId={current?.conv.id ?? null} said={said} extracting={waiting} onWire={addWire} />
-            )}
-            {behind.tab === "memory" && (
+          <BehindTheScenes
+            wire={wire}
+            tab={tab}
+            onTab={onTab}
+            newMemories={fresh.size}
+            steps={<StepsTab stories={current ? (stories.at(-1) ?? []) : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories} />}
+            calls={<MemoryWire wire={wire} conversationId={current?.conv.id ?? null} said={said} extracting={waiting} onWire={addWire} />}
+            memory={
               <MemoryCards
                 memories={page?.memories ?? null}
                 total={page?.totalCount ?? 0}
@@ -454,8 +457,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
                 hasMore={Boolean(page?.nextPageToken)}
                 onMore={moreMemories}
               />
-            )}
-          </section>
+            }
+          />
         </div>
       ) : (
         <section aria-label="Timeline" className="min-h-0 flex-1 rounded-[24px] bg-surface shadow-[var(--shadow-soft)]" />

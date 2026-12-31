@@ -20,7 +20,6 @@ import {
   stepTitle,
   stripLead,
   turnSteps,
-  wireKpis,
   writeBlock,
 } from "../shared/memoryDemo.ts";
 import type { WireEntry } from "../shared/types.ts";
@@ -156,7 +155,7 @@ describe("what's new", () => {
   });
 });
 
-describe("wire KPIs", () => {
+describe("turn steps", () => {
   const stream = (turn: number, at: string, trace: string, labels: string[], durationMs: number): WireEntry => ({
     ...entry("Send message", at, turn, "https://x/agent/v1/sessions/1/messages/stream"),
     durationMs,
@@ -168,26 +167,12 @@ describe("wire KPIs", () => {
     stream(2, "2026-01-01T00:01:00Z", "t2", ["Loading customer context..."], 4000),
   ];
 
-  it("counts turns, calls, reads, writes and the average reply", () => {
-    const k = wireKpis(wire, () => undefined);
-    expect(k).toMatchObject({ turns: 2, calls: 3, contextReads: 2, memoryWrites: 1, avgReplyMs: 6000 });
-  });
-
-  it("sums only the tokens that have landed and says how many turns they cover", () => {
-    const k = wireKpis(wire, (t) => (t === "t1" ? 1200 : undefined));
-    expect(k).toMatchObject({ tokens: 1200, tokenTurns: 1 });
-  });
-
   it("lists the requests a turn carried out, without counting them as memory writes", () => {
     const approved = stream(3, "2026-01-01T00:02:00Z", "t3", ["Loading customer context...", "Updating your case...", "Recording the note..."], 5000);
     expect(turnSteps(approved)).toMatchObject({ read: true, wrote: true, actions: ["Updated your case"] });
     expect(turnSteps(wire[1]!).actions).toEqual([]);
-    expect(wireKpis([approved], () => undefined)).toMatchObject({ contextReads: 1, memoryWrites: 1 });
   });
 
-  it("has nothing to average before the first turn", () => {
-    expect(wireKpis([], () => undefined)).toMatchObject({ turns: 0, calls: 0, avgReplyMs: null, tokens: 0 });
-  });
 });
 
 describe("scenarios", () => {

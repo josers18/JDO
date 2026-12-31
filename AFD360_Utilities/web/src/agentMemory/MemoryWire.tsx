@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, BookOpen, ChevronRight, Clock, Coins, KeyRound, ListTree, MessageSquare, MessagesSquare, PenLine, PlayCircle, Power, Search, Timer } from "lucide-react";
-import { IdRow, fmt, secs, usageCache, useTurnUsage, type UsagePoll } from "../chat/TurnStats";
+import { BookOpen, ChevronRight, Clock, KeyRound, ListTree, MessageSquare, PenLine, PlayCircle, Power, Search } from "lucide-react";
+import { IdRow, fmt, secs, useTurnUsage, type UsagePoll } from "../chat/TurnStats";
 import { ProviderIcon } from "../chat/ProviderIcon";
 import { WireDetail, isError, time } from "../chat/WirePanel";
-import { describeWire, groupWire, turnSteps, wireKpis, type RowKind, type WireKpis } from "../../../shared/memoryDemo";
+import { describeWire, groupWire, turnSteps, type RowKind } from "../../../shared/memoryDemo";
 import { streamsByTurn, turnStats } from "../../../shared/turnStats";
 import type { WireEntry } from "../../../shared/types";
 
@@ -30,12 +30,14 @@ export function MemoryWire({
   said,
   extracting,
   onWire,
+  scrollToTurn,
 }: {
   wire: WireEntry[];
   conversationId: string | null;
   said: Record<number, string>; // turn -> what the customer said
   extracting: boolean;
   onWire: (entries: WireEntry[]) => void;
+  scrollToTurn?: number; // set from Timeline's "N calls" link
 }) {
   const groups = useMemo(() => groupWire(wire), [wire]);
   const streams = useMemo(() => streamsByTurn(wire), [wire]);
@@ -43,26 +45,22 @@ export function MemoryWire({
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [wire.length]);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scrollToTurn !== undefined) list.current?.querySelector(`[data-turn="${scrollToTurn}"]`)?.scrollIntoView({ block: "start" });
+  }, [scrollToTurn]);
 
-  const kpis = wireKpis(wire, (id) => usageCache.get(id)?.totalTokens);
   const lastTurn = groups.at(-1)?.turn ?? 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="px-4 pb-3 pt-4">
-        <h2 className="text-base font-semibold">Wire</h2>
-        {wire.length === 0 ? (
-          <p className="mt-0.5 text-sm text-ink-2">Every call to Salesforce and Agent Memory appears here.</p>
-        ) : (
-          <Kpis k={kpis} />
-        )}
-      </div>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-ground px-3 pb-4 pt-3">
+      {wire.length === 0 && <p className="px-6 py-4 text-sm text-ink-2">Every call to Salesforce and Agent Memory appears here.</p>}
+      <div ref={list} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pb-5">
         {groups.map((g) => {
           const stream = streams.find((w) => w.turn === g.turn);
           const steps = stream ? turnSteps(stream) : null;
           return (
-            <section key={g.turn} aria-label={g.turn ? `Turn ${g.turn}` : "Setup"} className="space-y-2">
+            <section key={g.turn} data-turn={g.turn} aria-label={g.turn ? `Turn ${g.turn}` : "Setup"} className="space-y-2">
               <header className="px-1">
                 <h3 className="text-sm font-semibold">{g.turn ? `Turn ${g.turn}` : "Setup"}</h3>
                 {said[g.turn] && <p className="mt-0.5 line-clamp-2 text-sm text-ink-2">“{said[g.turn]}”</p>}
@@ -84,29 +82,6 @@ export function MemoryWire({
         <div ref={end} />
       </div>
     </div>
-  );
-}
-
-function Kpis({ k }: { k: WireKpis }) {
-  const partial = k.tokenTurns < k.turns;
-  const items: [string, string, React.ReactNode][] = [
-    ["Turns", String(k.turns), <MessagesSquare size={13} />],
-    ["Calls", String(k.calls), <Activity size={13} />],
-    [partial ? "Tokens so far" : "Tokens", k.tokenTurns ? fmt(k.tokens) : "…", <Coins size={13} />],
-    ["Context reads", String(k.contextReads), <BookOpen size={13} />],
-    ["Memory writes", String(k.memoryWrites), <PenLine size={13} />],
-    ["Avg reply", k.avgReplyMs === null ? "—" : secs(k.avgReplyMs), <Timer size={13} />],
-  ];
-  return (
-    <dl className="mt-2 grid grid-cols-3 gap-2" aria-label="Summary">
-      {items.map(([label, value, icon]) => (
-        <div key={label} className="relative flex flex-col-reverse rounded-xl bg-tint px-3 py-2">
-          <span aria-hidden className="absolute right-2.5 top-2.5 text-ink-3">{icon}</span>
-          <dt className="text-xs text-ink-2">{label}</dt>
-          <dd className="text-lg font-semibold tabular-nums leading-tight">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 

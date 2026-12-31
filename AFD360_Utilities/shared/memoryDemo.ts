@@ -1,5 +1,5 @@
 import type { WireEntry } from "./types.ts";
-import { streamsByTurn, turnStats, type StepTiming } from "./turnStats.ts";
+import { turnStats, type StepTiming } from "./turnStats.ts";
 
 // What a customer might say in a demo, by scenario. Picking one fills the message box. Each line is one fact the agent
 // can keep, so the lines stay first-person and specific; Recall and Corrections are the ones that test memory itself.
@@ -491,31 +491,4 @@ export function agentConversation(known: ReadonlySet<string>, list: { id: string
   const fresh = list.filter((c) => !known.has(c.id));
   fresh.sort((a, b) => (b.startTime ?? "").localeCompare(a.startTime ?? ""));
   return fresh[0]?.id ?? null;
-}
-
-export interface WireKpis {
-  turns: number;
-  calls: number;
-  contextReads: number; // the agent's read steps, plus any direct get-context call
-  memoryWrites: number; // the agent's write steps
-  avgReplyMs: number | null;
-  tokens: number;
-  tokenTurns: number; // turns whose usage has landed, so the total can say it is partial
-}
-
-// The numbers at the top of the Wire; tokensOf gives a trace's total once Data 360 has it.
-export function wireKpis(wire: WireEntry[], tokensOf: (traceId: string) => number | undefined): WireKpis {
-  const streams = streamsByTurn(wire);
-  const steps = streams.flatMap((w) => turnSteps(w).steps);
-  const replies = streams.map((w) => w.durationMs).filter((n): n is number => typeof n === "number");
-  const tokenList = streams.map((w) => tokensOf(turnStats(w).traceId ?? "")).filter((n): n is number => n !== undefined);
-  return {
-    turns: streams.length,
-    calls: wire.length,
-    contextReads: steps.filter((s) => s.kind === "read").length + wire.filter((w) => describeWire(w).kind === "context").length,
-    memoryWrites: steps.filter((s) => s.kind === "write").length,
-    avgReplyMs: replies.length ? replies.reduce((a, b) => a + b, 0) / replies.length : null,
-    tokens: tokenList.reduce((a, b) => a + b, 0),
-    tokenTurns: tokenList.length,
-  };
 }
