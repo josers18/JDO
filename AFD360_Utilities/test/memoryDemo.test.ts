@@ -16,6 +16,7 @@ import {
   newMemoryIds,
   packOf,
   scenariosMarkdown,
+  sessionVariables,
   stepKind,
   stepTitle,
   stripLead,
@@ -230,5 +231,18 @@ describe("scenarios", () => {
 describe("scenarios docs page", () => {
   it("matches the library; run npm run docs:scenarios after changing SCENARIOS", () => {
     expect(readFileSync(new URL("../docs/context-pack-scenarios.md", import.meta.url), "utf8")).toBe(scenariosMarkdown());
+  });
+});
+
+describe("session variables", () => {
+  it("passes the customer's ID and first name to the agent", () => {
+    expect(sessionVariables({ id: "001am00000qvjsGAAQ", name: "Nigel E Morris" })).toEqual([
+      { name: "individual_id", type: "Text", value: "001am00000qvjsGAAQ" },
+      { name: "customer_first_name", type: "Text", value: "Nigel" },
+    ]);
+  });
+
+  it("sends a blank first name when there is no name", () => {
+    expect(sessionVariables({ id: "001am00000qvjsGAAQ", name: "  " })[1]).toEqual({ name: "customer_first_name", type: "Text", value: "" });
   });
 });

@@ -145,10 +145,14 @@ export interface Conversation extends ConversationSummary {
   pendingConfirm?: { agentMessageId: string; confirmMessageId: string; items: ConfirmItem[] } | null;
 }
 
+// An Agent API context variable set when the session starts (the agent's External variables).
+export type SessionVariable = { name: string; type: "Text"; value: string };
+
 export interface CreateConversationInput {
   orgId: string;
   agentId: string;
   bypassUser: boolean;
+  variables?: SessionVariable[];
 }
 
 // Events streamed from the server to the browser while a turn runs.

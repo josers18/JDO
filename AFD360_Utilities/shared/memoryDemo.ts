@@ -1,4 +1,4 @@
-import type { WireEntry } from "./types.ts";
+import type { SessionVariable, WireEntry } from "./types.ts";
 import { turnStats, type StepTiming } from "./turnStats.ts";
 
 // What a customer might say in a demo, by scenario. Picking one fills the message box. Each line is one fact the agent
@@ -361,8 +361,16 @@ export const KNOWN_CUSTOMERS: KnownCustomer[] = [
   { id: "001am00000qvjsCAAQ", name: "Rachel E Morris" },
 ];
 
-// The Customer_Context_Agent learns who the conversation is about from the Individual ID in the message, and keeps one
-// customer per conversation, so the first message names the customer.
+// Customer_Context_Agent v16 learns the customer from these session variables; it greets them by first name.
+export const sessionVariables = (c: { id: string; name: string }): SessionVariable[] => [
+  { name: "individual_id", type: "Text", value: c.id },
+  { name: "customer_first_name", type: "Text", value: c.name.trim().split(/\s+/)[0] ?? "" },
+];
+
+// The hidden first message of a conversation: the agent answers it with the greeting.
+export const GREETING = "[conversation started]";
+
+// Before v16 the first message named the customer with this prefix; the agent still accepts it, and old history has it.
 const LEAD = "Individual ID ";
 export const firstMessage = (ownerId: string, text: string) => `${LEAD}${ownerId}. ${text}`;
 export const stripLead = (text: string) => text.replace(/^Individual ID [A-Za-z0-9]{15,18}\. /, "");

@@ -17,6 +17,7 @@ import type {
   QueryReply,
   QueryRunOptions,
   QueryStatus,
+  SessionVariable,
   TurnUsageResult,
   WireEntry,
 } from "../../shared/types";
@@ -45,7 +46,7 @@ export const api = {
     call<TurnUsageResult>("GET", `/conversations/${conversationId}/usage/${traceId}${turn !== null ? `?turn=${turn}` : ""}`),
   conversations: () => call<ConversationSummary[]>("GET", "/conversations"),
   conversation: (id: string) => call<Conversation>("GET", `/conversations/${id}`),
-  createConversation: (body: { orgId: string; agentId: string; agentLabel: string; agentType: string; bypassUser: boolean }) =>
+  createConversation: (body: { orgId: string; agentId: string; agentLabel: string; agentType: string; bypassUser: boolean; variables?: SessionVariable[] }) =>
     call<Conversation>("POST", "/conversations", body),
   newSession: (id: string) => call<Conversation>("POST", `/conversations/${id}/session`),
   endSession: (id: string) => call<Conversation>("DELETE", `/conversations/${id}/session`),
