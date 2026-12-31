@@ -16,7 +16,7 @@ import { TimelineView } from "./TimelineView";
 import { TopicPanel } from "./TopicPanel";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
-import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, newMemoryIds, stripLead, turnSteps } from "../../../shared/memoryDemo";
+import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, greetingTurn, newMemoryIds, stripLead, turnSteps } from "../../../shared/memoryDemo";
 import { stillExtracting, turnStories } from "../../../shared/memoryStory";
 import { guideProgress, sameLine, type MemorySession } from "../../../shared/memoryTimeline";
 import { streamsByTurn } from "../../../shared/turnStats";
@@ -478,6 +478,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
                 extracting={waiting}
                 onWire={addWire}
                 scrollToTurn={callsAt?.turn}
+                greetingTurn={greetingTurn(callsOf?.conv.messages ?? [])}
               />
             }
             memory={
