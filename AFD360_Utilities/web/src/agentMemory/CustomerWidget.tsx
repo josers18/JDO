@@ -16,7 +16,6 @@ export function CustomerWidget({
   orgId,
   myDomain,
   onConfirm,
-  suggestion,
   input,
   onInput,
   onSend,
@@ -32,7 +31,6 @@ export function CustomerWidget({
   orgId: string;
   myDomain: string;
   onConfirm?: ConfirmDecision;
-  suggestion: string | null;
   input: string;
   onInput: (text: string) => void;
   onSend: () => void;
@@ -80,15 +78,6 @@ export function CustomerWidget({
       </div>
 
       <div className="space-y-2 px-4 pb-4">
-        {suggestion && !busy && (
-          <button
-            onClick={() => onInput(suggestion)}
-            className="block max-w-full truncate rounded-full bg-tint px-3.5 py-1.5 text-left text-sm text-ink-2 hover:text-ink"
-            title={suggestion}
-          >
-            {suggestion}
-          </button>
-        )}
         {error && <p role="alert" className="rounded-xl bg-err/10 px-3 py-2 text-sm text-err">{error}</p>}
         {notice && <p className="rounded-xl bg-tint px-3 py-2 text-sm text-ink-2">{notice}</p>}
         <div className="flex items-end gap-2 rounded-[22px] bg-ground py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-action/40">

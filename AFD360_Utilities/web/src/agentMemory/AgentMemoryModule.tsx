@@ -18,7 +18,7 @@ import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
 import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, greetingTurn, newMemoryIds, stripLead, turnSteps } from "../../../shared/memoryDemo";
 import { stillExtracting, turnStories } from "../../../shared/memoryStory";
-import { guideProgress, sameLine, type MemorySession } from "../../../shared/memoryTimeline";
+import { guideProgress, type MemorySession } from "../../../shared/memoryTimeline";
 import { streamsByTurn } from "../../../shared/turnStats";
 import type { Agent, Conversation, OrgsResponse, WireEntry } from "../../../shared/types";
 
@@ -102,7 +102,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     const v = localStorage.getItem(PANEL_KEY);
     return PANELS.includes(v as MemoryPanel) ? (v as MemoryPanel) : null;
   });
-  const [scenarioId, setScenarioId] = useState(CUSTOMER_SCENARIOS[0]!.id);
+  const [scenarioId, setScenarioId] = useState<string | null>(null);
   // Timeline's "N calls" link: All calls shows that conversation, scrolled to the turn, until the next send.
   const [callsAt, setCallsAt] = useState<{ session: number; turn: number } | null>(null);
 
@@ -292,16 +292,13 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
 
   const fresh = useMemo(() => newMemoryIds(before, page?.memories ?? []), [before, page]);
   const first = customer.name.split(/\s+/)[0] ?? customer.name;
-  const scenario = CUSTOMER_SCENARIOS.find((s) => s.id === scenarioId) ?? CUSTOMER_SCENARIOS[0]!;
-  const progress = useMemo(() => guideProgress(scenario, stories.map((st) => ({ said: st.map((t) => t.said) }))), [scenario, stories]);
+  const scenario = CUSTOMER_SCENARIOS.find((s) => s.id === scenarioId) ?? null;
+  const progress = useMemo(
+    () => (scenario ? guideProgress(scenario, stories.map((st) => ({ said: st.map((t) => t.said) }))) : { earlier: false, today: false }),
+    [scenario, stories],
+  );
 
   const messages = (current?.conv.messages ?? []).filter((m) => m.role !== "system");
-  // The guide's next unsaid line; today's waits for a conversation that doesn't already hold the earlier one.
-  const suggestion = !progress.earlier
-    ? (scenario.earlier[0] ?? null)
-    : progress.today || (current && stories.at(-1)?.some((t) => scenario.earlier.some((e) => sameLine(t.said, e))))
-      ? null
-      : scenario.today;
   const said = useMemo(() => {
     const out: Record<number, string> = {};
     for (const m of callsOf?.conv.messages ?? []) if (m.role === "user") out[m.turn] = stripLead(m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join(""));
@@ -482,7 +479,6 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
         panel={panel === "statements" || panel === "prompts" ? panel : null}
         onNewConversation={newConversation}
       />
-      <GuideBar scenarios={CUSTOMER_SCENARIOS} scenario={scenario} onScenario={setScenarioId} progress={progress} first={first} />
 
       {view === "live" ? (
         <div
@@ -495,7 +491,6 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
             orgId={orgId}
             myDomain={myDomain}
             onConfirm={live && !draft ? decide : undefined}
-            suggestion={suggestion}
             input={input}
             onInput={setInput}
             onSend={send}
@@ -507,7 +502,9 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
           />
 
           <BehindTheScenes wire={wire} conversationId={current?.conv.id ?? null} onWire={addWire} panel={panel} onPanel={togglePanel} newMemories={fresh.size}>
-            <StepsTab sessions={current ? stories : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories} />
+            <StepsTab sessions={current ? stories : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories}
+              guide={<GuideBar scenarios={CUSTOMER_SCENARIOS} scenario={scenario} onScenario={setScenarioId} progress={progress} first={first} />}
+            />
           </BehindTheScenes>
 
           {panel && sidePanel(true)}
