@@ -73,7 +73,7 @@ export function CustomerWidget({
         ))}
         {draft && (
           <div className="flex justify-start">
-            <div className="max-w-[88%] rounded-[20px_20px_20px_6px] bg-tint px-4 py-3 text-[15px] leading-relaxed text-ink">
+            <div className="max-w-[88%] rounded-[20px_20px_20px_6px] bg-tint wrap-anywhere px-4 py-3 text-[15px] leading-relaxed text-ink">
               {draft.length ? <Parts parts={draft} orgId={orgId} myDomain={myDomain} streaming /> : <Loader2 size={16} className="animate-spin text-ink-3" aria-label="Replying" />}
             </div>
           </div>
@@ -152,7 +152,7 @@ function Bubble({ message: m, orgId, myDomain, onConfirm }: { message: Message; 
   }
   return (
     <div className="flex flex-col items-start gap-1">
-      <div className="max-w-[88%] rounded-[20px_20px_20px_6px] bg-tint px-4 py-3 text-[15px] leading-relaxed text-ink">
+      <div className="max-w-[88%] rounded-[20px_20px_20px_6px] bg-tint wrap-anywhere px-4 py-3 text-[15px] leading-relaxed text-ink">
         <Parts parts={m.parts} orgId={orgId} myDomain={myDomain} confirm={m.confirm} onConfirm={onConfirm} />
       </div>
       <time className="px-1 text-[11px] text-ink-3">{clock(m.createdAt)}</time>
