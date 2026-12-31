@@ -102,6 +102,14 @@ describe("buildCorpus", () => {
     expect(corpus().trimmed).toBe(false);
   });
 
+  // A later memory page failing keeps the pages that loaded and says the list may be short.
+  it("names memories that only partly loaded", () => {
+    const c = buildCorpus({ ...base, memories: [memory("m-1", "2026-12-28T10:00:00Z")], memoriesPartial: true, packs: [] });
+    expect(c.memoryIds.has("m-1")).toBe(true);
+    expect(c.gaps).toEqual(["Some memories didn't load"]);
+    expect(c.text).toContain("- Memories: only some loaded; there may be more");
+  });
+
   it("names failed and empty sources so absence isn't read as evidence", () => {
     const c = buildCorpus({
       ...base,
@@ -150,6 +158,17 @@ describe("parseSuggestions", () => {
 
   it("throws on a reply that isn't JSON", () => {
     expect(() => parseSuggestions("Sorry, I can't help.")).toThrow("the template's reply wasn't valid JSON");
+  });
+
+  // Prose around the JSON can hold braces of its own; the first and last brace then frame something that isn't JSON.
+  it("finds the JSON when the prose around it holds braces", () => {
+    expect(parseSuggestions("Using {corpus} as given: " + json + " (see {notes})").customer).toHaveLength(1);
+    expect(parseSuggestions("Note {a}.\n```json\n" + json + "\n```\nDone {b}.").banker).toHaveLength(1);
+  });
+
+  it("reads braces inside JSON strings as text", () => {
+    const tricky = JSON.stringify({ customerScenarios: [customerRaw({ today: "Why is {this} } here?" })], bankerScenarios: [] });
+    expect(parseSuggestions("Here: " + tricky + " {end}").customer[0]).toMatchObject({ today: "Why is {this} } here?" });
   });
 });
 
@@ -240,6 +259,23 @@ describe("checkEvidence", () => {
     it("strips a field name that matches a column, written plainly", () => {
       expect(keep("Case number: 00001688")).toHaveLength(1);
       expect(keep("Subject: Lost Credit Card, CaseNumber: 00001688")).toHaveLength(1);
+    });
+
+    // A short value such as "Inc" or "2026" sits inside almost any row, so it must be a whole cell.
+    it("needs a short value to be a whole cell", () => {
+      const wealth: PackRead = {
+        pack: "Wealth_Client_Context",
+        status: "ok",
+        items: [{ sourceType: "recentTrades", text: "recentTrades[1]{Date,Name,Side,Age}\n  2026-12-29,Prudential Financial Inc,Buy,62" }],
+      };
+      const c = buildCorpus({ ...base, memories: [], packs: [wealth] });
+      const banker = (record: string) => checkEvidence({ customer: [], banker: [bankerRaw({ packs: [], evidence: [{ pack: "Wealth_Client_Context", record, label: "x" }] })] }, c).banker;
+      expect(banker("Inc")).toHaveLength(0);
+      expect(banker("2026")).toHaveLength(0);
+      expect(banker("Date: 2026")).toHaveLength(0);
+      expect(banker("Buy")).toHaveLength(1);
+      expect(banker("Age: 62, Side: Buy")).toHaveLength(1);
+      expect(banker("Prudential")).toHaveLength(1);
     });
 
     it("strips a key of a JSON row", () => {

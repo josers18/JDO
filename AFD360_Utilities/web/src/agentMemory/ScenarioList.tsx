@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Check, Copy, Loader2, Plus } from "lucide-react";
 import { CLAUDE_INSTRUCTIONS } from "../../../shared/memoryDemo";
 import { evidenceLine, type BankerScenario, type CustomerScenario, type SuggestionSet } from "../../../shared/suggestedScenarios";
+import type { SuggestState } from "./suggestFlow";
 
-export type SuggestState = { status: "idle" | "loading" | "error" | "ready"; set?: SuggestionSet; error?: string };
+// With a set still on screen the failure is about the new one; without one there's nothing to show.
+export const suggestError = (state: SuggestState) => `${state.set ? "Couldn't suggest new scenarios" : "No scenarios"}: ${state.error}`;
 
 // The Suggest scenarios button, in the Prompts header.
 export function SuggestButton({ state, onSuggest }: { state: SuggestState; onSuggest: () => void }) {
@@ -33,7 +35,7 @@ export function ScenarioList({ first, state, onSuggest, onInsert }: { first: str
       )}
       {state.status === "error" && (
         <div role="alert" className="space-y-2 rounded-xl bg-err/10 px-3 py-2.5 text-sm text-err">
-          <p>No scenarios: {state.error}</p>
+          <p>{suggestError(state)}</p>
           <button onClick={onSuggest} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink shadow-card">
             Try again
           </button>
@@ -42,10 +44,10 @@ export function ScenarioList({ first, state, onSuggest, onInsert }: { first: str
       {!set && state.status === "idle" && (
         <p className="px-1 text-sm text-ink-2">Suggest scenarios reads {first}'s memories and bank data and writes scenarios built on what's there.</p>
       )}
-      {!set && state.status === "loading" && <Skeleton />}
+      {!set && (state.status === "loading" || state.status === "checking") && <Skeleton />}
       {set && (
         <div className={state.status === "loading" ? "opacity-50" : ""}>
-          <Notes set={set} />
+          <Notes set={set} notice={state.notice} />
           <ul className="mt-2 space-y-2">
             {set.customer.map((s) => (
               <CustomerCard key={s.id} scenario={s} onInsert={onInsert} />
@@ -69,12 +71,17 @@ export function ScenarioList({ first, state, onSuggest, onInsert }: { first: str
   );
 }
 
-function Notes({ set }: { set: SuggestionSet }) {
+function Notes({ set, notice }: { set: SuggestionSet; notice?: string }) {
   const at = new Date(set.createdAt);
   const today = at.toDateString() === new Date().toDateString();
   const when = at.toLocaleString([], today ? { hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   return (
     <div className="space-y-0.5 px-1 text-xs text-ink-3">
+      {notice && (
+        <p role="alert" className="text-err">
+          {notice}
+        </p>
+      )}
       <p>Suggested {when}</p>
       {set.gaps.map((g) => (
         <p key={g}>{g}</p>

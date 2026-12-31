@@ -84,7 +84,8 @@ function capChars(text: string): { text: string; cut: boolean } {
   return { text: end > 0 ? head.slice(0, end) : head, cut: true };
 }
 
-export function buildCorpus(input: { name: string; id: string; today: string; memories: MemoryItem[] | null; packs: PackRead[] }): Corpus {
+// memoriesPartial: a later memory page failed, so the memories listed are the ones that loaded.
+export function buildCorpus(input: { name: string; id: string; today: string; memories: MemoryItem[] | null; memoriesPartial?: boolean; packs: PackRead[] }): Corpus {
   const gaps: string[] = [];
   const noData: string[] = [];
   let trimmed = false;
@@ -95,6 +96,10 @@ export function buildCorpus(input: { name: string; id: string; today: string; me
     gaps.push("Memories didn't load");
     noData.push("- Memories: failed to load");
   } else {
+    if (input.memoriesPartial) {
+      gaps.push("Some memories didn't load");
+      noData.push("- Memories: only some loaded; there may be more");
+    }
     const sorted = [...input.memories].sort((a, b) => memoryDate(b).localeCompare(memoryDate(a)));
     const kept = sorted.slice(0, MEMORY_CAP);
     if (sorted.length > kept.length) trimmed = true;
@@ -133,17 +138,41 @@ export function buildCorpus(input: { name: string; id: string; today: string; me
   return { text: out.join("\n").trimEnd(), memoryIds, packText, gaps, trimmed, hasFacts: memoryIds.size > 0 || packText.size > 0 };
 }
 
-// The template is asked for bare JSON, but models sometimes fence it or add a sentence around it.
-export function parseSuggestions(text: string): { customer: unknown[]; banker: unknown[] } {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  let parsed: unknown;
-  try {
-    parsed = start >= 0 && end > start ? JSON.parse(text.slice(start, end + 1)) : undefined;
-  } catch {
-    parsed = undefined;
+// Where the object opening at text[start] closes, reading braces inside JSON strings as text; -1 if it never does.
+function closingBrace(text: string, start: number): number {
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (ch === "\\") i++;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) return i;
   }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("the template's reply wasn't valid JSON");
+  return -1;
+}
+
+// The template is asked for bare JSON, but models sometimes fence it or add a sentence around it, and that sentence
+// can hold braces of its own. Takes the first balanced object that parses, preferring one with a scenario list.
+export function parseSuggestions(text: string): { customer: unknown[]; banker: unknown[] } {
+  const objects: Record<string, unknown>[] = [];
+  for (let start = text.indexOf("{"); start >= 0; start = text.indexOf("{", start + 1)) {
+    const end = closingBrace(text, start);
+    if (end < 0) continue;
+    try {
+      const v: unknown = JSON.parse(text.slice(start, end + 1));
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        objects.push(v as Record<string, unknown>);
+        start = end; // nested objects belong to this one
+      }
+    } catch {
+      // prose in braces, or a fragment; try the next opening brace
+    }
+  }
+  const parsed = objects.find((o) => "customerScenarios" in o || "bankerScenarios" in o) ?? objects[0];
+  if (!parsed) throw new Error("the template's reply wasn't valid JSON");
   const r = parsed as { customerScenarios?: unknown; bankerScenarios?: unknown };
   return { customer: Array.isArray(r.customerScenarios) ? r.customerScenarios : [], banker: Array.isArray(r.bankerScenarios) ? r.bankerScenarios : [] };
 }
@@ -189,13 +218,17 @@ function dataRows(text: string): Row[] {
   return rows;
 }
 
+// Values shorter than this ("Inc", "2026", "62") sit inside almost any row, so they only count as a whole cell.
+const SHORT_VALUE = 5;
+const holds = (value: string, row: Row) => (value.length < SHORT_VALUE ? row.cells.includes(value) : row.text.includes(value));
+
 // Whether one cited part holds in this row: as written; as "field: value" when the field is one of the row's columns;
 // or as one leading word of letters ("Case 00001688") in front of a whole cell. Any other prefix stays part of the claim, so a
 // made-up "Case 00009999: Lost Credit Card" doesn't pass on its real subject.
 function partHolds(part: string, row: Row): boolean {
-  if (row.text.includes(part)) return true;
+  if (holds(part, row)) return true;
   const field = part.match(/^([^:]+):\s*(.+)$/);
-  if (field && row.fields.has(fieldKey(field[1])) && row.text.includes(field[2].trim())) return true;
+  if (field && row.fields.has(fieldKey(field[1])) && holds(field[2].trim(), row)) return true;
   const lead = part.match(/^[a-z]+:?\s+(.+)$/);
   return !!lead && row.cells.includes(lead[1].trim());
 }
@@ -205,7 +238,7 @@ function partHolds(part: string, row: Row): boolean {
 function inOneRow(record: string, text: string): boolean {
   const rows = dataRows(text);
   const whole = norm(record);
-  if (rows.some((row) => row.text.includes(whole))) return true;
+  if (rows.some((row) => holds(whole, row))) return true;
   const parts = whole.split(/[,;]/).map((p) => p.trim()).filter((p) => p && !p.endsWith(":"));
   const value = (p: string) => p.match(/^[^:]+:\s*(.+)$/)?.[1] ?? p;
   if (!parts.some((p) => value(p).length >= 3)) return false;

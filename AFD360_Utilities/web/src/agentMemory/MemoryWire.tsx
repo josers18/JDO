@@ -17,12 +17,13 @@ const ICONS: Record<RowKind, React.ReactNode> = {
   conversation: <BookOpen size={15} />,
   memories: <BookOpen size={15} />,
   context: <BookOpen size={15} />,
+  suggest: <BookOpen size={15} />,
   search: <Search size={15} />,
   other: <ChevronRight size={15} />,
 };
 
 // Calls that read what Agent Memory holds; the read/write words are the point of this panel.
-const READS = new Set<RowKind>(["conversation", "memories", "context", "conversations"]);
+const READS = new Set<RowKind>(["conversation", "memories", "context", "suggest", "conversations"]);
 
 export function MemoryWire({
   wire,

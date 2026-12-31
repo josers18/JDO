@@ -161,7 +161,6 @@ agentMemoryApi.post("/memories", route(async ({ orgId, ownerId, category, pageTo
 }));
 
 const MEMORY_CATEGORY = "Customer_Memory";
-const MAX_MEMORY_PAGES = 20;
 const TEMPLATE = "AFD360_Suggest_Scenarios";
 const TEMPLATE_TIMEOUT_MS = 120_000;
 
@@ -172,31 +171,24 @@ agentMemoryApi.post("/suggestions", route(async ({ orgId, customerId }) => {
 }));
 
 // Suggest scenarios: reads every memory page and all 9 packs, asks the template, keeps what the evidence backs and
-// saves it. Read-only against the org and Agent Memory; every call lands in the Wire.
+// saves it. Read-only against the org and Agent Memory; every call lands in the Wire. The reads are labelled
+// "Suggest read" so All calls doesn't show them as what the agent was told.
 agentMemoryApi.post("/suggest", route(async ({ orgId, customerId, customerName }, wire) => {
   const owner = id(customerId, "Customer ID");
   const name = typeof customerName === "string" && customerName.trim() ? customerName.trim().slice(0, 120) : owner;
   const { agent } = agentMemoryConfig(orgId);
   const { myDomain } = getOrgCredentials(orgId);
   const set = await suggestScenarios({ orgId, customerId: owner, customerName: name }, {
-    readMemories: async () => {
-      const all: MemoryItem[] = [];
-      let token: string | undefined;
-      for (let page = 0; page < MAX_MEMORY_PAGES; page++) {
-        const raw = await beacon(orgId, {
-          owner, plane: "read", label: `Memories: ${MEMORY_CATEGORY}`, method: "GET", path: "/memory",
-          query: { profile_id: owner, profile_type: OWNER_TYPE, category: MEMORY_CATEGORY, is_unified: "false", include_metadata: "true", page_size: "50", ...(token ? { page_token: token } : {}) },
-        }, wire);
-        const r = memoryItems(raw);
-        all.push(...r.memories);
-        token = r.nextPageToken;
-        if (!token) break;
-      }
-      return all;
+    readMemoryPage: async (token) => {
+      const raw = await beacon(orgId, {
+        owner, plane: "read", label: "Suggest read: memories", method: "GET", path: "/memory",
+        query: { profile_id: owner, profile_type: OWNER_TYPE, category: MEMORY_CATEGORY, is_unified: "false", include_metadata: "true", page_size: "50", ...(token ? { page_token: token } : {}) },
+      }, wire);
+      return memoryItems(raw);
     },
     readPack: async (pack) => {
       const raw = await beacon(orgId, {
-        owner, plane: "context", label: `Context: ${pack}`, method: "POST", path: "/context",
+        owner, plane: "context", label: `Suggest read: ${pack}`, method: "POST", path: "/context",
         body: contextBody({ conversationId: newConversationId(), ownerId: owner, agentId: agent, pack, params: { account_id: owner } }),
       }, wire);
       return contextItems(raw);
@@ -217,6 +209,11 @@ agentMemoryApi.post("/suggest", route(async ({ orgId, customerId, customerName }
     },
     now: () => new Date(),
   });
-  saveSuggestions(set);
+  // A minute of generation shouldn't be lost to a disk error: show the set and say it won't survive a reload.
+  try {
+    saveSuggestions(set);
+  } catch (e) {
+    return { set, saveError: `Couldn't save these scenarios (${(e as Error).message}), so they'll be gone after a reload.` };
+  }
   return { set };
 }));

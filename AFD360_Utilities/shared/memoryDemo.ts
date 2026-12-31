@@ -309,7 +309,7 @@ export function turnSteps(stream: WireEntry): TurnSteps {
   return { steps, wrote: steps.some((s) => s.kind === "write"), read: steps.some((s) => s.kind === "read"), actions };
 }
 
-export type RowKind = "session" | "message" | "end" | "usage" | "login" | "conversations" | "conversation" | "memories" | "context" | "search" | "other";
+export type RowKind = "session" | "message" | "end" | "usage" | "login" | "conversations" | "conversation" | "memories" | "context" | "suggest" | "search" | "other";
 
 export interface RowInfo {
   kind: RowKind;
@@ -333,6 +333,7 @@ export function describeWire(w: WireEntry): RowInfo {
     if (label === "Read conversation") return { kind: "conversation", title: "Read conversation", hint: "What Agent Memory captured" };
     if (label === "List conversations") return { kind: "conversations", title: "Find conversation", hint: "Which conversation the agent wrote to" };
     if (label.startsWith("Memories:")) return { kind: "memories", title: "Read memories", hint: label.slice("Memories:".length).trim() };
+    if (label.startsWith("Suggest read:")) return { kind: "suggest", title: "Read for Suggest scenarios", hint: label.slice("Suggest read:".length).trim() };
     if (label.startsWith("Context")) return { kind: "context", title: "Get context", hint: "What the agent is told about the customer" };
     return { kind: "other", title: label };
   }

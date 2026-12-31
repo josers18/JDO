@@ -9,7 +9,8 @@ import { GuideBar } from "./GuideBar";
 import { MemoryCards } from "./MemoryCards";
 import { MemoryTopBar, type MemoryView } from "./MemoryTopBar";
 import { MemoryWire } from "./MemoryWire";
-import { ScenarioList, SuggestButton, type SuggestState } from "./ScenarioList";
+import { ScenarioList, SuggestButton } from "./ScenarioList";
+import { suggestFlow, type SuggestState } from "./suggestFlow";
 import { SidePanel } from "./SidePanel";
 import { StepsTab } from "./StepsTab";
 import { TimelineView } from "./TimelineView";
@@ -102,8 +103,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   });
   const [scenarioId, setScenarioId] = useState<string | null>(null);
   // This customer's suggested scenarios: the saved set, or the click that is making a new one.
-  const [suggest, setSuggest] = useState<SuggestState>({ status: "idle" });
-  const suggestFor = useRef(customer.id); // a suggestion that comes back after a customer switch is dropped
+  const [suggest, setSuggest] = useState<SuggestState>({ status: "checking" });
   // Timeline's "N calls" link: All calls shows that conversation, scrolled to the turn, until the next send.
   const [callsAt, setCallsAt] = useState<{ session: number; turn: number } | null>(null);
 
@@ -198,43 +198,23 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     );
   }, [orgId, config]);
 
-  // The saved set for this customer, if any. Nothing is generated here: only the Suggest scenarios click does that.
+  // The saved set for this customer, if any, and the Suggest scenarios click. Nothing is generated except on that click.
+  const flow = useMemo(
+    () =>
+      suggestFlow({
+        load: (id) => memoryApi.suggestions(orgId, id),
+        suggest: (id, name) => memoryApi.suggest(orgId, id, name),
+        onState: setSuggest,
+        onWire: addWire,
+        onNewSet: () => setScenarioId(null),
+      }),
+    [orgId, addWire],
+  );
   useEffect(() => {
-    suggestFor.current = customer.id;
     setScenarioId(null);
-    setSuggest({ status: "idle" });
-    let live = true;
-    memoryApi.suggestions(orgId, customer.id).then(
-      (r) => {
-        if (!live) return;
-        addWire(r.wire);
-        const set = r.set;
-        if (set) setSuggest((s) => (s.status === "idle" ? { status: "ready", set } : s));
-      },
-      (e) => {
-        if (live && e instanceof AgentMemoryError) addWire(e.wire);
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [orgId, customer.id, addWire]);
-
-  const runSuggest = async () => {
-    const who = customer;
-    setSuggest((s) => ({ status: "loading", set: s.set }));
-    try {
-      const r = await memoryApi.suggest(orgId, who.id, who.name);
-      if (suggestFor.current !== who.id) return;
-      addWire(r.wire);
-      setScenarioId(null);
-      setSuggest({ status: "ready", set: r.set });
-    } catch (e) {
-      if (suggestFor.current !== who.id) return;
-      if (e instanceof AgentMemoryError) addWire(e.wire);
-      setSuggest((s) => ({ status: "error", set: s.set, error: (e as Error).message }));
-    }
-  };
+    flow.select({ id: customer.id, name: customer.name });
+  }, [flow, customer.id, customer.name]);
+  const runSuggest = () => flow.run();
 
   const readMemories = useCallback(
     async (who: string, cat: string, mine: number) => {

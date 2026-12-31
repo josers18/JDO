@@ -42,6 +42,27 @@ describe("suggestion store", () => {
     expect(loadSuggestions("org-1", "001X", d)).toBeNull();
   });
 
+  // A file from an older build, or edited by hand, must not crash the tab when a card reads a missing field.
+  it("rejects a set whose scenarios are the wrong shape", () => {
+    const d = dir();
+    const scenario = { id: "c1", title: "T", earlier: null, today: "Hi", packs: [], lookFor: "", cumulus: "C", claude: "K", evidence: [{ kind: "memory", id: "m-1", label: "x" }] };
+    const banker = { id: "b1", title: "T", cumulus: "C", claude: "K", packs: [], lookFor: "", evidence: [{ kind: "pack", pack: "P", record: "r", label: "x" }] };
+    saveSuggestions({ ...set(), customer: [scenario], banker: [banker] } as SuggestionSet, d);
+    expect(loadSuggestions("org-1", "001X", d)?.customer).toHaveLength(1);
+    const write = (v: unknown) => fs.writeFileSync(path.join(d, "suggestions", "org-1", "001X.json"), JSON.stringify(v));
+    for (const bad of [
+      { ...set(), customer: [{ ...scenario, evidence: "m-1" }] },
+      { ...set(), customer: [{ ...scenario, today: 3 }] },
+      { ...set(), customer: [{ ...scenario, earlier: undefined }] },
+      { ...set(), customer: [{ ...scenario, evidence: [{ kind: "memory" }] }] },
+      { ...set(), banker: [{ ...banker, packs: "P" }] },
+      { ...set(), gaps: [1] },
+    ]) {
+      write(bad);
+      expect(loadSuggestions("org-1", "001X", d), JSON.stringify(bad).slice(0, 80)).toBeNull();
+    }
+  });
+
   it("keeps the same customer's sets apart per org", () => {
     const d = dir();
     saveSuggestions({ ...set("org-1"), customerName: "A" }, d);

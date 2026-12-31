@@ -210,16 +210,26 @@ Tests:
     (`stepKind` in `shared/memoryDemo.ts`). After a write it re-reads the memory category every 10 s until a new memory
     appears (extraction takes about a minute and needs no close). The Wire's usage lookup retries every 10 s too, with
     no time limit and through failed lookups, until Data 360 has the turn's tokens; Chat keeps its 30 s / 10 min default.
-  - **Suggested scenarios.** `/api/agent-memory/suggest` reads the customer's memories (one JWT login, one
-    `GET /memory`), then the 9 context packs, and builds a corpus (`buildCorpus` in `shared/suggestedScenarios.ts`:
-    memories first, each pack capped at 12,000 characters, newest rows kept, `trimmed` set when cut). It sends the
+  - **Suggested scenarios.** `/api/agent-memory/suggest` reads the customer's memories (one JWT login, then
+    `GET /memory` page by page, up to 20 pages with 45 s each), then the 9 context packs, and builds a corpus
+    (`buildCorpus` in `shared/suggestedScenarios.ts`: memories first, each pack capped at 12,000 characters, newest
+    rows kept, `trimmed` set when cut). If the first memory page fails, memories count as not loaded; if a later
+    page fails, the pages already read are kept and the corpus says "Some memories didn't load". It sends the
     corpus to the `AFD360_Suggest_Scenarios` prompt template (`POST /einstein/prompt-templates/.../generations`,
-    Claude Sonnet 4.6, version 2 active) and parses the fenced JSON reply. `checkEvidence` drops any scenario whose
-    evidence doesn't match a memory or a single pack row, and customer scenarios may cite only memories and the 6
-    customer packs. A scenario built on a memory has no Earlier line, so Steps ticks "Already in memory". The set
-    is saved to `data/suggestions/<orgId>/<customerId>.json` (`server/suggestionStore.ts`) and read back by
-    `/suggestions` when the customer is picked. A failure or an empty set shows the reason and Try again; a reply
-    that arrives after a customer switch is dropped with its wire.
+    Claude Sonnet 4.6, version 2 active) and takes the first balanced JSON object in the reply that holds
+    `customerScenarios` or `bankerScenarios`, so braces in the prose around it don't break the parse. A template
+    HTTP error keeps its status (the route answers 502); a timeout says "The template didn't reply in time."
+    `checkEvidence` drops any scenario whose evidence doesn't match a memory or a single pack row (a value under 5
+    characters must equal a whole cell), and customer scenarios may cite only memories and the 6 customer packs. A
+    scenario built on a memory has no Earlier line, so Steps ticks "Already in memory". The set is saved to
+    `data/suggestions/<orgId>/<customerId>.json` (`server/suggestionStore.ts`, which rejects a file whose scenarios
+    or evidence are the wrong shape) and read back by `/suggestions` when the customer is picked. If the save fails,
+    the set still comes back with a `saveError` notice. The reads are labelled `Suggest read: …` and show in All
+    calls as "Read for Suggest scenarios", outside the Context reads KPI. On the web side `suggestFlow.ts` runs
+    the picker: a "checking" placeholder until the saved set loads, the old set kept with a status line while a
+    new one is written, one run per customer (a second click is ignored, and switching away and back resumes it),
+    and a reply for a customer who is no longer selected is dropped with its wire (the server has saved it, so the
+    next visit loads it). A failure or an empty set shows the reason and Try again.
   - **Reads.** A memory category reads back only if the agent is subscribed to it (otherwise 403 "Access forbidden").
     Customer search finds person accounts by name with one SOQL call (`/api/agent-memory/customers`). The three
     Morris rehearsal customers are pinned in `shared/memoryDemo.ts`, and Send works for any customer.
