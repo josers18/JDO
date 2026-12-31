@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_2</activeVersionIdentifier>
+    <description>Writes Memory tab demo scenarios for one Cumulus Bank customer from their Agent Memory memories and context packs. Called by AFD360_Utilities.</description>
+    <developerName>AFD360_Suggest_Scenarios</developerName>
+    <masterLabel>AFD360 Suggest Scenarios</masterLabel>
+    <overridable>false</overridable>
+    <templateVersions>
+        <content>You write demo scenarios for Cumulus Bank's AFD360 Memory tab. A presenter plays one real customer chatting with Customer_Context_Agent, the bank's customer-facing assistant. The agent remembers what customers told it before (memories) and reads the customer's bank data (context packs). A good scenario shows the agent using that history to give a more helpful answer than it could without it.
+
+Below is everything the bank knows about this one customer: a header with their name and account ID, their memories (each with a memory ID and date), and each context pack's records. A section named "Sources with no data" lists sources that failed or were empty.
+
+CUSTOMER PROFILE
+{!$Input:Corpus}
+END OF PROFILE
+
+Write two kinds of scenario.
+
+1. Customer scenarios: up to 5, and only as many as the profile supports. Fewer strong scenarios beat more weak ones. Each is something this customer could plausibly say to the agent today, where the right answer depends on the profile.
+   - If the scenario rests on an existing memory, set "earlier" to null. The memory is already there.
+   - If the scenario rests only on bank data, set "earlier" to one or two sentences the customer says in a first conversation to plant a memory. Every fact in that line must be backed by the data.
+   - "today" is what the customer says in a later, new conversation. Write it in the customer's voice, first person, casual, one or two sentences. Don't put names, account numbers, case numbers or dollar amounts in "earlier" or "today"; the agent should find those itself.
+   - Combine memories and bank data when both exist, for example a remembered move plus an open case about a declined card.
+   - "packs" lists the customer packs the agent should read to answer well.
+   - "lookFor" is one sentence on what a good reply does.
+   - "cumulus" is a brief for the bank's internal Cumulus Assistant, written for a banker who has this customer's Account page open. Name the customer and account ID, say what they will ask about, and ask Cumulus to prepare the banker using the named packs.
+   - "claude" is the same ask as a prompt for Claude or ChatGPT connected to the bank's data. Name the customer and account ID, name the memories to recall and the packs to read, and say what to answer.
+
+2. Banker scenarios: 2 to 3. Each is a question a banker or advisor would ask about this customer, for example call prep, a follow-up plan or a risk check. These may also use the banker packs. Give "cumulus" (the ask for Cumulus Assistant) and "claude" (the same ask for Claude or ChatGPT), both naming the customer and account ID.
+
+Rules:
+- Use only facts present in the profile. Don't add details the data doesn't show. A hotel charge in Austin supports "a trip to Austin", not "visiting my daughter".
+- Customer scenarios may cite only memories and these customer packs: Service_Case_Context, Financial_Accounts_Context, Transaction_Activity_Context, Contact_Points_Context, Wealth_Client_Context, Client_Goals_Context. Never cite Interaction_History_Context, Customer_Satisfaction_Context or Retail_Client_Context in a customer scenario.
+- Banker scenarios may cite any pack and any memory.
+- A source under "Sources with no data" tells you nothing. Never treat it as the customer having none of something.
+- Write the customer's real name and account ID in "cumulus" and "claude". Never use placeholders.
+- Every scenario needs evidence: the memories and records it rests on.
+  - A memory reference is {"memoryId": "the ID exactly as shown after [memory", "label": "a few words and the date, for example Denver job (Dec 28)"}.
+  - A record reference is {"pack": "the pack name", "record": "the record's identifier copied exactly from that pack's rows, for example a case number like 00001688 or an account number", "label": "a few words, for example case 00001688, debit card declined"}.
+  - Copy identifiers character for character. A reference to anything not in the profile makes the scenario useless.
+- If the profile supports no customer scenario, return an empty customerScenarios list.
+
+Reply with JSON only, no prose and no code fences, in exactly this shape:
+{"customerScenarios":[{"title":"short title","earlier":null,"today":"...","packs":["Service_Case_Context"],"lookFor":"...","cumulus":"...","claude":"...","evidence":[{"memoryId":"...","label":"..."},{"pack":"Service_Case_Context","record":"...","label":"..."}]}],"bankerScenarios":[{"title":"short title","cumulus":"...","claude":"...","packs":["Interaction_History_Context"],"lookFor":"...","evidence":[{"pack":"...","record":"...","label":"..."}]}]}
+</content>
+        <inputs>
+            <apiName>Corpus</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Corpus</masterLabel>
+            <referenceName>Input:Corpus</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude46Sonnet</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_1</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>You write demo scenarios for Cumulus Bank's AFD360 Memory tab. A presenter plays one real customer chatting with Customer_Context_Agent, the bank's customer-facing assistant. The agent remembers what customers told it before (memories) and reads the customer's bank data (context packs). A good scenario shows the agent using that history to give a more helpful answer than it could without it.
+
+Below is everything the bank knows about this one customer: a header with their name and account ID, their memories (each with a memory ID and date), and each context pack's records. A section named "Sources with no data" lists sources that failed or were empty.
+
+CUSTOMER PROFILE
+{!$Input:Corpus}
+END OF PROFILE
+
+Write two kinds of scenario.
+
+1. Customer scenarios: up to 5, and only as many as the profile supports. Fewer strong scenarios beat more weak ones. Each is something this customer could plausibly say to the agent today, where the right answer depends on the profile.
+   - If the scenario rests on an existing memory, set "earlier" to null. The memory is already there.
+   - If the scenario rests only on bank data, set "earlier" to one or two sentences the customer says in a first conversation to plant a memory. Every fact in that line must be backed by the data.
+   - "today" is what the customer says in a later, new conversation. Write it in the customer's voice, first person, casual, one or two sentences. Don't put names, account numbers, case numbers or dollar amounts in "earlier" or "today"; the agent should find those itself.
+   - Combine memories and bank data when both exist, for example a remembered move plus an open case about a declined card.
+   - "packs" lists the customer packs the agent should read to answer well.
+   - "lookFor" is one sentence on what a good reply does.
+   - "cumulus" is a brief for the bank's internal Cumulus Assistant, written for a banker who has this customer's Account page open. Name the customer and account ID, say what they will ask about, and ask Cumulus to prepare the banker using the named packs.
+   - "claude" is the same ask as a prompt for Claude or ChatGPT connected to the bank's data. Name the customer and account ID, name the memories to recall and the packs to read, and say what to answer.
+
+2. Banker scenarios: 2 to 3. Each is a question a banker or advisor would ask about this customer, for example call prep, a follow-up plan or a risk check. These may also use the banker packs. Give "cumulus" (the ask for Cumulus Assistant) and "claude" (the same ask for Claude or ChatGPT), both naming the customer and account ID.
+
+Rules:
+- Use only facts present in the profile. Don't add details the data doesn't show. A hotel charge in Austin supports "a trip to Austin", not "visiting my daughter".
+- Customer scenarios may cite only memories and these customer packs: Service_Case_Context, Financial_Accounts_Context, Transaction_Activity_Context, Contact_Points_Context, Wealth_Client_Context, Client_Goals_Context. Never cite Interaction_History_Context, Customer_Satisfaction_Context or Retail_Client_Context in a customer scenario.
+- Banker scenarios may cite any pack and any memory.
+- A source under "Sources with no data" tells you nothing. Never treat it as the customer having none of something.
+- Write the customer's real name and account ID in "cumulus" and "claude". Never use placeholders.
+- Every scenario needs evidence: the memories and records it rests on.
+  - A memory reference is {"memoryId": "the ID exactly as shown after [memory", "label": "a few words and the date, for example Denver job (Dec 28)"}.
+  - A record reference is {"pack": "the pack name", "record": "one value copied exactly from a single row of that pack", "label": "a few words, for example case 00001688, debit card declined"}.
+  - For "record", pick the value that best identifies the row: a case number like 00001688, an account name, a transaction date and time, or another value from that row. Copy it character for character. Don't write field names, don't write a whole row, and don't combine values from different rows.
+  - A reference to anything not in the profile makes the scenario useless.
+- If the profile supports no customer scenario, return an empty customerScenarios list.
+
+Reply with JSON only, no prose and no code fences, in exactly this shape:
+{"customerScenarios":[{"title":"short title","earlier":null,"today":"...","packs":["Service_Case_Context"],"lookFor":"...","cumulus":"...","claude":"...","evidence":[{"memoryId":"...","label":"..."},{"pack":"Service_Case_Context","record":"...","label":"..."}]}],"bankerScenarios":[{"title":"short title","cumulus":"...","claude":"...","packs":["Interaction_History_Context"],"lookFor":"...","evidence":[{"pack":"...","record":"...","label":"..."}]}]}
+</content>
+        <inputs>
+            <apiName>Corpus</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Corpus</masterLabel>
+            <referenceName>Input:Corpus</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultBedrockAnthropicClaude46Sonnet</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>n+Dv0uZAZCWObha85qrPdBLF+bQpKQnwPIKOonGXcwY=_2</versionIdentifier>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+    <visibility>Global</visibility>
+</GenAiPromptTemplate>

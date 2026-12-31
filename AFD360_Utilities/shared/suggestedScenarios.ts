@@ -57,7 +57,7 @@ export const CUSTOMER_PACK_NAMES = CONTEXT_PACKS.filter((p) => p.audience === "c
 export const BANKER_PACK_NAMES = CONTEXT_PACKS.filter((p) => p.audience === "banker").map((p) => p.name);
 export const MEMORY_CAP = 50;
 export const ROWS_PER_NEED = 15;
-export const PACK_CHAR_CAP = 8000;
+export const PACK_CHAR_CAP = 12000;
 export const MAX_CUSTOMER = 5;
 export const MAX_BANKER = 3;
 
@@ -160,8 +160,24 @@ function readRef(v: unknown, corpus: Corpus): EvidenceRef | undefined {
   const record = str(r.record);
   if (!pack || record.length < 3) return undefined;
   const text = corpus.packText.get(pack);
-  if (!text?.toLowerCase().includes(record.toLowerCase())) return undefined;
+  if (!text || !inOneRow(record, text)) return undefined;
   return { kind: "pack", pack, record, label: str(r.label) || record };
+}
+
+// A record is found when it appears in one data row as written, or when every value it names does: models often
+// cite "field__c: value" pairs or a few columns of a row rather than one identifier. Header lines don't count,
+// so field names alone never match.
+function inOneRow(record: string, text: string): boolean {
+  const rows = text.toLowerCase().split("\n").filter((line) => !TABLE_HEADER.test(line.trim()));
+  const whole = record.toLowerCase();
+  if (rows.some((row) => row.includes(whole))) return true;
+  const values = whole
+    .split(/[,;]/)
+    .map((part) => part.trim().match(/^[a-z_][\w .]*?:\s+(.+)$/)?.[1] ?? part.trim())
+    .map((v) => v.trim())
+    .filter((v) => v && !v.endsWith(":"));
+  if (!values.some((v) => v.length >= 3)) return false;
+  return rows.some((row) => values.every((v) => row.includes(v)));
 }
 
 function readCommon(v: unknown, corpus: Corpus) {

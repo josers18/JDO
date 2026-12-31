@@ -190,6 +190,35 @@ describe("checkEvidence", () => {
     }
   });
 
+  describe("records cited as values from one row", () => {
+    const wealth: PackRead = {
+      pack: "Wealth_Client_Context",
+      status: "ok",
+      items: [
+        { sourceType: "financialPlan", text: "financialPlan[1]{monte_carlo_success_pct__c,retirement_target_age__c}\n  87.080000000000000000,62" },
+        { sourceType: "recentTrades", text: "recentTrades[2]{Date,Name,Side}\n  2026-12-29,Prudential Financial, Inc.,Buy\n  2026-12-01,Apple Inc.,Sell" },
+      ],
+    };
+    const c = buildCorpus({ ...base, memories: [], packs: [wealth] });
+    const banker = (record: string) => checkEvidence({ customer: [], banker: [bankerRaw({ packs: [], evidence: [{ pack: "Wealth_Client_Context", record, label: "x" }] })] }, c).banker;
+
+    it("matches field: value pairs from one row", () => {
+      expect(banker("monte_carlo_success_pct__c: 87.08, retirement_target_age__c: 62")).toHaveLength(1);
+    });
+
+    it("matches a subset of one row's values, commas inside values included", () => {
+      expect(banker("2026-12-29, Prudential Financial, Inc., Buy")).toHaveLength(1);
+    });
+
+    it("rejects values spread across different rows", () => {
+      expect(banker("Prudential Financial, Sell")).toHaveLength(0);
+    });
+
+    it("rejects field names alone", () => {
+      expect(banker("monte_carlo_success_pct__c:")).toHaveLength(0);
+    });
+  });
+
   it("drops a customer scenario that cites or relies on a banker pack", () => {
     const ev = [{ memoryId: "m-1", label: "x" }, { pack: "Interaction_History_Context", record: "INT-77", label: "y" }];
     expect(check([customerRaw({ evidence: ev })]).customer).toHaveLength(0);
