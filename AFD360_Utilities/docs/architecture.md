@@ -210,6 +210,16 @@ Tests:
     (`stepKind` in `shared/memoryDemo.ts`). After a write it re-reads the memory category every 10 s until a new memory
     appears (extraction takes about a minute and needs no close). The Wire's usage lookup retries every 10 s too, with
     no time limit and through failed lookups, until Data 360 has the turn's tokens; Chat keeps its 30 s / 10 min default.
+  - **Suggested scenarios.** `/api/agent-memory/suggest` reads the customer's memories (one JWT login, one
+    `GET /memory`), then the 9 context packs, and builds a corpus (`buildCorpus` in `shared/suggestedScenarios.ts`:
+    memories first, each pack capped at 12,000 characters, newest rows kept, `trimmed` set when cut). It sends the
+    corpus to the `AFD360_Suggest_Scenarios` prompt template (`POST /einstein/prompt-templates/.../generations`,
+    Claude Sonnet 4.6, version 2 active) and parses the fenced JSON reply. `checkEvidence` drops any scenario whose
+    evidence doesn't match a memory or a single pack row, and customer scenarios may cite only memories and the 6
+    customer packs. A scenario built on a memory has no Earlier line, so Steps ticks "Already in memory". The set
+    is saved to `data/suggestions/<orgId>/<customerId>.json` (`server/suggestionStore.ts`) and read back by
+    `/suggestions` when the customer is picked. A failure or an empty set shows the reason and Try again; a reply
+    that arrives after a customer switch is dropped with its wire.
   - **Reads.** A memory category reads back only if the agent is subscribed to it (otherwise 403 "Access forbidden").
     Customer search finds person accounts by name with one SOQL call (`/api/agent-memory/customers`). The three
     Morris rehearsal customers are pinned in `shared/memoryDemo.ts`, and Send works for any customer.
@@ -230,6 +240,7 @@ Tests:
 | `/api/query/data-spaces`, `/catalog`, `/run`, `/status`, `/rows`, `/cancel` | Data 360 Query API: data spaces, object catalog, SQL submit, polling, paging, cancel. Each response carries its `wire` entries |
 | `/api/query/read` | REST reads: data graph, calculated insight, profile, Universal ID lookup |
 | `/api/agent-memory/config`, `/packs`, `/context`, `/conversations`, `/conversation`, `/memories` | Agent Memory reads for one customer and the org's registered agent. Each response carries its `wire` entries |
+| `/api/agent-memory/suggestions`, `/suggest` | The customer's saved suggested scenarios; generate a new set from memories and context packs with the `AFD360_Suggest_Scenarios` prompt template. Each response carries its `wire` entries |
 | `/api/agent-memory/send`, `/close` | Agent Memory writes (start or extend a conversation, close it). Refused without `approved: true` |
 | `/api/notebook/status`, `/run`, `/interrupt`, `/restart` | Notebook kernel for an org: status (starts it), run a cell (outputs plus masked `wire`), interrupt, restart |
 | `/api/mcp/hxl`, `/hxl-runtime` | HXL cards for an agent action output, and the HXL runtime page |
