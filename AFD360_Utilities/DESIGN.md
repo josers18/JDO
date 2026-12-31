@@ -308,6 +308,24 @@ Salesforce HXL widgets render in a sandboxed frame, but they wear the app's them
 
   New record cards follow the same order.
 
+## Memory Surface (Messenger)
+
+The Memory tab has its own look, Messenger. It is calm and app-like, like Linear or Intercom's messenger. It is always light: `.memory-look` in `web/src/agentMemory/messenger.css` redeclares the token roles inside the tab, so the rail keeps the app theme and everything else ignores it, dark themes included. Because `@theme` resolves each `--color-*` at `:root`, the scope redeclares both the raw token and its `--color-*` alias.
+
+- **Tokens:** ground `#f3f4f8`, surface `#ffffff`, line `#ecedf2`, ink `#1a1d29` / `#474b5c` / `#676b7d`.
+  - Sent: `#eef2ff`, line `#d5e0ff`, ink `#1f3a9e`, chip `#e3eaff`.
+  - Received: `#fff5e0`, line `#f5e3b8`, ink `#7a5200`.
+  - ok `#1e7a50`, live `#f2b33d`, action `#2445b5` with white ink.
+  - The Timeline lane rows use `#F7F9FF` (customer) and `#FFFAF0` (Agent Memory).
+- **Type:** DM Sans Variable (`@fontsource-variable/dm-sans`). Mono stays for IDs, durations and pack names. 12px is still the floor.
+- **Shape and depth:** top-level cards are 24px with Soft or Widget shadows and no borders; rows and pills inside them are borderless tints. The scope keeps the light Card and Lift shadows under dark themes.
+- **Components:**
+  - **Customer widget:** the action-blue customer bubbles, grey agent bubbles with progress chips, and the approval card.
+  - **Behind the scenes:** a segmented Steps / All calls / Memory control. Steps are rows on a spine, with a mono duration and a chevron, and the extraction row ticks until "Became a memory".
+  - **Timeline:** a sticky lane-label column and 220px minimum turn columns, scrolling inside its card. A new conversation gets a dashed break and an action pill.
+  - **Side sheets:** Statements and Prompts are `min(28rem, 92vw)` panels on an `ink/25` scrim. Focus is trapped, and Escape returns focus to the trigger.
+- **Motion:** an arriving memory fades up 4px over 300ms; reduced motion turns this off.
+
 ## Do's and Don'ts
 
 ### Do:

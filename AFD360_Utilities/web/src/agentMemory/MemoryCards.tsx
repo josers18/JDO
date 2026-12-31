@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Copy, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Copy, RefreshCw, X } from "lucide-react";
 import type { MemoryItem } from "../../../shared/agentMemory";
 
 const pct = (c?: number) => (typeof c === "number" ? `${Math.round(c * 100)}%` : null);
 
-// The saved memories for the customer, as cards that open in a dialog. New ones (written since the chat began) are marked.
+// Every saved memory for the customer, as a list whose rows open the full record. New ones (written since the chat began) are marked.
 export function MemoryCards({
   memories,
   total,
@@ -33,11 +33,10 @@ export function MemoryCards({
   useEffect(() => setDraft(category), [category]);
 
   return (
-    <section aria-label="Memories" className="rounded-2xl bg-surface p-4 shadow-card">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="text-base font-semibold">Memories</h2>
-        <span className="text-sm text-ink-3">{memories ? `${total} in ${category}` : ""}</span>
-        {waiting && <span className="text-sm text-ink-2">Waiting for the new memory, checking every 10 seconds.</span>}
+    <section aria-label="Memories" className="px-5 pb-5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1 pb-3">
+        <span className="text-sm text-ink-2">{memories ? `${total} in ${category}` : ""}</span>
+        {waiting && <span className="text-sm text-ink-3">Waiting for the new memory, checking every 10 seconds.</span>}
         <form
           className="ml-auto flex items-center gap-2"
           onSubmit={(e) => {
@@ -51,42 +50,49 @@ export function MemoryCards({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               spellCheck={false}
-              className="w-44 rounded-lg bg-tint px-2.5 py-1.5 font-mono text-xs text-ink"
+              className="w-44 rounded-full bg-tint px-3 py-1.5 font-mono text-xs text-ink"
             />
           </label>
-          <button type="button" onClick={onRefresh} disabled={loading} title="Read memories again" className="flex items-center gap-1.5 rounded-lg bg-tint px-2.5 py-1.5 text-sm font-medium text-ink-2 hover:text-ink disabled:opacity-50">
+          <button type="button" onClick={onRefresh} disabled={loading} title="Read memories again" className="flex items-center gap-1.5 rounded-full bg-tint px-3 py-1.5 text-sm font-medium text-ink-2 hover:text-ink disabled:opacity-50">
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} /> Refresh
           </button>
         </form>
       </div>
 
       {memories === null ? (
-        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2.5" aria-hidden>
+        <div className="space-y-1" aria-hidden>
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[5.5rem] animate-pulse rounded-xl bg-tint" />
+            <div key={i} className="h-16 animate-pulse rounded-xl bg-tint" />
           ))}
         </div>
       ) : memories.length === 0 ? (
-        <p className="mt-3 rounded-xl bg-tint px-4 py-5 text-sm text-ink-2">
+        <p className="rounded-xl bg-tint px-4 py-5 text-sm text-ink-2">
           Nothing saved in {category} for this customer yet. When the agent records a note, it appears here.
         </p>
       ) : (
-        <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2.5">
+        <ul className="space-y-0.5">
           {memories.map((m, i) => (
             <li key={m.memoryId}>
-              <button onClick={() => setOpen(i)} className="flex h-full w-full flex-col gap-2 rounded-xl bg-tint px-3.5 py-3 text-left hover:bg-sent">
-                <span className="line-clamp-2 text-sm leading-snug text-ink">{m.content}</span>
-                <span className="mt-auto flex items-center gap-2 text-xs text-ink-3">
-                  {fresh.has(m.memoryId) && <span className="rounded-full bg-sent-chip px-2 py-0.5 font-semibold text-sent-ink">New</span>}
-                  {pct(m.confidence) && <span>Confidence {pct(m.confidence)}</span>}
+              <button onClick={() => setOpen(i)} className="grid w-full grid-cols-[minmax(0,1fr)_auto_14px] items-start gap-x-4 rounded-xl px-3 py-2.5 text-left hover:bg-tint">
+                <span className="min-w-0">
+                  <span className="line-clamp-2 text-sm leading-snug text-ink">{m.content}</span>
+                  <span className="mt-1 flex min-w-0 items-center gap-2 text-xs text-ink-3">
+                    <span className="shrink-0">{category}</span>
+                    <span className="truncate font-mono" title={m.memoryId}>{m.memoryId}</span>
+                  </span>
                 </span>
+                <span className="flex items-center gap-2 whitespace-nowrap pt-0.5 text-xs text-ink-3">
+                  {fresh.has(m.memoryId) && <span className="rounded-full bg-sent-chip px-2 py-0.5 font-semibold text-sent-ink">New</span>}
+                  {pct(m.confidence) && <span className="font-mono" title="Confidence"><span className="sr-only">Confidence </span>{pct(m.confidence)}</span>}
+                </span>
+                <ChevronRight size={14} aria-hidden className="mt-0.5 text-ink-3" />
               </button>
             </li>
           ))}
         </ul>
       )}
       {hasMore && (
-        <button onClick={onMore} disabled={loading} className="mt-3 rounded-lg bg-tint px-3 py-1.5 text-sm font-medium text-ink-2 hover:text-ink disabled:opacity-50">
+        <button onClick={onMore} disabled={loading} className="mt-3 rounded-full bg-tint px-3.5 py-1.5 text-sm font-medium text-ink-2 hover:text-ink disabled:opacity-50">
           Show more
         </button>
       )}

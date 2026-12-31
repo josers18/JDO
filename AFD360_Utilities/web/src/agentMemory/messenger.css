@@ -1,0 +1,71 @@
+/* The Memory tab's own look, always light: the rail keeps the app theme, everything inside .memory-look uses these.
+   @theme resolves each --color-* at :root, so overriding only --ground here would change nothing; they're redeclared. */
+.memory-look {
+  --ground: #f3f4f8;
+  --surface: #ffffff;
+  --line: #ecedf2;
+  --ink: #1a1d29;
+  --ink-2: #474b5c;
+  --ink-3: #676b7d;
+  --sent: #eef2ff;
+  --sent-line: #d5e0ff;
+  --sent-ink: #1f3a9e;
+  --sent-chip: #e3eaff;
+  --recv: #fff5e0;
+  --recv-line: #f5e3b8;
+  --recv-ink: #7a5200;
+  --ok: #1e7a50;
+  --err: #b23a33;
+  --live: #f2b33d;
+  --action: #2445b5;
+  --action-ink: #ffffff;
+  --tint: #f3f4f8;
+
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-sent: var(--sent);
+  --color-sent-line: var(--sent-line);
+  --color-sent-ink: var(--sent-ink);
+  --color-sent-chip: var(--sent-chip);
+  --color-recv: var(--recv);
+  --color-recv-line: var(--recv-line);
+  --color-recv-ink: var(--recv-ink);
+  --color-ok: var(--ok);
+  --color-err: var(--err);
+  --color-live: var(--live);
+  --color-action: var(--action);
+  --color-action-ink: var(--action-ink);
+  --color-tint: var(--tint);
+
+  /* The app's card shadows switch to black on dark themes; inside the tab they stay the light ones. */
+  --shadow-card: 0 1px 2px rgb(15 23 36 / 0.05), 0 6px 20px rgb(15 23 36 / 0.06);
+  --shadow-lift: 0 2px 6px rgb(15 23 36 / 0.08), 0 16px 40px rgb(15 23 36 / 0.14);
+  --shadow-soft: 0 1px 2px rgb(26 29 41 / 0.04), 0 10px 36px rgb(26 29 41 / 0.06);
+  --shadow-widget: 0 1px 2px rgb(26 29 41 / 0.04), 0 16px 48px rgb(26 29 41 / 0.1);
+
+  --font-sans: "DM Sans Variable", system-ui, sans-serif;
+  font-family: var(--font-sans);
+  color-scheme: light;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.memory-look ::selection {
+  background: var(--sent-chip);
+  color: var(--sent-ink);
+}
+
+/* A memory that just landed eases in; with reduced motion it simply appears. */
+@keyframes memory-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+.memory-look .memory-fade-in {
+  animation: memory-fade-in 300ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-look .memory-fade-in { animation: none; }
+}

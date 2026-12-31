@@ -183,14 +183,25 @@ Tests:
     instructions record its `noteText` as a memory note with a deterministic `run`, not by asking the model. Each
     action has its own progress message, which `actionLabel` in `shared/memoryDemo.ts` turns into the Turn chip
     ("Updated your case").
+  - **Which pack it read.** Since v15 each context pack has its own action with a customer-worded progress message
+    ("Checking your cases…"). `PACK_STEPS` in `shared/memoryDemo.ts` maps it to the pack (`Service_Case_Context`,
+    `Financial_Accounts_Context`, `Transaction_Activity_Context`, `Contact_Points_Context`, `Wealth_Client_Context`,
+    `Client_Goals_Context`) and the step title. The plain context load is "Read what they said before".
+  - **Steps and Timeline.** `shared/memoryStory.ts` turns a conversation's messages and wire into per-turn stories
+    (steps with durations, the approval, whether a note was written) and tracks each note's extraction until a
+    memory arrives. Picking another customer or category forgets every conversation and bumps an epoch, so a late
+    read for the previous customer resolves nothing. `shared/memoryTimeline.ts` lays the conversations out as
+    Timeline columns. Pack reads and actions go in the Salesforce lane, a read with no pack and a saved note in the
+    Agent Memory lane. Conversations stay in memory until a reload. The view, tab and customer are kept in
+    `localStorage` (`afd360.memory.*`).
   - **Finding what the agent wrote.** Before the first message the tab lists the customer's Beacon conversations; the
     new id after the turn is the agent's. Read and write steps are inferred from the agent's progress labels
     (`stepKind` in `shared/memoryDemo.ts`). After a write it re-reads the memory category every 10 s until a new memory
     appears (extraction takes about a minute and needs no close). The Wire's usage lookup retries every 10 s too, with
     no time limit and through failed lookups, until Data 360 has the turn's tokens; Chat keeps its 30 s / 10 min default.
   - **Reads.** A memory category reads back only if the agent is subscribed to it (otherwise 403 "Access forbidden").
-    Customer search runs the Query module's record search on `ssot__Individual__dlm`. Two customers are pinned
-    read-only in `shared/memoryDemo.ts` (the empty client and the one holding curated notes), so Send is off for them.
+    Customer search finds person accounts by name with one SOQL call (`/api/agent-memory/customers`). The three
+    Morris rehearsal customers are pinned in `shared/memoryDemo.ts`, and Send works for any customer.
 - **Admin → Orgs:** add, edit, delete, test and activate org profiles. Each org can also hold an optional Data Cloud
   app (key and secret, encrypted like the main secret) for the Notebook, and an optional Agent Memory app (key, user,
   agent API name and PEM private key, encrypted) for the Memory module.

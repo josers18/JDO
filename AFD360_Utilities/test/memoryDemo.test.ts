@@ -14,12 +14,12 @@ import {
   groupWire,
   initials,
   newMemoryIds,
+  packOf,
   scenariosMarkdown,
   stepKind,
+  stepTitle,
   stripLead,
   turnSteps,
-  wireKpis,
-  writeBlock,
 } from "../shared/memoryDemo.ts";
 import type { WireEntry } from "../shared/types.ts";
 
@@ -48,12 +48,10 @@ describe("first message", () => {
   });
 });
 
-describe("write protection", () => {
-  it("blocks the two customers that must not be written to, not the rehearsal one", () => {
-    expect(writeBlock("001am00000qvjsCAAQ")).toMatch(/curated/);
-    expect(writeBlock("001am00000qvjsAAAQ")).toBeTruthy();
-    expect(writeBlock("001am00000qvjsGAAQ")).toBeUndefined();
-    expect(KNOWN_CUSTOMERS).toHaveLength(3);
+describe("pinned customers", () => {
+  it("pins the three Morris accounts with only an ID and a name, none of them restricted", () => {
+    expect(KNOWN_CUSTOMERS.map((c) => c.name)).toEqual(["Nigel E Morris", "Julie Morris", "Rachel E Morris"]);
+    for (const c of KNOWN_CUSTOMERS) expect(Object.keys(c).sort()).toEqual(["id", "name"]);
   });
 });
 
@@ -81,6 +79,29 @@ describe("step kinds", () => {
     expect(actionLabel("Recording the note...")).toBeUndefined();
     expect(stepKind("Placing a travel notice...")).toBe("action");
     expect(stepKind("Recording the note...")).toBe("write");
+  });
+
+  it("maps each v15 progress message to its pack", () => {
+    expect(packOf("Checking your cases...")).toBe("Service_Case_Context");
+    expect(packOf("Checking your accounts...")).toBe("Financial_Accounts_Context");
+    expect(packOf("Checking your recent transactions...")).toBe("Transaction_Activity_Context");
+    expect(packOf("Checking your contact details...")).toBe("Contact_Points_Context");
+    expect(packOf("Checking your retirement plan...")).toBe("Wealth_Client_Context");
+    expect(packOf("Checking your goals...")).toBe("Client_Goals_Context");
+    expect(packOf("Loading customer context...")).toBeUndefined();
+  });
+
+  it("titles steps in the past tense", () => {
+    expect(stepTitle("Checking your cases...")).toBe("Checked your cases");
+    expect(stepTitle("Loading customer context...")).toBe("Read what they said before");
+    expect(stepTitle("Recording the note...")).toBe("Saved a note to Agent Memory");
+    expect(stepTitle("Updating your case...")).toBe("Updated your case");
+    expect(stepTitle("Something new...")).toBe("Something new");
+  });
+
+  it("counts pack checks as reads", () => {
+    expect(stepKind("Checking your goals...")).toBe("read");
+    expect(stepKind("Checking your contact details...")).toBe("read");
   });
 });
 
@@ -131,7 +152,7 @@ describe("what's new", () => {
   });
 });
 
-describe("wire KPIs", () => {
+describe("turn steps", () => {
   const stream = (turn: number, at: string, trace: string, labels: string[], durationMs: number): WireEntry => ({
     ...entry("Send message", at, turn, "https://x/agent/v1/sessions/1/messages/stream"),
     durationMs,
@@ -143,26 +164,12 @@ describe("wire KPIs", () => {
     stream(2, "2026-01-01T00:01:00Z", "t2", ["Loading customer context..."], 4000),
   ];
 
-  it("counts turns, calls, reads, writes and the average reply", () => {
-    const k = wireKpis(wire, () => undefined);
-    expect(k).toMatchObject({ turns: 2, calls: 3, contextReads: 2, memoryWrites: 1, avgReplyMs: 6000 });
-  });
-
-  it("sums only the tokens that have landed and says how many turns they cover", () => {
-    const k = wireKpis(wire, (t) => (t === "t1" ? 1200 : undefined));
-    expect(k).toMatchObject({ tokens: 1200, tokenTurns: 1 });
-  });
-
   it("lists the requests a turn carried out, without counting them as memory writes", () => {
     const approved = stream(3, "2026-01-01T00:02:00Z", "t3", ["Loading customer context...", "Updating your case...", "Recording the note..."], 5000);
     expect(turnSteps(approved)).toMatchObject({ read: true, wrote: true, actions: ["Updated your case"] });
     expect(turnSteps(wire[1]!).actions).toEqual([]);
-    expect(wireKpis([approved], () => undefined)).toMatchObject({ contextReads: 1, memoryWrites: 1 });
   });
 
-  it("has nothing to average before the first turn", () => {
-    expect(wireKpis([], () => undefined)).toMatchObject({ turns: 0, calls: 0, avgReplyMs: null, tokens: 0 });
-  });
 });
 
 describe("scenarios", () => {

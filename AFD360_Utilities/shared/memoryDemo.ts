@@ -1,5 +1,5 @@
 import type { WireEntry } from "./types.ts";
-import { streamsByTurn, turnStats, type StepTiming } from "./turnStats.ts";
+import { turnStats, type StepTiming } from "./turnStats.ts";
 
 // What a customer might say in a demo, by scenario. Picking one fills the message box. Each line is one fact the agent
 // can keep, so the lines stay first-person and specific; Recall and Corrections are the ones that test memory itself.
@@ -349,18 +349,17 @@ export function scenariosMarkdown(): string {
 export interface KnownCustomer {
   id: string;
   name: string;
-  // Set when the agent must not write for this customer, and why.
-  writeBlock?: string;
 }
+
+// The bank the customer widget stands in for; Customer_Context_Agent speaks for Cumulus.
+export const BANK_NAME = "Cumulus Bank";
 
 // The finsdc3 rehearsal customers. The three IDs differ by one character and are all person Accounts.
 export const KNOWN_CUSTOMERS: KnownCustomer[] = [
   { id: "001am00000qvjsGAAQ", name: "Nigel E Morris" },
-  { id: "001am00000qvjsAAAQ", name: "Julie Morris", writeBlock: "Read-only: the empty client." },
-  { id: "001am00000qvjsCAAQ", name: "Rachel E Morris", writeBlock: "Holds curated test notes that can't be deleted." },
+  { id: "001am00000qvjsAAAQ", name: "Julie Morris" },
+  { id: "001am00000qvjsCAAQ", name: "Rachel E Morris" },
 ];
-
-export const writeBlock = (id: string): string | undefined => KNOWN_CUSTOMERS.find((c) => c.id === id)?.writeBlock;
 
 // The Customer_Context_Agent learns who the conversation is about from the Individual ID in the message, and keeps one
 // customer per conversation, so the first message names the customer.
@@ -383,8 +382,29 @@ const ACTIONS: [RegExp, string][] = [
 ];
 export const actionLabel = (label: string) => ACTIONS.find(([re]) => re.test(label))?.[1];
 
+// v15 reads each context pack through its own action; the stream carries only the customer-facing message, not the pack.
+const PACK_STEPS: [RegExp, string, string][] = [
+  [/checking your cases/i, "Service_Case_Context", "Checked your cases"],
+  [/checking your accounts/i, "Financial_Accounts_Context", "Checked your accounts"],
+  [/checking your recent transactions/i, "Transaction_Activity_Context", "Checked your recent transactions"],
+  [/checking your contact details/i, "Contact_Points_Context", "Checked your contact details"],
+  [/checking your retirement plan/i, "Wealth_Client_Context", "Checked your retirement plan"],
+  [/checking your goals/i, "Client_Goals_Context", "Checked your goals"],
+];
+const packStep = (label: string) => PACK_STEPS.find(([re]) => re.test(label));
+export const packOf = (label: string) => packStep(label)?.[1];
+
+export function stepTitle(label: string): string {
+  const title = packStep(label)?.[2] ?? actionLabel(label);
+  if (title) return title;
+  if (/loading customer context/i.test(label)) return "Read what they said before";
+  if (stepKind(label) === "write") return "Saved a note to Agent Memory";
+  return label.replace(/\.{3}$|…$/, "");
+}
+
 // The agent's tool steps show only as progress labels; the context load, the note write and the requests are told apart by name.
 export function stepKind(label: string): StepKind {
+  if (packOf(label)) return "read";
   if (/\b(record|save|saved|write|note)\b/i.test(label)) return "write";
   if (actionLabel(label)) return "action";
   if (/context|memor|recall|look ?up|load|retriev|read/i.test(label)) return "read";
@@ -467,31 +487,4 @@ export function agentConversation(known: ReadonlySet<string>, list: { id: string
   const fresh = list.filter((c) => !known.has(c.id));
   fresh.sort((a, b) => (b.startTime ?? "").localeCompare(a.startTime ?? ""));
   return fresh[0]?.id ?? null;
-}
-
-export interface WireKpis {
-  turns: number;
-  calls: number;
-  contextReads: number; // the agent's read steps, plus any direct get-context call
-  memoryWrites: number; // the agent's write steps
-  avgReplyMs: number | null;
-  tokens: number;
-  tokenTurns: number; // turns whose usage has landed, so the total can say it is partial
-}
-
-// The numbers at the top of the Wire; tokensOf gives a trace's total once Data 360 has it.
-export function wireKpis(wire: WireEntry[], tokensOf: (traceId: string) => number | undefined): WireKpis {
-  const streams = streamsByTurn(wire);
-  const steps = streams.flatMap((w) => turnSteps(w).steps);
-  const replies = streams.map((w) => w.durationMs).filter((n): n is number => typeof n === "number");
-  const tokenList = streams.map((w) => tokensOf(turnStats(w).traceId ?? "")).filter((n): n is number => n !== undefined);
-  return {
-    turns: streams.length,
-    calls: wire.length,
-    contextReads: steps.filter((s) => s.kind === "read").length + wire.filter((w) => describeWire(w).kind === "context").length,
-    memoryWrites: steps.filter((s) => s.kind === "write").length,
-    avgReplyMs: replies.length ? replies.reduce((a, b) => a + b, 0) / replies.length : null,
-    tokens: tokenList.reduce((a, b) => a + b, 0),
-    tokenTurns: tokenList.length,
-  };
 }
