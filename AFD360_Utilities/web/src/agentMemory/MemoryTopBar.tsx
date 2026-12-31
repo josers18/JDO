@@ -1,4 +1,4 @@
-import { MessagesSquare, ScrollText, SquarePen } from "lucide-react";
+import { MessagesSquare, RotateCcw, ScrollText, SquarePen } from "lucide-react";
 import { CustomerSearch, type Customer } from "./CustomerSearch";
 import { initials } from "../../../shared/memoryDemo";
 import type { WireEntry } from "../../../shared/types";
@@ -28,6 +28,8 @@ export function MemoryTopBar({
   onPrompts,
   panel,
   onNewConversation,
+  onStartOver,
+  canStartOver,
 }: {
   orgId: string;
   customer: Customer;
@@ -42,6 +44,8 @@ export function MemoryTopBar({
   onPrompts: () => void;
   panel: "statements" | "prompts" | null;
   onNewConversation: () => void;
+  onStartOver: () => void;
+  canStartOver: boolean;
 }) {
   return (
     <header className="flex flex-wrap items-center gap-x-3.5 gap-y-2 py-3.5">
@@ -82,6 +86,9 @@ export function MemoryTopBar({
         </button>
         <button onClick={onNewConversation} disabled={busy || !live} className={quiet}>
           <SquarePen size={16} aria-hidden /> New conversation
+        </button>
+        <button onClick={onStartOver} disabled={!canStartOver} className={quiet}>
+          <RotateCcw size={16} aria-hidden /> Start over
         </button>
       </div>
     </header>

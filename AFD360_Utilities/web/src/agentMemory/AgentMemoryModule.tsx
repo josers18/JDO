@@ -16,7 +16,7 @@ import { TimelineView } from "./TimelineView";
 import { TopicPanel } from "./TopicPanel";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
-import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, greetingTurn, newMemoryIds, stripLead, turnSteps } from "../../../shared/memoryDemo";
+import { GREETING, KNOWN_CUSTOMERS, SCENARIOS, agentConversation, greetingTurn, newMemoryIds, sessionVariables, stripLead, turnSteps } from "../../../shared/memoryDemo";
 import { stillExtracting, turnStories } from "../../../shared/memoryStory";
 import { guideProgress, type MemorySession } from "../../../shared/memoryTimeline";
 import { streamsByTurn } from "../../../shared/turnStats";
@@ -83,7 +83,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const [customer, setCustomer] = useState<Customer>(loadCustomer);
   // Every conversation with this customer since it was picked, oldest first; the last one is the widget's.
   const [convs, setConvs] = useState<{ conv: Conversation; startedAt: string }[]>([]);
-  const [parked, setParked] = useState(false); // New conversation was pressed; the next send starts one
+  const [starting, setStarting] = useState(false); // a session is being created for the greeting
   const [draft, setDraft] = useState<Draft | null>(null);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
@@ -111,6 +111,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const known = useRef<Set<string>>(new Set()); // Agent Memory conversations that existed before this chat
   const memConv = useRef<string | null>(null); // the Agent Memory conversation the agent wrote to
   const abort = useRef<AbortController | null>(null);
+  const startingEpoch = useRef<number | null>(null); // the epoch a start is running for, so a second click waits
 
   const addWire = useCallback((entries: WireEntry[]) => setExtra((w) => upsert(w, entries)), []);
   const updateConv = useCallback(
@@ -136,8 +137,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const arrivalsRef = useRef<Arrival[]>([]);
 
   const last = sessions.at(-1) ?? null;
-  const current = parked ? null : last; // the conversation the widget shows
-  const live = last?.conv.status === "live" && !parked;
+  const current = last; // the conversation the widget shows
+  const live = last?.conv.status === "live";
   const wire = current?.wire ?? extra;
   const callsOf = (callsAt && sessions[callsAt.session]) || current;
 
@@ -239,7 +240,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
       abort.current?.abort();
       setConvs([]);
       setCallsAt(null);
-      setParked(false);
+      startingEpoch.current = null;
+      setStarting(false);
       setDraft(null);
       setInput("");
       setError("");
@@ -278,16 +280,69 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     reset(customer, cat, last?.conv ?? null);
   };
 
-  // Ends the live conversation but keeps it, and keeps watching for its memory, so Timeline can show it.
+  // Opens a session that knows the customer and sends the hidden greeting, so the agent's welcome is the first bubble.
+  // claimed: the caller (New conversation) already holds the start for this epoch.
+  const start = async (mine: number, claimed = false) => {
+    if (!claimed && startingEpoch.current === mine) return;
+    startingEpoch.current = mine;
+    setStarting(true);
+    setError("");
+    setCallsAt(null);
+    try {
+      if (!agent) return;
+      const startedAt = new Date().toISOString();
+      const before0 = await memory(() => memoryApi.conversations(orgId, customer.id));
+      if (epoch.current !== mine) return;
+      known.current = new Set((before0?.conversations ?? []).map((x) => x.id));
+      memConv.current = null;
+      const c = await api.createConversation({
+        orgId,
+        agentId: agent.id,
+        agentLabel: agent.label,
+        agentType: agent.agentType,
+        bypassUser: false,
+        variables: sessionVariables(customer),
+      });
+      if (epoch.current !== mine) {
+        api.endSession(c.id).catch(() => {});
+        return;
+      }
+      setConvs((cs) => [...cs, { conv: c, startedAt }]);
+      await runTurn(c.id, { kind: "text", text: GREETING }, mine);
+    } catch (e) {
+      if (epoch.current === mine) setError((e as Error).message);
+    } finally {
+      if (startingEpoch.current === mine) {
+        startingEpoch.current = null;
+        setStarting(false);
+      }
+    }
+  };
+
+  // Ends the live conversation but keeps it, and keeps watching for its memory, so Timeline can show it; then greets
+  // in a new one.
   const newConversation = async () => {
-    if (!last || !live || draft) return;
-    setParked(true);
+    const mine = epoch.current;
+    if (!last || !live || draft || startingEpoch.current === mine) return;
+    startingEpoch.current = mine;
+    setStarting(true);
     setCallsAt(null);
     setInput("");
     setError("");
     memConv.current = null;
     const ended = await api.endSession(last.conv.id).catch(() => null);
+    if (epoch.current !== mine) return;
     updateConv(last.conv.id, (c) => ended ?? { ...c, status: "ended" });
+    await start(mine, true);
+  };
+
+  // Back to a blank start with this customer: every conversation, call and Timeline column goes, then the greeting.
+  const startOver = async () => {
+    if (draft || starting || !convs.length) return;
+    const done = reset(customer, category, last?.conv ?? null);
+    const mine = epoch.current;
+    await done;
+    if (epoch.current === mine) start(mine);
   };
 
   const fresh = useMemo(() => newMemoryIds(before, page?.memories ?? []), [before, page]);
@@ -298,7 +353,10 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     [scenario, stories],
   );
 
-  const messages = (current?.conv.messages ?? []).filter((m) => m.role !== "system");
+  const thread = current?.conv.messages ?? [];
+  const greeted = greetingTurn(thread);
+  // The hidden greeting message isn't shown: the agent's welcome is the first bubble.
+  const messages = thread.filter((m) => m.role !== "system" && !(m.role === "user" && m.turn === greeted));
   const said = useMemo(() => {
     const out: Record<number, string> = {};
     for (const m of callsOf?.conv.messages ?? []) if (m.role === "user") out[m.turn] = stripLead(m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join(""));
@@ -343,32 +401,11 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
 
   const send = async () => {
     const text = input.trim();
-    if (!text || draft || !agent) return;
+    if (!text || draft || !live) return;
     setError("");
     setCallsAt(null);
-    const mine = epoch.current;
-    let id = live ? last!.conv.id : null;
-    let text2 = text;
-    try {
-      if (!id) {
-        // The first message names the customer, because the session carries no variables.
-        const startedAt = new Date().toISOString();
-        known.current = new Set();
-        const before0 = await memory(() => memoryApi.conversations(orgId, customer.id));
-        known.current = new Set((before0?.conversations ?? []).map((x) => x.id));
-        memConv.current = null;
-        const c = await api.createConversation({ orgId, agentId: agent.id, agentLabel: agent.label, agentType: agent.agentType, bypassUser: false });
-        if (epoch.current !== mine) return;
-        setConvs((cs) => [...cs, { conv: c, startedAt }]);
-        setParked(false);
-        id = c.id;
-        text2 = firstMessage(customer.id, text);
-      }
-      setInput("");
-      await runTurn(id, { kind: "text", text: text2 }, mine);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+    setInput("");
+    await runTurn(last!.conv.id, { kind: "text", text }, epoch.current);
   };
 
   // The customer's answer to the agent's approval card, sent as its own turn.
@@ -460,14 +497,14 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
         )}
       </SidePanel>
     );
-  const canSend = Boolean(input.trim()) && !busy && Boolean(agent);
+  const canSend = Boolean(input.trim()) && !busy && !starting && live;
 
   return (
     <div className="memory-look flex h-full min-w-0 flex-col overflow-hidden px-6 pb-5">
       <MemoryTopBar
         orgId={orgId}
         customer={customer}
-        busy={busy}
+        busy={busy || starting}
         onPick={pick}
         append={addWire}
         agentLabel={config ? (agent?.label ?? config.agent) : null}
@@ -478,6 +515,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
         onPrompts={() => togglePanel("prompts")}
         panel={panel === "statements" || panel === "prompts" ? panel : null}
         onNewConversation={newConversation}
+        onStartOver={startOver}
+        canStartOver={convs.length > 0 && !busy && !starting}
       />
 
       {view === "live" ? (
@@ -491,6 +530,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
             orgId={orgId}
             myDomain={myDomain}
             onConfirm={live && !draft ? decide : undefined}
+            onStart={!live && !draft && agent ? () => start(epoch.current) : undefined}
+            starting={starting}
             input={input}
             onInput={setInput}
             onSend={send}

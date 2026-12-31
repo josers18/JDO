@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ArrowUp, Landmark, Loader2 } from "lucide-react";
+import { ArrowUp, Landmark, Loader2, MessageCirclePlus } from "lucide-react";
 import type { ConfirmDecision } from "../chat/ApprovalCard";
 import { Parts } from "../chat/MessageView";
 import { BANK_NAME, stripLead } from "../../../shared/memoryDemo";
@@ -8,7 +8,7 @@ import type { Message, Part } from "../../../shared/types";
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 const textOf = (m: Message) => m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join("");
 
-// What the customer sees: this session's thread with the bank, the next line to say, and the composer.
+// What the customer sees: this session's thread with the bank and the composer; Start conversation when none is live.
 export function CustomerWidget({
   first,
   messages,
@@ -16,6 +16,8 @@ export function CustomerWidget({
   orgId,
   myDomain,
   onConfirm,
+  onStart,
+  starting,
   input,
   onInput,
   onSend,
@@ -31,6 +33,8 @@ export function CustomerWidget({
   orgId: string;
   myDomain: string;
   onConfirm?: ConfirmDecision;
+  onStart?: () => void; // set when no conversation is live
+  starting: boolean;
   input: string;
   onInput: (text: string) => void;
   onSend: () => void;
@@ -61,7 +65,7 @@ export function CustomerWidget({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-5" aria-live="polite">
         {empty && (
           <div className="grid h-full place-items-center px-6 text-center">
-            <p className="text-sm text-ink-2">Pick a scenario above, or type as {first}.</p>
+            {onStart ? <StartButton onStart={onStart} starting={starting} first={first} /> : <p className="text-sm text-ink-2">Type as {first}.</p>}
           </div>
         )}
         {messages.map((m) => (
@@ -72,6 +76,11 @@ export function CustomerWidget({
             <div className="max-w-[88%] rounded-[20px_20px_20px_6px] bg-tint px-4 py-3 text-[15px] leading-relaxed text-ink">
               {draft.length ? <Parts parts={draft} orgId={orgId} myDomain={myDomain} streaming /> : <Loader2 size={16} className="animate-spin text-ink-3" aria-label="Replying" />}
             </div>
+          </div>
+        )}
+        {!empty && onStart && (
+          <div className="grid place-items-center pt-3">
+            <StartButton onStart={onStart} starting={starting} first={first} />
           </div>
         )}
         {!empty && <div ref={end} />}
@@ -107,6 +116,22 @@ export function CustomerWidget({
         <p className="px-1 text-xs text-ink-3">{footnote}</p>
       </div>
     </section>
+  );
+}
+
+function StartButton({ onStart, starting, first }: { onStart: () => void; starting: boolean; first: string }) {
+  return (
+    <div className="space-y-2">
+      <button
+        onClick={onStart}
+        disabled={starting}
+        className="inline-flex items-center gap-2 rounded-full bg-action px-5 py-2.5 text-sm font-semibold text-action-ink shadow-card disabled:opacity-60"
+      >
+        {starting ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <MessageCirclePlus size={16} aria-hidden />}
+        {starting ? "Starting" : "Start conversation"}
+      </button>
+      <p className="text-xs text-ink-3">The agent greets {first} first.</p>
+    </div>
   );
 }
 
