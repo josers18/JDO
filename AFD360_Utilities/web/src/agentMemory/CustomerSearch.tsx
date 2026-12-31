@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2, Search, X } from "lucide-react";
 import { AgentMemoryError, memoryApi } from "../api";
-import { KNOWN_CUSTOMERS, initials, writeBlock } from "../../../shared/memoryDemo";
+import { KNOWN_CUSTOMERS, initials } from "../../../shared/memoryDemo";
 import type { WireEntry } from "../../../shared/types";
 
 export interface Customer {
@@ -22,9 +22,6 @@ export const loadRecent = (): Customer[] => {
 };
 export const rememberCustomer = (c: Customer) =>
   localStorage.setItem(RECENT_KEY, JSON.stringify([c, ...loadRecent().filter((r) => r.id !== c.id)].slice(0, 5)));
-
-// What the row shows on the right: only exceptions, as a tag.
-const tagFor = (id: string) => (writeBlock(id) ? (id.endsWith("CAAQ") ? "Do not write" : "Read-only") : null);
 
 type Group = { title: string; people: Customer[]; count?: number };
 
@@ -129,7 +126,6 @@ export function CustomerSearch({
   const row = (c: Customer, hint?: string) => {
     index += 1;
     const i = index;
-    const tag = tagFor(c.id);
     const here = c.id === current.id;
     return (
       <li
@@ -148,9 +144,7 @@ export function CustomerSearch({
           <span className="block truncate text-sm font-semibold">{hint ? <Highlight text={c.name} match={hint} /> : c.name}</span>
           <span className="block truncate font-mono text-xs text-ink-3">{c.id}</span>
         </span>
-        {tag ? (
-          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tag === "Do not write" ? "bg-err/10 text-err" : "bg-tint text-ink-2"}`}>{tag}</span>
-        ) : here ? (
+        {here ? (
           <Check size={15} className="text-ok" aria-label="Current customer" />
         ) : (
           <span />

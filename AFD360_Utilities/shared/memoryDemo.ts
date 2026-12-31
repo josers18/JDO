@@ -349,8 +349,6 @@ export function scenariosMarkdown(): string {
 export interface KnownCustomer {
   id: string;
   name: string;
-  // Set when the agent must not write for this customer, and why.
-  writeBlock?: string;
 }
 
 // The bank the customer widget stands in for; Customer_Context_Agent speaks for Cumulus.
@@ -359,11 +357,9 @@ export const BANK_NAME = "Cumulus Bank";
 // The finsdc3 rehearsal customers. The three IDs differ by one character and are all person Accounts.
 export const KNOWN_CUSTOMERS: KnownCustomer[] = [
   { id: "001am00000qvjsGAAQ", name: "Nigel E Morris" },
-  { id: "001am00000qvjsAAAQ", name: "Julie Morris", writeBlock: "Read-only: the empty client." },
-  { id: "001am00000qvjsCAAQ", name: "Rachel E Morris", writeBlock: "Holds curated test notes that can't be deleted." },
+  { id: "001am00000qvjsAAAQ", name: "Julie Morris" },
+  { id: "001am00000qvjsCAAQ", name: "Rachel E Morris" },
 ];
-
-export const writeBlock = (id: string): string | undefined => KNOWN_CUSTOMERS.find((c) => c.id === id)?.writeBlock;
 
 // The Customer_Context_Agent learns who the conversation is about from the Individual ID in the message, and keeps one
 // customer per conversation, so the first message names the customer.

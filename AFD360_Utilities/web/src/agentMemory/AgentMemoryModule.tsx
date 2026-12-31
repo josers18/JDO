@@ -16,7 +16,7 @@ import { TimelineView } from "./TimelineView";
 import { TopicPanel } from "./TopicPanel";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
-import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, newMemoryIds, stripLead, turnSteps, writeBlock } from "../../../shared/memoryDemo";
+import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, newMemoryIds, stripLead, turnSteps } from "../../../shared/memoryDemo";
 import { stillExtracting, turnStories } from "../../../shared/memoryStory";
 import { guideProgress, sameLine, type MemorySession } from "../../../shared/memoryTimeline";
 import { streamsByTurn } from "../../../shared/turnStats";
@@ -282,7 +282,6 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   };
 
   const fresh = useMemo(() => newMemoryIds(before, page?.memories ?? []), [before, page]);
-  const blocked = writeBlock(customer.id);
   const first = customer.name.split(/\s+/)[0] ?? customer.name;
   const scenario = CUSTOMER_SCENARIOS.find((s) => s.id === scenarioId) ?? CUSTOMER_SCENARIOS[0]!;
   const progress = useMemo(() => guideProgress(scenario, stories.map((st) => ({ said: st.map((t) => t.said) }))), [scenario, stories]);
@@ -338,7 +337,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
 
   const send = async () => {
     const text = input.trim();
-    if (!text || draft || !agent || blocked) return;
+    if (!text || draft || !agent) return;
     setError("");
     setCallsAt(null);
     const mine = epoch.current;
@@ -422,7 +421,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     onView("live");
   };
   const owner = { name: customer.name, id: customer.id };
-  const canSend = Boolean(input.trim()) && !busy && Boolean(agent) && !blocked;
+  const canSend = Boolean(input.trim()) && !busy && Boolean(agent);
 
   return (
     <div className="memory-look flex h-full min-w-0 flex-col overflow-hidden px-6 pb-5">
@@ -460,11 +459,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
             busy={busy}
             error={error}
             notice={agentMissing ? `The agent ${config?.agent} isn't in this org's agent list.` : ""}
-            footnote={
-              blocked
-                ? `Writes are off for ${first}. ${blocked} Pick another customer to send.`
-                : `Sends to ${config?.agent ?? "the agent"}, which may record a note for ${first} in the org.`
-            }
+            footnote={`Sends to ${config?.agent ?? "the agent"}, which may record a note for ${first} in the org.`}
           />
 
           <BehindTheScenes

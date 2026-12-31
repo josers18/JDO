@@ -20,7 +20,6 @@ import {
   stepTitle,
   stripLead,
   turnSteps,
-  writeBlock,
 } from "../shared/memoryDemo.ts";
 import type { WireEntry } from "../shared/types.ts";
 
@@ -49,12 +48,10 @@ describe("first message", () => {
   });
 });
 
-describe("write protection", () => {
-  it("blocks the two customers that must not be written to, not the rehearsal one", () => {
-    expect(writeBlock("001am00000qvjsCAAQ")).toMatch(/curated/);
-    expect(writeBlock("001am00000qvjsAAAQ")).toBeTruthy();
-    expect(writeBlock("001am00000qvjsGAAQ")).toBeUndefined();
-    expect(KNOWN_CUSTOMERS).toHaveLength(3);
+describe("pinned customers", () => {
+  it("pins the three Morris accounts with only an ID and a name, none of them restricted", () => {
+    expect(KNOWN_CUSTOMERS.map((c) => c.name)).toEqual(["Nigel E Morris", "Julie Morris", "Rachel E Morris"]);
+    for (const c of KNOWN_CUSTOMERS) expect(Object.keys(c).sort()).toEqual(["id", "name"]);
   });
 });
 

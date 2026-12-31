@@ -67,7 +67,7 @@ npm run build && npm start   # single Express process serving web/dist
   routes under `/api/agent-memory` return the wire like the Query routes, and the two writes (`/send`, `/close`)
   refuse without `approved: true`. Body builders and readers are pure functions in `shared/agentMemory.ts`.
   The Memory tab doesn't call those writes: it talks to the agent through the Chat routes and only reads Beacon;
-  its demo logic (topics, pinned read-only customers, pack and step names) is in `shared/memoryDemo.ts`. The tab
+  its demo logic (topics, pinned customers, pack and step names) is in `shared/memoryDemo.ts`. The tab
   has Live (customer widget + Behind the scenes: Steps, All calls, Memory) and Timeline (swimlanes across
   conversations) views, with Statements and Prompts in side sheets. Per-turn stories and extractions come from
   `shared/memoryStory.ts`, Timeline columns from `shared/memoryTimeline.ts`. Its Messenger look is scoped to

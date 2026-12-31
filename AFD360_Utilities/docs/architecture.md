@@ -200,8 +200,8 @@ Tests:
     appears (extraction takes about a minute and needs no close). The Wire's usage lookup retries every 10 s too, with
     no time limit and through failed lookups, until Data 360 has the turn's tokens; Chat keeps its 30 s / 10 min default.
   - **Reads.** A memory category reads back only if the agent is subscribed to it (otherwise 403 "Access forbidden").
-    Customer search runs the Query module's record search on `ssot__Individual__dlm`. Two customers are pinned
-    read-only in `shared/memoryDemo.ts` (the empty client and the one holding curated notes), so Send is off for them.
+    Customer search finds person accounts by name with one SOQL call (`/api/agent-memory/customers`). The three
+    Morris rehearsal customers are pinned in `shared/memoryDemo.ts`, and Send works for any customer.
 - **Admin → Orgs:** add, edit, delete, test and activate org profiles. Each org can also hold an optional Data Cloud
   app (key and secret, encrypted like the main secret) for the Notebook, and an optional Agent Memory app (key, user,
   agent API name and PEM private key, encrypted) for the Memory module.
