@@ -1,0 +1,80 @@
+import { groupWire, stripLead, type Scenario } from "./memoryDemo.ts";
+import type { Extraction, TurnStory } from "./memoryStory.ts";
+import type { Conversation, WireEntry } from "./types.ts";
+
+// One conversation with the selected customer; the tab keeps them all until the page reloads or the customer changes.
+export interface MemorySession {
+  conv: Conversation;
+  wire: WireEntry[];
+  startedAt: string;
+}
+
+export type Lane = "customer" | "agent" | "salesforce" | "memory" | "wire";
+
+export interface TimelineCell {
+  lane: Lane;
+  title: string;
+  detail?: string;
+  pending?: boolean;
+}
+
+export interface TimelineColumn {
+  session: number;
+  turn: number;
+  at: string;
+  newConversation: boolean;
+  cells: TimelineCell[];
+  calls: number;
+}
+
+const ANSWER = { approved: "Approved", declined: "Declined", pending: "Waiting for an answer" } as const;
+
+function agentCell(story: TurnStory): TimelineCell {
+  const approval = story.steps.find((s) => s.kind === "approval");
+  if (approval) return { lane: "agent", title: approval.title, detail: ANSWER[approval.answer ?? "pending"] };
+  return { lane: "agent", title: "Replied" };
+}
+
+function memoryCell(ex: Extraction | undefined, endedAt: string, arrivalsAt: Record<string, number>): TimelineCell {
+  if (ex?.state === "done") {
+    const at = ex.memoryId !== undefined ? arrivalsAt[ex.memoryId] : undefined;
+    const ms = at !== undefined ? at - Date.parse(endedAt) : ex.elapsedMs;
+    return { lane: "memory", title: "Saved a note", detail: `Became a memory ${Math.round(ms / 1000)} s later` };
+  }
+  if (ex?.state === "stalled") return { lane: "memory", title: "Saved a note", detail: "Still no memory" };
+  return { lane: "memory", title: "Saved a note", detail: "Turning it into a memory", pending: true };
+}
+
+// One column per turn across this session's conversations; calls made before a conversation's first message count
+// in its first column.
+export function timelineColumns(
+  sessions: { stories: TurnStory[]; wire: WireEntry[]; startedAt: string }[],
+  extractions: Extraction[][],
+  arrivalsAt: Record<string, number>,
+): TimelineColumn[] {
+  return sessions.flatMap((s, session) => {
+    const groups = groupWire(s.wire);
+    const before = groups.find((g) => g.turn === 0)?.entries.length ?? 0;
+    return s.stories.map((story, n): TimelineColumn => {
+      const changes = story.steps.filter((st) => st.kind === "read" || st.kind === "action");
+      const packs = changes.flatMap((st) => (st.pack ? [st.pack] : []));
+      const calls = (groups.find((g) => g.turn === story.turn)?.entries.length ?? 0) + (n === 0 ? before : 0);
+      const cells: TimelineCell[] = [{ lane: "customer", title: story.said }, agentCell(story)];
+      if (changes.length) cells.push({ lane: "salesforce", title: changes.map((st) => st.title).join(", "), ...(packs.length ? { detail: packs.join(", ") } : {}) });
+      if (story.wrote) cells.push(memoryCell(extractions[session]?.find((e) => e.turn === story.turn), story.endedAt, arrivalsAt));
+      cells.push({ lane: "wire", title: `${calls} call${calls === 1 ? "" : "s"}` });
+      return { session, turn: story.turn, at: story.endedAt, newConversation: session > 0 && n === 0, cells, calls };
+    });
+  });
+}
+
+const norm = (line: string) => stripLead(line.trim()).replace(/\s+/g, " ").toLowerCase();
+export const sameLine = (a: string, b: string) => norm(a) === norm(b);
+
+// Earlier ticks once an earlier line is sent; today only when its line is sent in a later conversation than that.
+export function guideProgress(s: Scenario, sessions: { said: string[] }[]): { earlier: boolean; today: boolean } {
+  if (!s.earlier.length) return { earlier: false, today: false };
+  const first = sessions.findIndex((x) => x.said.some((line) => s.earlier.some((e) => sameLine(line, e))));
+  if (first < 0) return { earlier: false, today: false };
+  return { earlier: true, today: sessions.slice(first + 1).some((x) => x.said.some((line) => sameLine(line, s.today))) };
+}
