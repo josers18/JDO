@@ -1,5 +1,5 @@
-import { fmt, usageCache } from "../chat/TurnStats";
-import { storySummary } from "../../../shared/memoryStory";
+import { fmt, usageCache, useTurnUsage } from "../chat/TurnStats";
+import { storySummary, usageTargets } from "../../../shared/memoryStory";
 import type { WireEntry } from "../../../shared/types";
 import type { MemoryTab } from "./AgentMemoryModule";
 
@@ -8,6 +8,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // The right-hand panel of Live: what this conversation did, as steps, raw calls, or the customer's memories.
 export function BehindTheScenes({
   wire,
+  conversationId,
+  onWire,
   tab,
   onTab,
   newMemories,
@@ -16,6 +18,8 @@ export function BehindTheScenes({
   memory,
 }: {
   wire: WireEntry[];
+  conversationId: string | null;
+  onWire: (entries: WireEntry[]) => void;
   tab: MemoryTab;
   onTab: (tab: MemoryTab) => void;
   newMemories: number;
@@ -55,9 +59,18 @@ export function BehindTheScenes({
           ))}
         </div>
       </header>
+      {/* All calls looks usage up itself; on the other tabs these keep the summary's tokens coming in. */}
+      {conversationId && tab !== "calls" && usageTargets(wire).map((t) => <UsageWatch key={t.traceId} conversationId={conversationId} {...t} onWire={onWire} />)}
       <div id="bts-panel" role="tabpanel" aria-labelledby={`bts-${tab}`} className="min-h-0 flex-1 overflow-y-auto">
         {tab === "steps" ? steps : tab === "calls" ? calls : memory}
       </div>
     </section>
   );
+}
+
+const WATCH_USAGE = { everyMs: 10_000, forMs: Infinity, retry: true };
+
+function UsageWatch({ conversationId, traceId, turn, onWire }: { conversationId: string; traceId: string; turn: number; onWire: (entries: WireEntry[]) => void }) {
+  useTurnUsage(conversationId, traceId, turn, onWire, WATCH_USAGE);
+  return null;
 }

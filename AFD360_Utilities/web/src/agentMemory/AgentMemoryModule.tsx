@@ -17,7 +17,7 @@ import { TopicPanel } from "./TopicPanel";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
 import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, newMemoryIds, stripLead, turnSteps, writeBlock } from "../../../shared/memoryDemo";
-import { STALL_MS, turnStories } from "../../../shared/memoryStory";
+import { stillExtracting, turnStories } from "../../../shared/memoryStory";
 import { guideProgress, sameLine, type MemorySession } from "../../../shared/memoryTimeline";
 import { streamsByTurn } from "../../../shared/turnStats";
 import type { Agent, Conversation, OrgsResponse, WireEntry } from "../../../shared/types";
@@ -127,6 +127,10 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     [convs, extra],
   );
   const stories = useMemo(() => sessions.map((s) => turnStories(s.conv.messages, s.wire)), [sessions]);
+  // The watch loop's timers read these, so they see turns and arrivals added after the loop started.
+  const storiesRef = useRef(stories);
+  storiesRef.current = stories;
+  const arrivalsRef = useRef<Arrival[]>([]);
 
   const last = sessions.at(-1) ?? null;
   const current = parked ? null : last; // the conversation the widget shows
@@ -207,11 +211,11 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const noteArrivals = (list: MemoryItem[]) => {
     const at = Date.now();
     const ids = newMemoryIds(before, list);
-    setArrivals((a) => {
-      const seen = new Set(a.map((x) => x.memoryId));
-      const add = [...ids].filter((id) => !seen.has(id)).map((memoryId) => ({ memoryId, at }));
-      return add.length ? [...a, ...add] : a;
-    });
+    const seen = new Set(arrivalsRef.current.map((x) => x.memoryId));
+    const add = [...ids].filter((id) => !seen.has(id)).map((memoryId) => ({ memoryId, at }));
+    if (!add.length) return;
+    arrivalsRef.current = [...arrivalsRef.current, ...add];
+    setArrivals(arrivalsRef.current);
   };
   const refreshMemories = () => {
     readMemories(customer.id, category, epoch.current).then((list) => list && noteArrivals(list));
@@ -232,6 +236,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
       setError("");
       setWaiting(false);
       setExtra([]);
+      arrivalsRef.current = [];
       setArrivals([]);
       setPage(null);
       memConv.current = null;
@@ -312,9 +317,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     if (list) noteArrivals(list);
     const wrote = streamsByTurn(c.wire).some((w) => w.turn === c.messages.at(-1)?.turn && turnSteps(w).wrote);
     if (isStale() || !list || !wrote) return;
-    const seen = newMemoryIds(before, list).size;
-    const until = Date.now() + STALL_MS; // after this the step says "Still no memory" and offers Refresh
-    // One loop at a time: a newer write restarts it, so it ends at the next new memory.
+    // One loop at a time: a newer write restarts it. It ends once every note became a memory or stalled (the step then
+    // says "Still no memory" and offers Refresh).
     clearTimers();
     setWaiting(true);
     const watch = () => {
@@ -324,7 +328,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
           const now = await readMemories(customer.id, category, mine);
           if (epoch.current !== mine) return;
           if (now) noteArrivals(now);
-          if ((now && newMemoryIds(before, now).size > seen) || Date.now() >= until) setWaiting(false);
+          if (!stillExtracting(storiesRef.current, arrivalsRef.current, Date.now())) setWaiting(false);
           else watch();
         }, WATCH_EVERY_MS),
       ];
@@ -465,10 +469,12 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
 
           <BehindTheScenes
             wire={wire}
+            conversationId={current?.conv.id ?? null}
+            onWire={addWire}
             tab={tab}
             onTab={onTab}
             newMemories={fresh.size}
-            steps={<StepsTab stories={current ? (stories.at(-1) ?? []) : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories} />}
+            steps={<StepsTab sessions={current ? stories : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories} />}
             calls={
               <MemoryWire
                 wire={callsOf?.wire ?? wire}

@@ -11,11 +11,12 @@ export interface StoryStep {
   title: string;
   pack?: string; // mono label on read steps
   inputs?: { label: string; value: string }[]; // approval: the Confirm inputs
-  answer?: "approved" | "declined" | "pending";
+  answer?: "approved" | "declined" | "skipped" | "pending";
   durationMs: number | null; // Salesforce clock for stream steps, wire duration for calls
   status?: number; // calls only
   wireId?: string; // calls: opens Sent/Received
   events?: unknown[]; // stream steps: their raw events
+  stopped?: boolean; // the stream ended before this step closed, so it has no duration and isn't running
 }
 
 export interface TurnStory {
@@ -56,7 +57,7 @@ function streamSteps(w: WireEntry): { steps: RawStep[]; events: unknown[] } {
   return { steps, events };
 }
 
-const ANSWERS = { approved: "approved", "partially-approved": "approved", rejected: "declined" } as const;
+const ANSWERS = { approved: "approved", "partially-approved": "approved", rejected: "declined", superseded: "skipped" } as const;
 
 function approvalStep(id: string, confirm: Msg, agentMessage: Message | undefined): Omit<StoryStep, "durationMs" | "events"> {
   const items = (confirm.confirm as { value: unknown }[] | undefined) ?? [];
@@ -86,7 +87,8 @@ export function turnStories(messages: Message[], wire: WireEntry[]): TurnStory[]
       { id: w.id, kind: "call", title: describeWire(w).title, durationMs: w.durationMs ?? null, status: w.status, wireId: w.id },
       ...raw.map((s, n): StoryStep => {
         const id = `${w.id}:${n}`;
-        const slice = { durationMs: s.durationMs, events: events.slice(s.from, s.to) };
+        const stopped = s.durationMs === null && w.durationMs !== undefined;
+        const slice = { durationMs: s.durationMs, events: events.slice(s.from, s.to), ...(stopped ? { stopped } : {}) };
         if (s.confirm) return { ...approvalStep(id, s.confirm, agentMessage), ...slice };
         const pack = packOf(s.label);
         return { id, kind: stepKind(s.label), title: stepTitle(s.label), ...(pack ? { pack } : {}), ...slice };
@@ -116,21 +118,42 @@ export function storySummary(wire: WireEntry[], tokensOf: (traceId: string) => n
   return { turns: streams.length, calls: wire.length, tokens: known.reduce((a, b) => a + b, 0), tokensPending: known.length < streams.length };
 }
 
+// The finished turns whose Data 360 usage the summary needs, one per trace.
+export function usageTargets(wire: WireEntry[]): { traceId: string; turn: number }[] {
+  const seen = new Set<string>();
+  return streamsByTurn(wire).flatMap((w) => {
+    const traceId = turnStats(w).traceId;
+    if (w.durationMs === undefined || !traceId || seen.has(traceId)) return [];
+    seen.add(traceId);
+    return [{ traceId, turn: w.turn! }];
+  });
+}
+
 export const STALL_MS = 300_000;
 
 export type Extraction = { turn: number; state: "running" | "done" | "stalled"; memoryId?: string; elapsedMs: number };
 
-// Each turn that saved a note takes the first new memory that arrived after it ended, oldest turn first.
-export function extractions(stories: TurnStory[], arrivals: { memoryId: string; at: number }[], now: number): Extraction[] {
+// Each turn that saved a note, across every conversation, takes the first new memory that arrived after it ended,
+// oldest turn first; the result is split back per conversation.
+export function sessionExtractions(sessions: TurnStory[][], arrivals: { memoryId: string; at: number }[], now: number): Extraction[][] {
   const queue = [...arrivals].sort((a, b) => a.at - b.at);
-  return stories.filter((s) => s.wrote).map((s) => {
-    const ended = Date.parse(s.endedAt);
+  const writes = sessions
+    .flatMap((stories, session) => stories.filter((s) => s.wrote).map((s) => ({ session, s, ended: Date.parse(s.endedAt) })))
+    .sort((a, b) => a.ended - b.ended);
+  const out: Extraction[][] = sessions.map(() => []);
+  for (const { session, s, ended } of writes) {
     const i = queue.findIndex((a) => a.at >= ended);
     if (i >= 0) {
       const [hit] = queue.splice(i, 1);
-      return { turn: s.turn, state: "done", memoryId: hit.memoryId, elapsedMs: hit.at - ended };
+      out[session].push({ turn: s.turn, state: "done", memoryId: hit.memoryId, elapsedMs: hit.at - ended });
+    } else {
+      const elapsedMs = now - ended;
+      out[session].push({ turn: s.turn, state: elapsedMs >= STALL_MS ? "stalled" : "running", elapsedMs });
     }
-    const elapsedMs = now - ended;
-    return { turn: s.turn, state: elapsedMs >= STALL_MS ? "stalled" : "running", elapsedMs };
-  });
+  }
+  return out.map((xs) => xs.sort((a, b) => a.turn - b.turn));
 }
+
+// The memory watch runs until no note anywhere in the session is still being turned into a memory.
+export const stillExtracting = (sessions: TurnStory[][], arrivals: { memoryId: string; at: number }[], now: number) =>
+  sessionExtractions(sessions, arrivals, now).some((xs) => xs.some((x) => x.state === "running"));

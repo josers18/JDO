@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STALL_MS, extractions, storySummary, turnStories, type TurnStory } from "../shared/memoryStory.ts";
+import { STALL_MS, sessionExtractions, stillExtracting, storySummary, turnStories, usageTargets, type TurnStory } from "../shared/memoryStory.ts";
 import type { ConfirmStatus, Message, WireEntry } from "../shared/types.ts";
 
 const ORIGIN = 1_800_000_000_000;
@@ -65,6 +65,24 @@ describe("turnStories", () => {
     expect(answer(undefined)).toBe("pending");
   });
 
+  it("marks an approval answered by typing as not answered, not waiting", () => {
+    expect(confirmTurn("superseded").steps.find((x) => x.kind === "approval")!.answer).toBe("skipped");
+  });
+
+  it("stops the last step of a stream that ended without closing it", () => {
+    const failed = { ...stream("w1", 1, [progress(100, "Loading customer context..."), progress(900, "Checking your cases...")]), status: 500 };
+    const [story] = turnStories([user(1, "Hi")], [failed]);
+    expect(story.steps.at(-1)).toMatchObject({ durationMs: null, stopped: true });
+    expect(story.steps[1].stopped).toBeUndefined();
+  });
+
+  it("keeps the open step of a stream still in flight running", () => {
+    const live = { ...stream("w1", 1, [progress(100, "Loading customer context...")]), durationMs: undefined };
+    const [story] = turnStories([user(1, "Hi")], [live]);
+    expect(story.steps.at(-1)).toMatchObject({ durationMs: null });
+    expect(story.steps.at(-1)!.stopped).toBeUndefined();
+  });
+
   it("gives a turn without progress events only its call", () => {
     const [story] = turnStories([user(1, "Hi")], [stream("w1", 1, [inform(300), end(400)])]);
     expect(story.steps.map((s) => s.kind)).toEqual(["call"]);
@@ -99,7 +117,17 @@ describe("storySummary", () => {
   });
 });
 
-describe("extractions", () => {
+describe("usageTargets", () => {
+  it("lists each finished turn's trace once, and skips streams still in flight or without a trace", () => {
+    const live = { ...stream("w3", 3, [{ ...inform(10), data: { ...inform(10).data, traceId: "trace-3" } }]), durationMs: undefined };
+    const noTrace = stream("w4", 4, [{ ...inform(10), data: { timestamp: ORIGIN, message: {} } }]);
+    const retry = stream("w1b", 1, [inform(10)], "2026-12-31T10:00:30.000Z");
+    expect(usageTargets([stream("w1", 1, [inform(10)]), retry, live, noTrace])).toEqual([{ traceId: "trace-1", turn: 1 }]);
+  });
+});
+
+describe("sessionExtractions", () => {
+  const extractions = (st: TurnStory[], arrivals: { memoryId: string; at: number }[], now: number) => sessionExtractions([st], arrivals, now)[0];
   const story = (turn: number, wrote: boolean, endedAt: string): TurnStory => ({ turn, said: "", steps: [], wrote, endedAt });
   const t0 = Date.parse("2026-12-31T10:00:00.000Z");
   const stories = [story(1, true, "2026-12-31T10:00:00.000Z"), story(2, false, "2026-12-31T10:01:00.000Z"), story(3, true, "2026-12-31T10:02:00.000Z")];
@@ -121,6 +149,23 @@ describe("extractions", () => {
     const got = extractions(stories, [{ memoryId: "m1", at: t0 + 150_000 }], t0 + 200_000);
     expect(got.filter((e) => e.memoryId === "m1")).toHaveLength(1);
     expect(got[1].state).toBe("running");
+  });
+
+  it("gives one memory to only one conversation, oldest note first", () => {
+    const earlier = [story(1, true, "2026-12-31T10:00:00.000Z")];
+    const later = [story(1, true, "2026-12-31T10:01:00.000Z")];
+    const got = sessionExtractions([earlier, later], [{ memoryId: "m1", at: t0 + 90_000 }], t0 + 100_000);
+    expect(got).toEqual([
+      [{ turn: 1, state: "done", memoryId: "m1", elapsedMs: 90_000 }],
+      [{ turn: 1, state: "running", elapsedMs: 40_000 }],
+    ]);
+  });
+
+  it("keeps watching until every note in the session became a memory or stalled", () => {
+    const one = [{ memoryId: "m1", at: t0 + 50_000 }];
+    expect(stillExtracting([stories], one, t0 + 180_000)).toBe(true);
+    expect(stillExtracting([stories], [...one, { memoryId: "m2", at: t0 + 190_000 }], t0 + 200_000)).toBe(false);
+    expect(stillExtracting([stories], one, t0 + 120_000 + STALL_MS)).toBe(false);
   });
 
   it("stalls a running turn after STALL_MS", () => {

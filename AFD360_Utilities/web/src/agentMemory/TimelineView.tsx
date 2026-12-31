@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Bot, ChevronRight, Database, Loader2, User, Brain } from "lucide-react";
-import { extractions, type TurnStory } from "../../../shared/memoryStory";
+import { sessionExtractions, type TurnStory } from "../../../shared/memoryStory";
 import { timelineColumns, type Lane, type MemorySession, type TimelineCell } from "../../../shared/memoryTimeline";
 import type { Arrival } from "./AgentMemoryModule";
 
@@ -31,7 +31,7 @@ export function TimelineView({
   onCalls: (session: number, turn: number) => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
-  const found = useMemo(() => stories.map((st) => extractions(st, arrivals, now)), [stories, arrivals, now]);
+  const found = useMemo(() => sessionExtractions(stories, arrivals, now), [stories, arrivals, now]);
   const running = found.some((xs) => xs.some((x) => x.state === "running"));
   useEffect(() => {
     if (!running) return;

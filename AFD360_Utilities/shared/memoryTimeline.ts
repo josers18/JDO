@@ -27,7 +27,7 @@ export interface TimelineColumn {
   calls: number;
 }
 
-const ANSWER = { approved: "Approved", declined: "Declined", pending: "Waiting for an answer" } as const;
+const ANSWER = { approved: "Approved", declined: "Declined", skipped: "Not answered (replied with a message)", pending: "Waiting for an answer" } as const;
 
 function agentCell(story: TurnStory): TimelineCell {
   const approval = story.steps.find((s) => s.kind === "approval");
@@ -63,7 +63,7 @@ export function timelineColumns(
       const calls = (groups.find((g) => g.turn === story.turn)?.entries.length ?? 0) + (n === 0 ? before : 0);
       const cells: TimelineCell[] = [{ lane: "customer", title: story.said }, agentCell(story)];
       if (changes.length) cells.push({ lane: "salesforce", title: changes.map((st) => st.title).join(", "), ...(packs.length ? { detail: packs.join(", ") } : {}) });
-      if (recalled) cells.push({ lane: "memory", title: "Recalled what they said before" });
+      if (recalled) cells.push({ lane: "memory", title: "Checked what they said before" });
       if (story.wrote) cells.push(memoryCell(extractions[session]?.find((e) => e.turn === story.turn), story.endedAt, arrivalsAt));
       cells.push({ lane: "wire", title: `${calls} call${calls === 1 ? "" : "s"}` });
       return { session, turn: story.turn, at: story.endedAt, newConversation: session > 0 && n === 0, cells, calls };

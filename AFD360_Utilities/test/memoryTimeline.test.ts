@@ -54,11 +54,17 @@ describe("timelineColumns", () => {
     const recall = { ...second, stories: [story(1, "Hello", [step("read", "Read what they said before")], "2026-12-31T10:05:03.000Z")] };
     const [col] = timelineColumns([recall], [[]], {});
     expect(col.cells.some((c) => c.lane === "salesforce")).toBe(false);
-    expect(col.cells.filter((c) => c.lane === "memory").map((c) => c.title)).toEqual(["Recalled what they said before"]);
+    expect(col.cells.filter((c) => c.lane === "memory").map((c) => c.title)).toEqual(["Checked what they said before"]);
   });
 
   it("shows the recall and the saved note together when a turn does both", () => {
-    expect(columns[0].cells.filter((c) => c.lane === "memory").map((c) => c.title)).toEqual(["Recalled what they said before", "Saved a note"]);
+    expect(columns[0].cells.filter((c) => c.lane === "memory").map((c) => c.title)).toEqual(["Checked what they said before", "Saved a note"]);
+  });
+
+  it("says an approval answered by typing was not answered", () => {
+    const typed = { ...second, stories: [story(1, "Actually, never mind", [{ ...step("approval", "Asked before changing anything"), answer: "skipped" }], "2026-12-31T10:05:03.000Z")] };
+    const [col] = timelineColumns([typed], [[]], {});
+    expect(col.cells.find((c) => c.lane === "agent")?.detail).toBe("Not answered (replied with a message)");
   });
 
   it("counts the turn's calls, with the session start in the first column", () => {

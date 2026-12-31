@@ -3,7 +3,7 @@ import { Activity, BookOpen, Brain, CheckCircle2, ChevronDown, ChevronRight, Cir
 import { secs } from "../chat/TurnStats";
 import { WireDetail } from "../chat/WirePanel";
 import type { MemoryItem } from "../../../shared/agentMemory";
-import { extractions, type Extraction, type StoryKind, type StoryStep, type TurnStory } from "../../../shared/memoryStory";
+import { sessionExtractions, type Extraction, type StoryKind, type StoryStep, type TurnStory } from "../../../shared/memoryStory";
 import type { WireEntry } from "../../../shared/types";
 import type { Arrival } from "./AgentMemoryModule";
 
@@ -26,20 +26,21 @@ const RUNNING = "bg-recv text-recv-ink";
 
 // What happened on each turn, in order: the call, the agent's steps, and the memory the note became.
 export function StepsTab({
-  stories,
+  sessions,
   wire,
   arrivals,
   memories,
   onRefresh,
 }: {
-  stories: TurnStory[];
+  sessions: TurnStory[][]; // every conversation this session, the shown one last, so each memory goes to one note
   wire: WireEntry[];
   arrivals: Arrival[];
   memories: MemoryItem[];
   onRefresh: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
-  const found = useMemo(() => extractions(stories, arrivals, now), [stories, arrivals, now]);
+  const stories = sessions.at(-1) ?? [];
+  const found = useMemo(() => sessionExtractions(sessions, arrivals, now).at(-1) ?? [], [sessions, arrivals, now]);
   const running = found.some((x) => x.state === "running");
   useEffect(() => {
     if (!running) return;
@@ -67,7 +68,7 @@ export function StepsTab({
 
 function Step({ step: s, entry }: { step: StoryStep; entry?: WireEntry }) {
   const [open, setOpen] = useState(false);
-  const pending = s.durationMs === null && s.kind !== "approval";
+  const pending = s.durationMs === null && s.kind !== "approval" && !s.stopped;
   const m = MARKERS[s.kind];
   const facts = s.kind === "call" ? [entry?.error ? "Error" : String(s.status ?? "…"), secs(s.durationMs)] : s.kind === "approval" ? [ANSWER[s.answer ?? "pending"]] : [secs(s.durationMs)];
   const hasDetail = s.kind === "call" ? Boolean(entry) : Boolean(s.events?.length);
@@ -111,7 +112,7 @@ function Step({ step: s, entry }: { step: StoryStep; entry?: WireEntry }) {
   );
 }
 
-const ANSWER = { approved: "Approved", declined: "Declined", pending: "Waiting" } as const;
+const ANSWER = { approved: "Approved", declined: "Declined", skipped: "Not answered", pending: "Waiting" } as const;
 
 // The note the agent saved becoming a memory: about a minute, in the background.
 function ExtractionStep({ x, memories, onRefresh }: { x?: Extraction; memories: MemoryItem[]; onRefresh: () => void }) {
