@@ -1,15 +1,23 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  CLAUDE_INSTRUCTIONS,
+  CONTEXT_PACKS,
   KNOWN_CUSTOMERS,
+  SCENARIOS,
   TOPICS,
+  actionLabel,
   agentConversation,
   describeWire,
+  fillPrompt,
   firstMessage,
   groupWire,
   initials,
   newMemoryIds,
+  scenariosMarkdown,
   stepKind,
   stripLead,
+  turnSteps,
   wireKpis,
   writeBlock,
 } from "../shared/memoryDemo.ts";
@@ -62,6 +70,17 @@ describe("step kinds", () => {
     expect(stepKind("Record customer note")).toBe("write");
     expect(stepKind("Saving a note to memory")).toBe("write");
     expect(stepKind("Understanding your request")).toBe("other");
+  });
+
+  it("names each request the agent carried out by its progress message", () => {
+    expect(actionLabel("Placing a travel notice...")).toBe("Placed a travel notice");
+    expect(actionLabel("Opening a dispute...")).toBe("Opened a dispute");
+    expect(actionLabel("Updating your case...")).toBe("Updated your case");
+    expect(actionLabel("Changing your alert settings...")).toBe("Changed alert settings");
+    expect(actionLabel("Requesting an advisor review...")).toBe("Requested an advisor review");
+    expect(actionLabel("Recording the note...")).toBeUndefined();
+    expect(stepKind("Placing a travel notice...")).toBe("action");
+    expect(stepKind("Recording the note...")).toBe("write");
   });
 });
 
@@ -134,7 +153,75 @@ describe("wire KPIs", () => {
     expect(k).toMatchObject({ tokens: 1200, tokenTurns: 1 });
   });
 
+  it("lists the requests a turn carried out, without counting them as memory writes", () => {
+    const approved = stream(3, "2026-01-01T00:02:00Z", "t3", ["Loading customer context...", "Updating your case...", "Recording the note..."], 5000);
+    expect(turnSteps(approved)).toMatchObject({ read: true, wrote: true, actions: ["Updated your case"] });
+    expect(turnSteps(wire[1]!).actions).toEqual([]);
+    expect(wireKpis([approved], () => undefined)).toMatchObject({ contextReads: 1, memoryWrites: 1 });
+  });
+
   it("has nothing to average before the first turn", () => {
     expect(wireKpis([], () => undefined)).toMatchObject({ turns: 0, calls: 0, avgReplyMs: null, tokens: 0 });
+  });
+});
+
+describe("scenarios", () => {
+  const customerPacks = CONTEXT_PACKS.filter((p) => p.audience === "customer").map((p) => p.name);
+
+  it("has unique ids", () => {
+    const ids = SCENARIOS.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("gives every customer scenario a seed and a request", () => {
+    for (const s of SCENARIOS.filter((s) => s.audience === "customer")) {
+      expect(s.earlier.length, s.id).toBeGreaterThanOrEqual(1);
+      expect(s.today, s.id).not.toBe("");
+    }
+  });
+
+  it("uses only customer-safe packs in customer scenarios", () => {
+    expect(customerPacks).toHaveLength(6);
+    for (const s of SCENARIOS.filter((s) => s.audience === "customer"))
+      for (const p of s.packs) expect(customerPacks, s.id).toContain(p);
+  });
+
+  it("answers retirement from the wealth pack only", () => {
+    expect(SCENARIOS.find((s) => s.title === "Retirement check-in")?.packs).toEqual(["Wealth_Client_Context"]);
+  });
+
+  it("keeps names, amounts and case numbers out of the lines shown for any customer", () => {
+    for (const s of SCENARIOS)
+      for (const line of [...s.earlier, s.today, s.lookFor])
+        for (const bad of [/\$\d/, /\b0000\d{4}\b/, /Nigel|Morris|Rachel|Julie/]) expect(line, s.id).not.toMatch(bad);
+  });
+
+  it("fills the name and account ID", () => {
+    expect(fillPrompt("{name} ({accountId})", { name: "Ann Lee", id: "001X" })).toBe("Ann Lee (001X)");
+  });
+
+  it("fills literally, with no second substitution", () => {
+    expect(fillPrompt("{name}", { name: "A $& {accountId}", id: "001X" })).toBe("A $& {accountId}");
+  });
+
+  it("names every pack in the Claude instructions", () => {
+    expect(CONTEXT_PACKS).toHaveLength(9);
+    for (const p of CONTEXT_PACKS) expect(CLAUDE_INSTRUCTIONS).toContain(p.name);
+  });
+
+  // d360_agent_context_get errors without dataNeeds, so the instructions must name each pack's.
+  it("lists each pack's data needs with the account_id parameter", () => {
+    expect(CLAUDE_INSTRUCTIONS).toContain("`dataNeeds`");
+    expect(CLAUDE_INSTRUCTIONS).toContain("`account_id`");
+    for (const p of CONTEXT_PACKS) {
+      expect(p.dataNeeds.length).toBeGreaterThan(0);
+      expect(CLAUDE_INSTRUCTIONS).toContain(`\`${p.name}\`: ${p.covers}. Data needs: ${p.dataNeeds.join(", ")}`);
+    }
+  });
+});
+
+describe("scenarios docs page", () => {
+  it("matches the library; run npm run docs:scenarios after changing SCENARIOS", () => {
+    expect(readFileSync(new URL("../docs/context-pack-scenarios.md", import.meta.url), "utf8")).toBe(scenariosMarkdown());
   });
 });

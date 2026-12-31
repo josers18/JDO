@@ -9,7 +9,8 @@
     "start": "NODE_ENV=production tsx server/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "notebook:setup": "python3 -m venv .venv && .venv/bin/pip install -r python/requirements.txt"
+    "notebook:setup": "python3 -m venv .venv && .venv/bin/pip install -r python/requirements.txt",
+    "docs:scenarios": "tsx scripts/write-scenarios-doc.ts"
   },
   "engines": {
     "node": ">=20"

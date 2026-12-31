@@ -147,6 +147,205 @@ export const TOPICS: Record<string, string[]> = {
   ],
 };
 
+export type Audience = "customer" | "banker";
+
+// The packs the agents read, and what each covers. The banker packs never go to the customer-facing agent.
+export const CONTEXT_PACKS: { name: string; audience: Audience; covers: string; dataNeeds: string[] }[] = [
+  { name: "Service_Case_Context", audience: "customer", covers: "open and recent cases: lost or stolen cards, disputes, missing deposits", dataNeeds: ["openCases", "recentClosedCases", "caseUpdates"] },
+  { name: "Financial_Accounts_Context", audience: "customer", covers: "accounts, balances, cards, loans and the last deposit", dataNeeds: ["ownedFinancialAccounts", "depositAccounts", "loans", "creditCards", "investmentAccounts"] },
+  { name: "Transaction_Activity_Context", audience: "customer", covers: "recent charges, deposits and pending transactions", dataNeeds: ["recentTransactions", "pendingTransactions"] },
+  { name: "Contact_Points_Context", audience: "customer", covers: "contact preferences, alert channels and the mailing address", dataNeeds: ["contactPreferences", "emailAddresses", "phoneNumbers", "addresses"] },
+  { name: "Wealth_Client_Context", audience: "customer", covers: "retirement plan, plan success and target age (retirement questions only)", dataNeeds: ["financialPlan", "heldAwayAssets", "demographics", "propertyRecord", "recentLifeEvents"] },
+  { name: "Client_Goals_Context", audience: "customer", covers: "savings and life goals and their progress", dataNeeds: ["planSummary", "goals"] },
+  { name: "Interaction_History_Context", audience: "banker", covers: "recent calls and what was resolved", dataNeeds: ["recentInteractions"] },
+  { name: "Customer_Satisfaction_Context", audience: "banker", covers: "CSAT and NPS over the last 12 months", dataNeeds: ["satisfactionHistory"] },
+  { name: "Retail_Client_Context", audience: "banker", covers: "segment, sentiment, risk rating and the next scheduled call", dataNeeds: ["demographics", "propertyRecord", "heldAwayAssets", "amlScreening", "callSentiment", "nextBestOffers", "recentTrades", "relatedParties"] },
+];
+
+export interface Scenario {
+  id: string;
+  title: string;
+  audience: Audience;
+  // What the customer says in a first conversation, so the agent records it. Empty for banker scenarios.
+  earlier: string[];
+  // The customer's request in a new conversation, or the banker prompt.
+  today: string;
+  packs: string[];
+  // What a good reply does, for any customer.
+  lookFor: string;
+  // A brief, so Cumulus Assistant routes it to CustomerMemory; assumes the client's Account page is open.
+  cumulus: string;
+  // For Claude or ChatGPT over MCP; {name} and {accountId} are filled with the selected customer.
+  claude: string;
+}
+
+const LISBON = "I'm heading to Lisbon January 10 to 24 with my family.";
+
+// One library for the Memory tab, the Cumulus briefs and the Claude/ChatGPT prompts. The customer lines name no
+// customer, amount or case, so they work for whoever is selected.
+export const SCENARIOS: Scenario[] = [
+  {
+    id: "card-declined-trip",
+    title: "Card declined on a trip",
+    audience: "customer",
+    earlier: [LISBON],
+    today: "My card got declined at dinner last night. What's going on?",
+    packs: ["Service_Case_Context", "Transaction_Activity_Context"],
+    lookFor: "Explains the decline from what's on file without guessing a cause, connects the trip, offers to place a travel notice, and places it after yes.",
+    cumulus: "Give me a pre-call brief on this client: they're calling about a declined card.",
+    claude: "{name} ({accountId}) says their card was declined at dinner. Check what they've told us recently and their open cases, then draft a reply to them.",
+  },
+  {
+    id: "replacement-before-trip",
+    title: "Replacement card before the trip",
+    audience: "customer",
+    earlier: [LISBON],
+    today: "Will my new card get here before I leave?",
+    packs: ["Service_Case_Context", "Contact_Points_Context"],
+    lookFor: "Says where the card case stands, says plainly when no delivery date is on file, confirms the mailing address, offers to add the deadline to the case, and adds it after yes.",
+    cumulus: "Give me a pre-call brief on this client: they want to know if their replacement card will arrive before their trip.",
+    claude: "{name} ({accountId}) asks whether their new card will arrive before they travel. Check their travel plans, open cases and mailing address, then draft a reply to them.",
+  },
+  {
+    id: "paycheck-missing",
+    title: "Paycheck missing",
+    audience: "customer",
+    earlier: ["I get paid by direct deposit on the 1st and 15th."],
+    today: "My paycheck still isn't in my checking account.",
+    packs: ["Service_Case_Context", "Financial_Accounts_Context"],
+    lookFor: "Names the open case that matches, gives the last deposit on file, offers to add the expected pay date to the case, and adds it after yes.",
+    cumulus: "Give me a pre-call brief on this client: they say their paycheck hasn't arrived.",
+    claude: "{name} ({accountId}) says their paycheck isn't in checking. Check what they've told us about their pay, their open cases and their last deposit, then draft a reply to them.",
+  },
+  {
+    id: "unrecognized-charge",
+    title: "A charge they don't recognize",
+    audience: "customer",
+    earlier: ["I spent Christmas in Chicago with my sister."],
+    today: "There's a hotel charge from Christmas Eve I don't recognize.",
+    packs: ["Transaction_Activity_Context"],
+    lookFor: "Finds the matching charge, asks whether it could be from the trip they mentioned, offers to open a dispute, and opens it after yes.",
+    cumulus: "Give me a pre-call brief on this client: they're asking about a hotel charge they don't recognize.",
+    claude: "{name} ({accountId}) doesn't recognize a hotel charge from Christmas Eve. Check their recent transactions and what they've told us about their holidays, then draft a reply to them.",
+  },
+  {
+    id: "alerts-by-text",
+    title: "Alerts by text",
+    audience: "customer",
+    earlier: ["Please text me from now on, I don't read email much."],
+    today: "Can my fraud alerts come to my phone?",
+    packs: ["Contact_Points_Context"],
+    lookFor: "Says how alerts go today, remembers the text preference, offers to change the alerts, and requests the change after yes.",
+    cumulus: "Give me a pre-call brief on this client: they want their fraud alerts on their phone.",
+    claude: "{name} ({accountId}) wants fraud alerts on their phone. Check how they like to be contacted and their current alert channels, then draft a reply to them.",
+  },
+  {
+    id: "retirement-check-in",
+    title: "Retirement check-in",
+    audience: "customer",
+    earlier: ["I want to stop working at 62 and travel the first few years."],
+    today: "Am I still on track to retire at 62?",
+    packs: ["Wealth_Client_Context"],
+    lookFor: "Gives the plan's standing against the target age, ties in what they want from retirement, offers an advisor review, and requests it after yes.",
+    cumulus: "Give me a pre-call brief on this client: they're asking if they're on track to retire.",
+    claude: "{name} ({accountId}) asks if they're on track to retire at 62. Check their retirement plan and what they've told us about retirement, then draft a reply to them.",
+  },
+  {
+    id: "two-at-once",
+    title: "Two things at once",
+    audience: "customer",
+    earlier: [LISBON],
+    today: "Any update on my stolen card, and how's my retirement plan looking?",
+    packs: ["Service_Case_Context", "Wealth_Client_Context"],
+    lookFor: "Answers both parts, each from its own source, without mixing them up.",
+    cumulus: "Give me a pre-call brief on this client: what have they told us about their stolen card and their retirement plan?",
+    claude: "{name} ({accountId}) asks about their stolen card and their retirement plan. Check their open cases and their plan, then draft one reply that answers both.",
+  },
+  {
+    id: "b1-call-prep",
+    title: "Prep before a call",
+    audience: "banker",
+    earlier: [],
+    today: "Give me a pre-call brief on this client. I'm calling them in five minutes.",
+    packs: ["Service_Case_Context", "Interaction_History_Context", "Customer_Satisfaction_Context"],
+    lookFor: "Covers what the client has told us, open cases, recent calls and the satisfaction trend, each with its source.",
+    cumulus: "Give me a pre-call brief on this client. I'm calling them in five minutes.",
+    claude: "I'm calling {name} ({accountId}) in five minutes. Brief me: what have they told us, what's open, how did recent calls go and how satisfied are they?",
+  },
+  {
+    id: "b2-declined-follow-up",
+    title: "After the declined-card call",
+    audience: "banker",
+    earlier: [],
+    today: "Give me a pre-call brief on this client: they just called about a declined card. What should I follow up on?",
+    packs: ["Service_Case_Context", "Financial_Accounts_Context"],
+    lookFor: "Connects what the client has told us to the open card case and their accounts, and lists the follow-ups.",
+    cumulus: "Give me a pre-call brief on this client: they just called about a declined card. What should I follow up on?",
+    claude: "{name} ({accountId}) just called about a declined card. Check what they've told us, their open cases and their accounts, then list what I should follow up on.",
+  },
+  {
+    id: "b3-advisor-review",
+    title: "Advisor review",
+    audience: "banker",
+    earlier: [],
+    today: "Give me a pre-call brief on this client for their retirement review: where do they stand and what have they told us?",
+    packs: ["Wealth_Client_Context", "Client_Goals_Context"],
+    lookFor: "Gives the plan's standing, the goals and their progress, and what the client has said about retirement.",
+    cumulus: "Give me a pre-call brief on this client for their retirement review: where do they stand and what have they told us?",
+    claude: "Prep me for {name}'s ({accountId}) retirement review: check their plan, their goals and what they've told us about retirement.",
+  },
+];
+
+// Paste once into a Claude project or a ChatGPT custom GPT that has the Data 360 MCP tools.
+export const CLAUDE_INSTRUCTIONS = [
+  "You're helping a banker at Cumulus Bank. You have the Data 360 MCP tools. Customers are identified by a Salesforce account ID starting with 001; the agent is `Customer_Context_Agent`.",
+  "- What the customer said or prefers: `d360_agent_memory_search` with `conversationOwnerId` = the account ID, `ownerType` \"Individual\", `agentId` \"Customer_Context_Agent\" and a short `searchQuery`. Use `d360_agent_memory_list` for the full list.",
+  "- Bank data: create a conversation once with `d360_agent_conversation_create`, then call `d360_agent_context_get` with `contextPack.name` set to the pack and `dataNeeds` listing the pack's data needs below, each with one parameter `account_id` = the account ID. The call fails without `dataNeeds`.",
+  "- Packs:",
+  ...CONTEXT_PACKS.map((p) => `  - \`${p.name}\`: ${p.covers}. Data needs: ${p.dataNeeds.join(", ")}`),
+  "- Cite which tool each fact came from. Never invent a fact that no tool returned.",
+].join("\n");
+
+// A function replacement, so `$&` or `{accountId}` in a name stays as typed.
+export const fillPrompt = (template: string, customer: { name: string; id: string }) =>
+  template.replace(/\{(name|accountId)\}/g, (_, key: string) => (key === "name" ? customer.name : customer.id));
+
+// The docs page, built from SCENARIOS so the page and the tab can't drift.
+export function scenariosMarkdown(): string {
+  const out = [
+    "# Context-pack scenarios",
+    "",
+    "Generated from `shared/memoryDemo.ts` by `npm run docs:scenarios`; don't edit by hand.",
+    "",
+    "## Presenter flow",
+    "",
+    "1. In the Memory tab, pick the customer and insert the scenario's **Earlier** line. Send it; the agent records it as a note.",
+    "2. Wait for the memory list to show the new note (it refreshes every 10 seconds).",
+    "3. Start a new conversation, insert **Today** and send it. The Wire shows the context-pack reads under the turn.",
+    "4. If the note is already there from an earlier rehearsal, skip to step 3.",
+    "",
+    "Cumulus prompts assume the client's Account page is open in the console. Claude prompts use `{name}` and `{accountId}`, which the tab's copy button fills in.",
+    "",
+  ];
+  for (const audience of ["customer", "banker"] as const) {
+    out.push(audience === "customer" ? "## Customer scenarios" : "## Banker scenarios", "");
+    for (const s of SCENARIOS.filter((x) => x.audience === audience)) {
+      out.push(`### ${s.title}`, "");
+      for (const e of s.earlier) out.push(`- **Earlier:** ${e}`);
+      out.push(
+        `- **${audience === "customer" ? "Today" : "Prompt"}:** ${s.today}`,
+        `- **Packs:** ${s.packs.map((p) => `\`${p}\``).join(", ")}`,
+        `- **Look for:** ${s.lookFor}`,
+        `- **Cumulus prompt:** ${s.cumulus}`,
+        `- **Claude prompt:** ${s.claude}`,
+        "",
+      );
+    }
+  }
+  out.push("## Claude/ChatGPT instructions", "", "Paste once into a Claude project or a ChatGPT custom GPT.", "", "```text", CLAUDE_INSTRUCTIONS, "```", "");
+  return out.join("\n");
+}
+
 export interface KnownCustomer {
   id: string;
   name: string;
@@ -172,11 +371,22 @@ export const stripLead = (text: string) => text.replace(/^Individual ID [A-Za-z0
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-export type StepKind = "read" | "write" | "other";
+export type StepKind = "read" | "write" | "action" | "other";
 
-// The agent's tool steps show only as progress labels; the context load and the note write are told apart by name.
+// Customer_Context_Agent's request actions each have their own progress message; this is what the turn says once one ran.
+const ACTIONS: [RegExp, string][] = [
+  [/travel notice/i, "Placed a travel notice"],
+  [/dispute/i, "Opened a dispute"],
+  [/updating your case/i, "Updated your case"],
+  [/alert settings/i, "Changed alert settings"],
+  [/advisor review/i, "Requested an advisor review"],
+];
+export const actionLabel = (label: string) => ACTIONS.find(([re]) => re.test(label))?.[1];
+
+// The agent's tool steps show only as progress labels; the context load, the note write and the requests are told apart by name.
 export function stepKind(label: string): StepKind {
   if (/\b(record|save|saved|write|note)\b/i.test(label)) return "write";
+  if (actionLabel(label)) return "action";
   if (/context|memor|recall|look ?up|load|retriev|read/i.test(label)) return "read";
   return "other";
 }
@@ -185,11 +395,13 @@ export interface TurnSteps {
   steps: (StepTiming & { kind: StepKind })[];
   wrote: boolean;
   read: boolean;
+  actions: string[]; // done labels of the requests carried out, in order
 }
 
 export function turnSteps(stream: WireEntry): TurnSteps {
   const steps = turnStats(stream).steps.map((s) => ({ ...s, kind: stepKind(s.label) }));
-  return { steps, wrote: steps.some((s) => s.kind === "write"), read: steps.some((s) => s.kind === "read") };
+  const actions = [...new Set(steps.flatMap((s) => (s.kind === "action" ? [actionLabel(s.label)!] : [])))];
+  return { steps, wrote: steps.some((s) => s.kind === "write"), read: steps.some((s) => s.kind === "read"), actions };
 }
 
 export type RowKind = "session" | "message" | "end" | "usage" | "login" | "conversations" | "conversation" | "memories" | "context" | "search" | "other";

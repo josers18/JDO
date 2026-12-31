@@ -52,19 +52,22 @@ public with sharing class AgentMemoryContext {
                 body.put('params', packParams(req.individualId));
             }
             HttpResponse http = AgentMemoryClient.send(session, 'POST', '/context', AgentMemoryClient.Plane.CONTEXT, body);
-            if (!AgentMemoryClient.ok(http)) {
-                return res;
+            Boolean reached = AgentMemoryClient.ok(http);
+            String text = reached ? format(http.getBody()) : null;
+            List<String> failed = reached ? failedSources(http.getBody()) : new List<String>{ 'conversationSummary' };
+            // Recorded notes extract into the custom Customer_Memory category, which the default /context leaves out.
+            String notes = pack == null ? recordedNotes(req.individualId) : null;
+            if (String.isNotBlank(notes)) {
+                text = (String.isBlank(text) ? '' : text + '\n\n') + 'Recorded notes:\n' + notes;
             }
-            String text = format(http.getBody());
-            List<String> failed = failedSources(http.getBody());
             if (String.isNotBlank(text)) {
                 res.status = OK;
                 res.hasContext = true;
                 res.conversationId = conversationId;
-                res.contextText = failed.isEmpty()
+                res.contextText = (failed.isEmpty() || !reached
                     ? text
-                    : text + '\n\nNote: Agent Memory could not load ' + String.join(failed, ', ') + ' right now, so that part may be missing.';
-            } else if (!failed.contains('conversationSummary')) {
+                    : text + '\n\nNote: Agent Memory could not load ' + String.join(failed, ', ') + ' right now, so that part may be missing.').abbreviate(MAX_TEXT);
+            } else if (reached && !failed.contains('conversationSummary')) {
                 // An unknown customer comes back HTTP 200 with the summary SUCCESS and preferences/facts FAILED, so only a failed summary marks an outage.
                 res.status = EMPTY;
                 res.conversationId = conversationId;
@@ -77,6 +80,18 @@ public with sharing class AgentMemoryContext {
             System.debug(LoggingLevel.WARN, 'AgentMemoryContext failed: ' + e.getTypeName() + (e instanceof AgentMemoryClient.MemoryException ? ' ' + e.getMessage() : ''));
         }
         return res;
+    }
+
+    // The customer's recorded notes, or null when there are none or the read failed (the summary still stands on its own).
+    private static String recordedNotes(String customerId) {
+        String id = String.isBlank(customerId) ? '' : customerId.trim();
+        if (!id.startsWith('001')) {
+            return null;
+        }
+        AgentMemoryRead.Request req = new AgentMemoryRead.Request();
+        req.accountId = id;
+        AgentMemoryRead.Result out = AgentMemoryRead.recall(new List<AgentMemoryRead.Request>{ req })[0];
+        return out.status == OK ? out.memoriesText : null;
     }
 
     // Packs key their data needs on the CRM Account Id (parameter account_id). The customer Id the agent holds is that 001

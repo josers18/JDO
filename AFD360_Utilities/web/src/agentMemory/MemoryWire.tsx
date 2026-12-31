@@ -145,7 +145,7 @@ function Row({ entry: w, steps }: { entry: WireEntry; steps: ReturnType<typeof t
               <span className="truncate text-ink" title={s.label}>{s.label}</span>
               {s.kind === "write" && <span className="rounded-full bg-sent-chip px-2 py-0.5 font-semibold text-sent-ink">Writes to memory</span>}
               {s.kind === "read" && <span className="rounded-full bg-recv px-2 py-0.5 font-semibold text-recv-ink">Reads memory</span>}
-              {s.kind === "other" && <span />}
+              {(s.kind === "other" || s.kind === "action") && <span />}
               <span className="w-12 text-right font-mono text-ink-3">{secs(s.durationMs)}</span>
             </li>
           ))}

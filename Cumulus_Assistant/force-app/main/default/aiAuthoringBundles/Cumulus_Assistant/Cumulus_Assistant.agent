@@ -3325,7 +3325,7 @@ subagent CustomerMemory:
             if @variables.memory_status == "UNAVAILABLE":
                 | Tell the banker in plain words that Agent Memory could not be reached, so this is a service problem and not an empty record. Do not answer from any other source.
             if @variables.memory_status == "EMPTY":
-                | Tell the banker that the assistant has not recorded anything about this client yet. Do not fill the gap from other sources.
+                | Tell the banker that the assistant has not recorded anything about this client from their chats yet. Do not fill that gap from other sources; bank records from {!@actions.look_up} can still go in the rest of the brief.
             if @variables.memory_status == "OK":
                 | What Agent Memory has recorded about this client (each entry is something the client told the assistant, with the date it was recorded):
                   {!@variables.memory_context}
@@ -3333,8 +3333,26 @@ subagent CustomerMemory:
                   Answer only from the entries above and never invent details. Name the date of an entry when it matters, such as when a complaint was recorded.
                   For "what do we remember about this client" or a customer summary, group what you found under life events, goals and risk preferences, open service issues, and contact or product preferences, and skip any group with nothing in it.
                   For a pre-call brief, write a short briefing for the banker: what has changed in the client's life, what the client complained about and may still be waiting on, preferences to respect, and two or three talking points drawn only from these entries.
-            | If the banker also asks for balances, accounts or CRM details, call go_to_CustomerData360 or go_to_GeneralCRM for that part.
+            if @variables.currentRecordId is not None and @variables.currentRecordId != "" and @variables.memory_status != "UNAVAILABLE":
+                | For a brief or summary, also read the bank's records for this client: call {!@actions.look_up} once per pack the request needs, with contextPack set to one of:
+                  - "Service_Case_Context": open and recent cases (lost or stolen cards, disputes, missing deposits).
+                  - "Financial_Accounts_Context": accounts, balances, cards, loans, the last deposit.
+                  - "Transaction_Activity_Context": recent charges, deposits and pending transactions.
+                  - "Contact_Points_Context": contact preferences, alert channels, mailing address.
+                  - "Wealth_Client_Context": retirement plan, plan success, target age.
+                  - "Client_Goals_Context": savings and life goals and their progress.
+                  - "Interaction_History_Context": recent calls and what was resolved.
+                  - "Customer_Satisfaction_Context": CSAT and NPS over the last 12 months.
+                  - "Retail_Client_Context": segment, sentiment, risk rating, next scheduled call.
+                  A general pre-call brief: "Service_Case_Context", "Interaction_History_Context" and "Customer_Satisfaction_Context". A card problem: "Service_Case_Context" and "Financial_Accounts_Context". When a replacement card will arrive: "Service_Case_Context" and "Contact_Points_Context" (give the mailing address on file). A missing paycheck or deposit: "Service_Case_Context" and "Financial_Accounts_Context". An unfamiliar charge: "Transaction_Activity_Context". Alerts or contact changes: "Contact_Points_Context". A retirement review: "Wealth_Client_Context" and "Client_Goals_Context". A request about two topics: the packs for each.
+                  Connect what the client told the assistant to what the records show (for example, a trip they mentioned and an open card case), and say which facts came from the client's chats and which from bank records. State only what the entries and {!@actions.look_up} results say. A case shows what the client asked for, not what was done.
+            | If the banker also asks for something no pack covers, call go_to_CustomerData360 or go_to_GeneralCRM for that part.
         actions:
+            look_up: @actions.GetContextPack
+                description: "Read one context pack of the open client's bank records by topic (cases, accounts, transactions, contact points, wealth plan, goals, interaction history, satisfaction, retail profile). Read-only."
+                available when @variables.currentRecordId is not None and @variables.currentRecordId != ""
+                with individualId = @variables.currentRecordId
+                with contextPack = ...
             go_to_CustomerData360: @utils.transition to @subagent.CustomerData360
             go_to_GeneralCRM: @utils.transition to @subagent.GeneralCRM
 
@@ -3358,6 +3376,30 @@ subagent CustomerMemory:
                     filter_from_agent: False
                 status: string
                     description: "OK, EMPTY (nothing recorded for this client), UNAVAILABLE (Agent Memory failed) or INVALID_INPUT"
+                    is_displayable: False
+                    filter_from_agent: False
+        GetContextPack:
+            description: "Read one context pack of the open client's bank records from Data 360. Read-only."
+            label: "Get Context Pack"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "Reading the client's records..."
+            target: "apex://AgentMemoryContext"
+            inputs:
+                individualId: string
+                    description: "Id of the client's Account, which is the record the banker has open"
+                    is_required: True
+                    is_user_input: False
+                contextPack: string
+                    description: "One of Service_Case_Context, Financial_Accounts_Context, Transaction_Activity_Context, Contact_Points_Context, Wealth_Client_Context, Client_Goals_Context, Interaction_History_Context, Customer_Satisfaction_Context, Retail_Client_Context"
+                    is_required: True
+            outputs:
+                contextText: string
+                    description: "What the pack returned for the client"
+                    is_displayable: False
+                    filter_from_agent: False
+                status: string
+                    description: "OK, EMPTY (the pack has nothing for this client), UNAVAILABLE or INVALID_INPUT"
                     is_displayable: False
                     filter_from_agent: False
 
