@@ -10,7 +10,7 @@ import { MemoryCards } from "./MemoryCards";
 import { MemoryTopBar, type MemoryView } from "./MemoryTopBar";
 import { MemoryWire } from "./MemoryWire";
 import { ScenarioList } from "./ScenarioList";
-import { SideSheet } from "./SideSheet";
+import { SidePanel } from "./SidePanel";
 import { StepsTab } from "./StepsTab";
 import { TimelineView } from "./TimelineView";
 import { TopicPanel } from "./TopicPanel";
@@ -24,11 +24,12 @@ import type { Agent, Conversation, OrgsResponse, WireEntry } from "../../../shar
 
 const CUSTOMER_KEY = "afd360.memory.customer";
 const VIEW_KEY = "afd360.memory.view";
-const TAB_KEY = "afd360.memory.tab";
+const PANEL_KEY = "afd360.memory.panel";
 // Memories take about a minute to extract; look again at these seconds after a turn that wrote a note.
 const WATCH_EVERY_MS = 10_000; // extraction takes about a minute; keep asking until the memory shows
 
-export type MemoryTab = "steps" | "calls" | "memory";
+export type MemoryPanel = "calls" | "memory" | "statements" | "prompts";
+const PANELS: readonly MemoryPanel[] = ["calls", "memory", "statements", "prompts"];
 export type Arrival = { memoryId: string; at: number };
 
 const CUSTOMER_SCENARIOS = SCENARIOS.filter((s) => s.audience === "customer");
@@ -96,11 +97,13 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const [waiting, setWaiting] = useState(false);
 
   const [view, setView] = useState<MemoryView>(() => loadChoice(VIEW_KEY, ["live", "timeline"], "live"));
-  const [tab, setTab] = useState<MemoryTab>(() => loadChoice(TAB_KEY, ["steps", "calls", "memory"], "steps"));
+  // The one side bar (All calls, Memory, Statements or Prompts), remembered across reloads.
+  const [panel, setPanel] = useState<MemoryPanel | null>(() => {
+    const v = localStorage.getItem(PANEL_KEY);
+    return PANELS.includes(v as MemoryPanel) ? (v as MemoryPanel) : null;
+  });
   const [scenarioId, setScenarioId] = useState(CUSTOMER_SCENARIOS[0]!.id);
   // Timeline's "N calls" link: All calls shows that conversation, scrolled to the turn, until the next send.
-  const [sheet, setSheet] = useState<"statements" | "prompts" | null>(null);
-  const closeSheet = useCallback(() => setSheet(null), []);
   const [callsAt, setCallsAt] = useState<{ session: number; turn: number } | null>(null);
 
   const epoch = useRef(0); // bumped when the customer or category changes, so late replies are dropped
@@ -147,11 +150,17 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     localStorage.setItem(key, v);
     set(v);
   };
-  const onTab = choose<MemoryTab>(TAB_KEY, setTab);
   const onView = choose<MemoryView>(VIEW_KEY, setView);
+  const openPanel = useCallback((p: MemoryPanel | null) => {
+    if (p) localStorage.setItem(PANEL_KEY, p);
+    else localStorage.removeItem(PANEL_KEY);
+    setPanel(p);
+  }, []);
+  const togglePanel = (p: MemoryPanel) => openPanel(panel === p ? null : p);
+  const closePanel = useCallback(() => openPanel(null), [openPanel]);
   const openCalls = (session: number, turn: number) => {
     setCallsAt({ session, turn });
-    onTab("calls");
+    openPanel("calls");
     onView("live");
   };
 
@@ -417,10 +426,43 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   // A statement or scenario line fills the composer on Live, where the composer is.
   const insert = (text: string) => {
     setInput(text);
-    setSheet(null);
     onView("live");
   };
   const owner = { name: customer.name, id: customer.id };
+  const panelTitles: Record<MemoryPanel, string> = { calls: "All calls", memory: "Memory", statements: `What ${first} might say`, prompts: "Prompts" };
+  const sidePanel = (docked: boolean) =>
+    panel && (
+      <SidePanel title={panelTitles[panel]} docked={docked} onClose={closePanel}>
+        {panel === "calls" ? (
+          <MemoryWire
+            wire={callsOf?.wire ?? wire}
+            conversationId={callsOf?.conv.id ?? null}
+            said={said}
+            extracting={waiting}
+            onWire={addWire}
+            scrollToTurn={callsAt?.turn}
+            greetingTurn={greetingTurn(callsOf?.conv.messages ?? [])}
+          />
+        ) : panel === "memory" ? (
+          <MemoryCards
+            memories={page?.memories ?? null}
+            total={page?.totalCount ?? 0}
+            fresh={fresh}
+            category={category}
+            onCategory={changeCategory}
+            loading={loadingMemories}
+            waiting={waiting}
+            onRefresh={refreshMemories}
+            hasMore={Boolean(page?.nextPageToken)}
+            onMore={moreMemories}
+          />
+        ) : (
+          <div className="flex h-full min-h-0 flex-col px-5 pb-5">
+            {panel === "statements" ? <TopicPanel onInsert={insert} /> : <ScenarioList owner={owner} onInsert={insert} />}
+          </div>
+        )}
+      </SidePanel>
+    );
   const canSend = Boolean(input.trim()) && !busy && Boolean(agent);
 
   return (
@@ -435,15 +477,17 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
         live={live}
         view={view}
         onView={onView}
-        onStatements={() => setSheet("statements")}
-        onPrompts={() => setSheet("prompts")}
-        sheet={sheet}
+        onStatements={() => togglePanel("statements")}
+        onPrompts={() => togglePanel("prompts")}
+        panel={panel === "statements" || panel === "prompts" ? panel : null}
         onNewConversation={newConversation}
       />
       <GuideBar scenarios={CUSTOMER_SCENARIOS} scenario={scenario} onScenario={setScenarioId} progress={progress} first={first} />
 
       {view === "live" ? (
-        <div className="grid min-h-0 flex-1 grid-cols-[360px_minmax(0,1fr)] gap-6 xl:grid-cols-[432px_minmax(0,1fr)]">
+        <div
+          className={`grid min-h-0 flex-1 grid-cols-[360px_minmax(0,1fr)] gap-6 xl:grid-cols-[432px_minmax(0,1fr)] ${panel ? "min-[1400px]:grid-cols-[380px_minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-cols-[432px_minmax(0,1fr)_minmax(0,1fr)]" : ""}`}
+        >
           <CustomerWidget
             first={first}
             messages={messages}
@@ -462,49 +506,18 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
             footnote={`Sends to ${config?.agent ?? "the agent"}, which may record a note for ${first} in the org.`}
           />
 
-          <BehindTheScenes
-            wire={wire}
-            conversationId={current?.conv.id ?? null}
-            onWire={addWire}
-            tab={tab}
-            onTab={onTab}
-            newMemories={fresh.size}
-            steps={<StepsTab sessions={current ? stories : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories} />}
-            calls={
-              <MemoryWire
-                wire={callsOf?.wire ?? wire}
-                conversationId={callsOf?.conv.id ?? null}
-                said={said}
-                extracting={waiting}
-                onWire={addWire}
-                scrollToTurn={callsAt?.turn}
-                greetingTurn={greetingTurn(callsOf?.conv.messages ?? [])}
-              />
-            }
-            memory={
-              <MemoryCards
-                memories={page?.memories ?? null}
-                total={page?.totalCount ?? 0}
-                fresh={fresh}
-                category={category}
-                onCategory={changeCategory}
-                loading={loadingMemories}
-                waiting={waiting}
-                onRefresh={refreshMemories}
-                hasMore={Boolean(page?.nextPageToken)}
-                onMore={moreMemories}
-              />
-            }
-          />
+          <BehindTheScenes wire={wire} conversationId={current?.conv.id ?? null} onWire={addWire} panel={panel} onPanel={togglePanel} newMemories={fresh.size}>
+            <StepsTab sessions={current ? stories : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories} />
+          </BehindTheScenes>
+
+          {panel && sidePanel(true)}
         </div>
       ) : (
-        <TimelineView sessions={sessions} stories={stories} arrivals={arrivals} first={first} agentLabel={agent?.label ?? config?.agent ?? "Agent"} onCalls={openCalls} />
-      )}
-
-      {sheet && (
-        <SideSheet title={sheet === "statements" ? `What ${first} might say` : "Prompts"} onClose={closeSheet}>
-          {sheet === "statements" ? <TopicPanel onInsert={insert} /> : <ScenarioList owner={owner} onInsert={insert} />}
-        </SideSheet>
+        <>
+          <TimelineView sessions={sessions} stories={stories} arrivals={arrivals} first={first} agentLabel={agent?.label ?? config?.agent ?? "Agent"} onCalls={openCalls} />
+          {/* Timeline needs the width, so Statements and Prompts slide over it. */}
+          {(panel === "statements" || panel === "prompts") && sidePanel(false)}
+        </>
       )}
     </div>
   );
