@@ -10,6 +10,7 @@ import { MemoryCards } from "./MemoryCards";
 import { MemoryTopBar, type MemoryView } from "./MemoryTopBar";
 import { MemoryWire } from "./MemoryWire";
 import { StepsTab } from "./StepsTab";
+import { TimelineView } from "./TimelineView";
 import "./messenger.css";
 import { appendMemoryPage, type MemoryItem } from "../../../shared/agentMemory";
 import { KNOWN_CUSTOMERS, SCENARIOS, agentConversation, firstMessage, newMemoryIds, stripLead, turnSteps, writeBlock } from "../../../shared/memoryDemo";
@@ -94,6 +95,8 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const [view, setView] = useState<MemoryView>(() => loadChoice(VIEW_KEY, ["live", "timeline"], "live"));
   const [tab, setTab] = useState<MemoryTab>(() => loadChoice(TAB_KEY, ["steps", "calls", "memory"], "steps"));
   const [scenarioId, setScenarioId] = useState(CUSTOMER_SCENARIOS[0]!.id);
+  // Timeline's "N calls" link: All calls shows that conversation, scrolled to the turn, until the next send.
+  const [callsAt, setCallsAt] = useState<{ session: number; turn: number } | null>(null);
 
   const epoch = useRef(0); // bumped when the customer or category changes, so late replies are dropped
   const timers = useRef<number[]>([]);
@@ -124,6 +127,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const current = parked ? null : last; // the conversation the widget shows
   const live = last?.conv.status === "live" && !parked;
   const wire = current?.wire ?? extra;
+  const callsOf = (callsAt && sessions[callsAt.session]) || current;
 
   const clearTimers = () => {
     timers.current.forEach(clearTimeout);
@@ -135,6 +139,12 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     set(v);
   };
   const onTab = choose<MemoryTab>(TAB_KEY, setTab);
+  const onView = choose<MemoryView>(VIEW_KEY, setView);
+  const openCalls = (session: number, turn: number) => {
+    setCallsAt({ session, turn });
+    onTab("calls");
+    onView("live");
+  };
 
   // An Agent Memory call: its wire entries land in the panel even when it fails.
   const memory = useCallback(
@@ -210,6 +220,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
       clearTimers();
       abort.current?.abort();
       setConvs([]);
+      setCallsAt(null);
       setParked(false);
       setDraft(null);
       setInput("");
@@ -252,6 +263,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
   const newConversation = async () => {
     if (!last || !live || draft) return;
     setParked(true);
+    setCallsAt(null);
     setInput("");
     setError("");
     memConv.current = null;
@@ -274,9 +286,9 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
       : scenario.today;
   const said = useMemo(() => {
     const out: Record<number, string> = {};
-    for (const m of current?.conv.messages ?? []) if (m.role === "user") out[m.turn] = stripLead(m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join(""));
+    for (const m of callsOf?.conv.messages ?? []) if (m.role === "user") out[m.turn] = stripLead(m.parts.map((p) => (p.kind === "text" ? p.markdown : "")).join(""));
     return out;
-  }, [current?.conv.messages]);
+  }, [callsOf?.conv.messages]);
 
 
   // After a turn: read what Agent Memory captured, then the memories; if the agent wrote a note, watch for the new memory.
@@ -319,6 +331,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
     const text = input.trim();
     if (!text || draft || !agent || blocked) return;
     setError("");
+    setCallsAt(null);
     const mine = epoch.current;
     let id = live ? last!.conv.id : null;
     let text2 = text;
@@ -406,7 +419,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
         agentLabel={config ? (agent?.label ?? config.agent) : null}
         live={live}
         view={view}
-        onView={choose<MemoryView>(VIEW_KEY, setView)}
+        onView={onView}
         onStatements={() => {}}
         onPrompts={() => {}}
         onNewConversation={newConversation}
@@ -443,7 +456,16 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
             onTab={onTab}
             newMemories={fresh.size}
             steps={<StepsTab stories={current ? (stories.at(-1) ?? []) : []} wire={wire} arrivals={arrivals} memories={page?.memories ?? []} onRefresh={refreshMemories} />}
-            calls={<MemoryWire wire={wire} conversationId={current?.conv.id ?? null} said={said} extracting={waiting} onWire={addWire} />}
+            calls={
+              <MemoryWire
+                wire={callsOf?.wire ?? wire}
+                conversationId={callsOf?.conv.id ?? null}
+                said={said}
+                extracting={waiting}
+                onWire={addWire}
+                scrollToTurn={callsAt?.turn}
+              />
+            }
             memory={
               <MemoryCards
                 memories={page?.memories ?? null}
@@ -461,7 +483,7 @@ function MemoryDemo({ orgId, myDomain, onOpenAdmin }: { orgId: string; myDomain:
           />
         </div>
       ) : (
-        <section aria-label="Timeline" className="min-h-0 flex-1 rounded-[24px] bg-surface shadow-[var(--shadow-soft)]" />
+        <TimelineView sessions={sessions} stories={stories} arrivals={arrivals} first={first} agentLabel={agent?.label ?? config?.agent ?? "Agent"} onCalls={openCalls} />
       )}
     </div>
   );
