@@ -1,5 +1,5 @@
 import { proposalInputs } from "./confirm.ts";
-import { describeWire, packOf, stepKind, stepTitle, stripLead } from "./memoryDemo.ts";
+import { describeWire, greetingTurn, packOf, stepKind, stepTitle, stripLead } from "./memoryDemo.ts";
 import { streamsByTurn, turnStats } from "./turnStats.ts";
 import type { Message, WireEntry } from "./types.ts";
 
@@ -22,6 +22,7 @@ export interface StoryStep {
 export interface TurnStory {
   turn: number;
   said: string;
+  greeting: boolean; // the hidden message that opened the conversation, not a customer turn
   steps: StoryStep[];
   wrote: boolean;
   endedAt: string;
@@ -80,6 +81,7 @@ const textOf = (m: Message | undefined) =>
 export function turnStories(messages: Message[], wire: WireEntry[]): TurnStory[] {
   const byTurn = new Map<number, WireEntry>();
   for (const w of wire.filter(isStream).sort((a, b) => a.startedAt.localeCompare(b.startedAt))) byTurn.set(w.turn!, w);
+  const greeting = greetingTurn(messages);
   return [...byTurn.entries()].sort((a, b) => a[0] - b[0]).map(([turn, w]) => {
     const { steps: raw, events } = streamSteps(w);
     const agentMessage = messages.find((m) => m.turn === turn && m.role === "agent" && m.confirm);
@@ -97,6 +99,7 @@ export function turnStories(messages: Message[], wire: WireEntry[]): TurnStory[]
     return {
       turn,
       said: textOf(messages.find((m) => m.turn === turn && m.role === "user")),
+      greeting: turn === greeting,
       steps,
       wrote: steps.some((s) => s.kind === "write"),
       endedAt: new Date(Date.parse(w.startedAt) + (w.durationMs ?? 0)).toISOString(),

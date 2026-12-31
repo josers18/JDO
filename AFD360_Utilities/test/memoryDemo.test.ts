@@ -9,20 +9,23 @@ import {
   actionLabel,
   agentConversation,
   describeWire,
+  GREETING,
   fillPrompt,
   firstMessage,
+  greetingTurn,
   groupWire,
   initials,
   newMemoryIds,
   packOf,
   scenariosMarkdown,
   sessionVariables,
+  shownTurn,
   stepKind,
   stepTitle,
   stripLead,
   turnSteps,
 } from "../shared/memoryDemo.ts";
-import type { WireEntry } from "../shared/types.ts";
+import type { Message, WireEntry } from "../shared/types.ts";
 
 const entry = (label: string, startedAt: string, turn: number | null, url = "https://x/y"): WireEntry => ({
   id: `${label}-${startedAt}`, turn, label, startedAt, method: "POST", url, requestHeaders: {},
@@ -244,5 +247,20 @@ describe("session variables", () => {
 
   it("sends a blank first name when there is no name", () => {
     expect(sessionVariables({ id: "001am00000qvjsGAAQ", name: "  " })[1]).toEqual({ name: "customer_first_name", type: "Text", value: "" });
+  });
+});
+
+describe("greeting turn", () => {
+  const said = (turn: number, text: string): Message => ({ id: `u${turn}`, role: "user", turn, createdAt: "", parts: [{ kind: "text", markdown: text }] });
+
+  it("finds the turn that started the conversation", () => {
+    expect(greetingTurn([said(1, GREETING), said(2, "Hi")])).toBe(1);
+    expect(greetingTurn([said(1, "Hi")])).toBeNull();
+  });
+
+  it("numbers the customer's turns from 1 after the greeting", () => {
+    expect(shownTurn(3, 1)).toBe(2);
+    expect(shownTurn(1, 1)).toBe(1);
+    expect(shownTurn(3, null)).toBe(3);
   });
 });

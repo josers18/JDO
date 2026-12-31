@@ -1,4 +1,4 @@
-import type { SessionVariable, WireEntry } from "./types.ts";
+import type { Message, SessionVariable, WireEntry } from "./types.ts";
 import { turnStats, type StepTiming } from "./turnStats.ts";
 
 // What a customer might say in a demo, by scenario. Picking one fills the message box. Each line is one fact the agent
@@ -374,6 +374,13 @@ export const GREETING = "[conversation started]";
 const LEAD = "Individual ID ";
 export const firstMessage = (ownerId: string, text: string) => `${LEAD}${ownerId}. ${text}`;
 export const stripLead = (text: string) => text.replace(/^Individual ID [A-Za-z0-9]{15,18}\. /, "");
+
+const userText = (m: Message) => stripLead(m.parts.flatMap((p) => (p.kind === "text" ? [p.markdown] : [])).join("\n").trim()).trim();
+// The turn that opened the conversation with the hidden greeting message, if this conversation has one.
+export const greetingTurn = (messages: Message[]): number | null =>
+  messages.find((m) => m.role === "user" && userText(m) === GREETING)?.turn ?? null;
+// Turn numbers as the customer sees them: the greeting isn't one of their turns.
+export const shownTurn = (turn: number, greeting: number | null) => (greeting !== null && turn > greeting ? turn - 1 : turn);
 
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";

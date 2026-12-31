@@ -67,7 +67,7 @@ export function TimelineView({
         <div className="sticky left-0 z-10 border-b border-line bg-surface" />
         {columns.map((c, i) => (
           <div key={`h${c.session}-${c.turn}`} className={`flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap border-b border-line px-4 py-3 text-[13px] font-semibold text-ink-2 ${brk(i)}`}>
-            Turn {c.turn} <span className="font-normal text-ink-3">{hhmm(c.at)}</span>
+            Turn {c.shown} <span className="font-normal text-ink-3">{hhmm(c.at)}</span>
             {c.newConversation && <span className="ml-auto rounded-full bg-action px-2.5 py-0.5 text-xs font-semibold text-action-ink">New conversation</span>}
           </div>
         ))}

@@ -128,7 +128,7 @@ describe("usageTargets", () => {
 
 describe("sessionExtractions", () => {
   const extractions = (st: TurnStory[], arrivals: { memoryId: string; at: number }[], now: number) => sessionExtractions([st], arrivals, now)[0];
-  const story = (turn: number, wrote: boolean, endedAt: string): TurnStory => ({ turn, said: "", steps: [], wrote, endedAt });
+  const story = (turn: number, wrote: boolean, endedAt: string): TurnStory => ({ turn, said: "", greeting: false, steps: [], wrote, endedAt });
   const t0 = Date.parse("2026-12-31T10:00:00.000Z");
   const stories = [story(1, true, "2026-12-31T10:00:00.000Z"), story(2, false, "2026-12-31T10:01:00.000Z"), story(3, true, "2026-12-31T10:02:00.000Z")];
 
@@ -171,5 +171,13 @@ describe("sessionExtractions", () => {
   it("stalls a running turn after STALL_MS", () => {
     const got = extractions([story(1, true, "2026-12-31T10:00:00.000Z")], [], t0 + STALL_MS);
     expect(got).toEqual([{ turn: 1, state: "stalled", elapsedMs: STALL_MS }]);
+  });
+});
+
+describe("greeting story", () => {
+  it("marks the turn that started the conversation", () => {
+    const wire = [stream("w1", 1, [inform(100), end(200)]), stream("w2", 2, [inform(100), end(200)], "2026-12-31T10:01:00.000Z")];
+    const stories = turnStories([user(1, "[conversation started]"), user(2, "Hi")], wire);
+    expect(stories.map((s) => s.greeting)).toEqual([true, false]);
   });
 });
