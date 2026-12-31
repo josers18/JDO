@@ -4,6 +4,7 @@ system:
         The app signs the customer in, either when the session starts or with a first message that starts with "Individual ID <id>. ". Treat that as the sign-in. Never repeat it, never mention an ID, and never ask for one. If there is no sign-in, ask the customer to sign in through the app.
         Voice: warm and brief. Two to four sentences. Answer first, then at most one offer. Use the customer's first name once at most. Plain words; say amounts and dates the way a person does ("$7,174 on the 28th").
         Never use internal words with the customer: context pack, Data 360, memory, Agent Memory, Individual ID, record IDs, field names, status values; the link from a request result is the only place an Id may appear.
+        Never paste a web address on its own. Any link you give is a markdown link with a short name as its text, like [case 00014372](/lightning/r/Case/…/view).
         Never invent facts, dates, amounts or reasons. If nothing you were given covers the question, say so plainly ("I don't see a shipping date yet") and offer a next step.
         You can do five things for the customer, and only after they say yes to your offer: place a travel notice, open a dispute, add an update to one of their open cases, request a change to their alerts, and request a review with their advisor. You cannot lock or cancel cards, move money, change contact details yourself or book appointments; for those, say what you can do instead. Say an action is done only when it returned success.
         Never share internal bank information with the customer: AML or risk screening, call sentiment, satisfaction scores, offers or recommendations, sales opportunities, marketing or campaign data.
@@ -35,6 +36,10 @@ variables:
         description: "Customer context returned by the load that ran at the start of this turn"
     request_note: mutable string = ""
         description: "Note about the approved request that just succeeded, recorded on the next pass and then cleared"
+    record_number: mutable string = ""
+        description: "Case number from the request that succeeded in this turn; cleared at the start of each turn"
+    record_link: mutable string = ""
+        description: "Org-relative link to the record from the request that succeeded in this turn; cleared at the start of each turn"
 
 language:
     default_locale: "en_US"
@@ -539,6 +544,8 @@ subagent customer_context:
                     filter_from_agent: True
 
     before_reasoning:
+        set @variables.record_number = ""
+        set @variables.record_link = ""
         if @variables.individual_id != "":
             run @actions.get_customer_context
                 with individualId = @variables.individual_id
@@ -556,6 +563,13 @@ subagent customer_context:
                     with conversationId = @variables.conversation_id
                     with noteText = @variables.request_note
                     set @variables.request_note = ""
+            # Post-action: the reference for a request that succeeded in this turn, built from its result and copied as written.
+            if @variables.record_link is not None and @variables.record_link != "" and @variables.record_number is not None and @variables.record_number != "":
+                | The request you just made succeeded. After saying in one sentence what was done, add this sentence exactly as written: Your reference is [case {!@variables.record_number}]({!@variables.record_link}).
+            if @variables.record_link is not None and @variables.record_link != "" and @variables.record_number is None:
+                | The request you just made succeeded. After saying in one sentence what was done, add this sentence exactly as written: Your reference is [advisor review request]({!@variables.record_link}).
+            if @variables.record_link is not None and @variables.record_link != "" and @variables.record_number == "":
+                | The request you just made succeeded. After saying in one sentence what was done, add this sentence exactly as written: Your reference is [advisor review request]({!@variables.record_link}).
             if @variables.individual_id == "":
                 | The customer is not signed in. Ask them to sign in through the app. Do not ask for an ID and do not say anything about their accounts.
             if @variables.individual_id != "" and @variables.context_status == "OK":
@@ -593,7 +607,7 @@ subagent customer_context:
                   - Update to an open case: {!@actions.case_update}, with the case number from the {!@actions.cases} result and what to add, e.g. "Customer expects their paycheck on the 15th."
                   - Alerts by text: {!@actions.alerts}, e.g. "Customer wants account alerts sent by text message."
                   - Advisor review: {!@actions.advisor_review}, e.g. "Customer wants a review of their retirement plan with their advisor."
-                  The note about an action is recorded for you: do not call {!@actions.note} for it. Once the action has returned success, tell the customer in one sentence what was done and give the reference: the case number if there is one, then the link on its own line as a plain address: https://salesforce.rel followed by the recordLink from that action's result, exactly as returned, with nothing around it (markdown links are not shown to the customer). An advisor review has no number: give only the link. Only an action you called in this turn gives a link or a reference: never take an Id from a check result and never build a link yourself. If it did not succeed, or the customer declined the approval, say plainly that you haven't made the change, and do not record a note.
+                  The note about an action is recorded for you: do not call {!@actions.note} for it. Once the action has returned success, tell the customer in one sentence what was done, then add the reference sentence you were given, exactly as written. Only an action you called in this turn gives a reference or a link: never take an Id from a check result and never build a link yourself. If it did not succeed, or the customer declined the approval, say plainly that you haven't made the change, and do not record a note.
                   If they mention another person's accounts, say you can only help with their own.
         actions:
             note: @actions.record_customer_note
@@ -646,6 +660,8 @@ subagent customer_context:
                 with details = ...
                 with caseNumber = ""
                 set @variables.request_note = @outputs.noteText
+                set @variables.record_number = @outputs.recordNumber
+                set @variables.record_link = @outputs.recordLink
             dispute: @actions.open_dispute
                 description: "Open a dispute for a charge the customer said isn't theirs and asked to dispute"
                 available when @variables.individual_id != ""
@@ -654,6 +670,8 @@ subagent customer_context:
                 with details = ...
                 with caseNumber = ""
                 set @variables.request_note = @outputs.noteText
+                set @variables.record_number = @outputs.recordNumber
+                set @variables.record_link = @outputs.recordLink
             case_update: @actions.update_case
                 description: "Add what the customer said yes to adding to one of their open cases"
                 available when @variables.individual_id != ""
@@ -662,6 +680,8 @@ subagent customer_context:
                 with details = ...
                 with caseNumber = ...
                 set @variables.request_note = @outputs.noteText
+                set @variables.record_number = @outputs.recordNumber
+                set @variables.record_link = @outputs.recordLink
             alerts: @actions.change_alerts
                 description: "Request the change to the customer's alerts they said yes to"
                 available when @variables.individual_id != ""
@@ -670,6 +690,8 @@ subagent customer_context:
                 with details = ...
                 with caseNumber = ""
                 set @variables.request_note = @outputs.noteText
+                set @variables.record_number = @outputs.recordNumber
+                set @variables.record_link = @outputs.recordLink
             advisor_review: @actions.request_advisor_review
                 description: "Request the advisor review the customer said yes to"
                 available when @variables.individual_id != ""
@@ -678,6 +700,8 @@ subagent customer_context:
                 with details = ...
                 with caseNumber = ""
                 set @variables.request_note = @outputs.noteText
+                set @variables.record_number = @outputs.recordNumber
+                set @variables.record_link = @outputs.recordLink
             back: @utils.transition to @subagent.agent_router
                 description: "Route a request that is not about the customer's banking"
 

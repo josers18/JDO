@@ -407,3 +407,128 @@ Agent API.
 Verified after activation (2026-12-31), through the Agent API with `individual_id` and `customer_first_name` in the start
 body: `[conversation started]` came back as "Hi Nigel, welcome to Cumulus Bank. How can I help today?". AFD360 turns the
 bare `https://salesforce.rel/lightning/r/...` link into a My Domain link (`shared/orgLink.ts`).
+
+## v17: case number with a friendly link, never a bare address
+
+Status: **Draft, awaiting approval.** Nothing is edited, published or activated yet.
+
+**Why:** in the live check on 2026-12-31, the travel notice for Nigel created case 00014372, but the reply left out the
+case number and pasted the full address:
+"I've placed a travel notice for your replacement card for Portugal from January 10 to 17, 2027. … https://storm-16a17dc388fbe6.demo.my.salesforce.com/lightning/r/Case/500iw00000AkGtdAAF/view Is there anything else I can help with today?"
+The presenter needs the case number, and any link should show a short name that opens the record, not the address.
+
+### Found while drafting
+
+- **The published agent keeps markdown links.** On 2026-12-31, `sf agent preview --api-name Customer_Context_Agent`
+  (v16, the Agent API runtime) was asked to echo two markdown links. It returned both as markdown and changed the
+  `https://salesforce.rel/` prefix to an org-relative path: `[Case 00014372](/lightning/r/Case/500iw00000AkGtdAAF/view)`.
+  The v16 finding that "only a bare address survives" came from authoring-bundle preview. It doesn't hold for the
+  published agent that AFD360 talks to.
+- **The model drops the number even when asked.** v16's rule ("give the reference: the case number if there is
+  one, then the link") was followed for the link and not for the number. So v17 no longer leaves the reference
+  sentence to the model. The runtime builds it from the action's outputs, and the model copies it.
+- **No Apex change.** `AgentCustomerRequest` already returns `recordNumber` (blank for an advisor review) and
+  `recordLink` (org-relative, blank on failure).
+- **No AFD360 change.** `shared/orgLink.ts` already opens `/lightning/...` and `https://salesforce.rel/...` links on
+  My Domain in a new tab, and keeps the link text. The bare-address handling stays as a fallback.
+
+### Reply (the user chose "case number as the link")
+
+| Request | Reference sentence |
+|---|---|
+| Travel notice, dispute, alerts (new case) | `Your reference is [case 00014372](/lightning/r/Case/<Id>/view).` |
+| Case update | `Your reference is [case 00001690](/lightning/r/Case/<Id>/view).` |
+| Advisor review (task, no number) | `Your reference is [advisor review request](/lightning/r/Task/<Id>/view).` |
+
+Example reply: "I've placed a travel notice for your replacement card for Portugal from January 10 to 17, 2027. Your
+reference is [case 00014372](…)." In AFD360, "case 00014372" is the link.
+
+### `.agent` changes
+
+**Variables:** two new ones after `request_note`. Neither is External.
+
+```agentscript
+    record_number: mutable string = ""
+        description: "Case number from the request that succeeded in this turn; cleared at the start of each turn"
+    record_link: mutable string = ""
+        description: "Org-relative link to the record from the request that succeeded in this turn; cleared at the start of each turn"
+```
+
+**`before_reasoning`:** clear both at the start of every turn, so a reference never carries over to a later
+reply. Re-resolution after an action goes back to the instructions, not to `before_reasoning`, so the values
+survive until the reply in the same turn.
+
+```agentscript
+    before_reasoning:
+        set @variables.record_number = ""
+        set @variables.record_link = ""
+        if @variables.individual_id != "":
+            run @actions.get_customer_context
+            ...unchanged
+```
+
+**The five request actions** (`travel_notice`, `dispute`, `case_update`, `alerts`, `advisor_review`) each capture the
+two outputs next to the existing `request_note` capture:
+
+```agentscript
+                set @variables.request_note = @outputs.noteText
+                set @variables.record_number = @outputs.recordNumber
+                set @variables.record_link = @outputs.recordLink
+```
+
+**Instructions, post-action, at the top** (right after the `request_note` block, so they apply on the re-resolution
+after the action). A failed request leaves `recordLink` null, so no reference sentence shows up.
+
+```agentscript
+            # Post-action: the reference for a request that succeeded in this turn, built from its result and copied as written.
+            if @variables.record_link is not None and @variables.record_link != "" and @variables.record_number is not None and @variables.record_number != "":
+                | The request you just made succeeded. After saying in one sentence what was done, add this sentence exactly as written: Your reference is [case {!@variables.record_number}]({!@variables.record_link}).
+            if @variables.record_link is not None and @variables.record_link != "" and @variables.record_number is None:
+                | The request you just made succeeded. After saying in one sentence what was done, add this sentence exactly as written: Your reference is [advisor review request]({!@variables.record_link}).
+            if @variables.record_link is not None and @variables.record_link != "" and @variables.record_number == "":
+                | The request you just made succeeded. After saying in one sentence what was done, add this sentence exactly as written: Your reference is [advisor review request]({!@variables.record_link}).
+```
+
+(There are two advisor-review branches because a blank number can come back as None or as "", and there is no
+`else if`.)
+
+**The success sentence** in the main block. It currently reads "Once the action has returned success, tell the
+customer in one sentence what was done and give the reference: … with nothing around it (markdown links are not
+shown to the customer). An advisor review has no number: give only the link. Only an action you called…". It
+becomes:
+
+```text
+Once the action has returned success, tell the customer in one sentence what was done, then add the reference sentence you were given, exactly as written. Only an action you called in this turn gives a reference or a link: never take an Id from a check result and never build a link yourself.
+```
+
+**System instructions:** a new line after the "Never use internal words" line:
+
+```text
+Never paste a web address on its own. Any link you give is a markdown link with a short name as its text, like [case 00014372](/lightning/r/Case/…/view).
+```
+
+### Risk
+
+- **Authoring-bundle preview may still strip the link.** If it does, preview shows "Your reference is case
+  00014372." with no link. Preview proves that the number arrives and that the sentence is built and copied. The
+  link itself is confirmed only after publishing, through `--api-name` and the Memory tab.
+- **The model may paraphrase the sentence.** If preview shows it does, the fallback is to move the sentence into the
+  Apex `message` output. That would be a new spec revision, not done silently.
+- **Rollback, only if the user asks:** `sf agent activate --json -o jdo-gj9q5q --api-name Customer_Context_Agent --version 16`.
+
+### Verification
+
+1. `sf agent validate authoring-bundle --json -o jdo-gj9q5q --api-name Customer_Context_Agent` is clean.
+2. Live preview with `--use-live-actions --authoring-bundle` on Nigel (`001am00000qvjsGAAQ`), signed in with the
+   prefix. This creates real records: one travel-notice case, one case comment on 00001690, one advisor task and
+   their memory notes. They get listed for cleanup.
+   - Declined card, then yes, then confirm: `place_travel_notice` runs, the trace shows `record_number` and
+     `record_link` set, and the reply ends "Your reference is [case 000143xx](/lightning/r/Case/…/view)." (or, if
+     preview strips links, "…case 000143xx.").
+   - Paycheck, then yes, then confirm: `update_case` gives "[case 00001690](…)".
+   - Retirement, then yes, then confirm: `request_advisor_review` gives "[advisor review request](…)".
+   - The next turn ("thanks") has no reference sentence, because the variables were cleared.
+   - Regression: the greeting is unchanged, "No thanks" calls nothing, and small talk calls nothing.
+3. After the user approves: publish v17 and activate it. Check with `--api-name` that a request reply has the
+   markdown link. Then in the Memory tab, confirm that "case 000143xx" shows as a link that opens the case on My
+   Domain in a new tab, and that no bare address appears.
