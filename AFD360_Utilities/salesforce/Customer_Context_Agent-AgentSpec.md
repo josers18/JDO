@@ -1,6 +1,6 @@
 # Customer_Context_Agent — Agent Spec (perform accepted actions)
 
-Status: **Approved and built.** v15 is active in finsdc3 (`jdo-gj9q5q`); v14 is the rollback.
+Status: v16 is active in finsdc3 (`jdo-gj9q5q`); v15 is the rollback.
 
 ## Purpose
 
@@ -224,3 +224,186 @@ Live preview results (`--use-live-actions`), last run:
 | Small talk | nothing |
 
 After activation, `--api-name` gave the same tools for paycheck, retirement and the declined card.
+
+## v16: greeting by name, customer passed at session start, reference links
+
+Status: **Approved, published and active** (see "As built (v16)").
+
+**Why:** in the Memory tab, a new conversation should open the way a real bank chat does. The agent greets the
+customer by first name and names Cumulus Bank, and the presenter then picks what the customer says. When a request
+creates or updates a record, the presenter needs the reference number and a link so they can open the record in
+Salesforce during the demo.
+
+### Found while drafting
+
+- **The welcome message can't use a variable.** In live preview on 2026-12-31, the draft welcome `"Hi
+  {!@variables.customer_first_name}, welcome to Cumulus Bank. How can I help today?"` came back literally, braces
+  included, even though the variable had a default value. This is known issue 11 in the skill.
+- **So the greeting is the agent's first turn.** The user chose this: the app starts the session, then sends one
+  hidden start message, and the agent replies with the greeting.
+- **Variables can be set at session start.** A variable with `visibility: "External"` can be set from the Agent API
+  `variables` array when the session starts (Agent Script variables reference; Agent API "Send Agent Variables").
+
+### Variables
+
+| Variable | v15 | v16 |
+|---|---|---|
+| `individual_id` | mutable, set by `set_customer` from the "Individual ID <id>. " prefix | Same, plus `visibility: "External"`, so AFD360 sets it at session start. The prefix still works as a fallback. |
+| `customer_first_name` | — | New: `mutable string = ""`, `visibility: "External"`. Description: "First name of the signed-in customer, set by the app when the session starts". |
+
+AFD360 start body (`server/agentApi.ts` `startSession`):
+
+```json
+"variables": [
+  { "name": "individual_id", "type": "Text", "value": "001am00000qvjsGAAQ" },
+  { "name": "customer_first_name", "type": "Text", "value": "Nigel" }
+]
+```
+
+### Greeting turn
+
+- **Start signal:** AFD360 sends the text `[conversation started]` as the first message. The Memory tab hides it
+  from the customer thread; Steps and All calls still show it.
+- **Router:** a new first rule: "If the message is exactly `[conversation started]`, use go_to_customer." The
+  "Greetings and small talk" rule is unchanged.
+- **`customer_context`:** a new block near the top of the instructions, before the record-first and check rules:
+
+  ```agentscript
+  if @variables.individual_id != "":
+      | If the customer's latest message is exactly "[conversation started]", the app has just opened the chat. Reply with only: "Hi {!@variables.customer_first_name}, welcome to Cumulus Bank. How can I help today?" (without the name if it is blank). Do not check anything, record anything or offer anything on that turn, and never mention the start message.
+  ```
+
+  The name works here because reasoning instructions are resolved at run time, unlike the welcome message.
+- **`before_reasoning`:** unchanged. The default `get_customer_context` load still runs on the greeting turn, so
+  the earlier notes are loaded before the customer's first real message. That's the one "Loading customer
+  context..." step.
+- **Welcome message:** `"Hi, welcome to Cumulus Bank. How can I help today?"`, still static, for channels that
+  show it (Agentforce Builder, preview). The Memory tab hides the system welcome, so it won't show next to the
+  greeting.
+- **System instructions:** "You are the bank's assistant" becomes "You are Cumulus Bank's assistant". The sign-in
+  sentence becomes: "The app signs the customer in, either when the session starts or with a first message that
+  starts with "Individual ID <id>. "." The rest of the sentence is unchanged.
+
+### Reference number and link
+
+**Apex (`AgentCustomerRequest`):** a new output, `recordLink` (string, "Link to the record opened or updated").
+
+| Request | `recordNumber` | `recordLink` |
+|---|---|---|
+| Travel notice, dispute, alerts (new Case) | case number | `/lightning/r/Case/<Id>/view` |
+| Case update (CaseComment) | the updated case's number | `/lightning/r/Case/<case Id>/view` |
+| Advisor review (Task) | blank: tasks have no number | `/lightning/r/Task/<Id>/view` |
+
+The link is org-relative. The AFD360 widget already turns `/...` links into links to the org that open in a new tab
+(`web/src/chat/MessageView.tsx`). The Apex builds the link so the model never puts one together from an Id. The
+test class checks the link for each request type.
+
+**Agent:**
+
+- Each of the five request definitions adds the output below. It isn't shown directly to the customer, but the model
+  can read it, the same way it reads `recordNumber`.
+
+  ```agentscript
+  recordLink: string
+      description: "Link to the record opened or updated"
+      is_displayable: False
+      filter_from_agent: False
+  ```
+
+- The success sentence in the instructions ("Once the action has returned success, tell the customer in one
+  sentence, with the case number if there is one.") becomes:
+
+  ```text
+  Once the action has returned success, tell the customer in one sentence what was done and give the reference: the case number if there is one, then the link on its own line exactly as markdown, e.g. "[View case 00014345](/lightning/r/Case/500.../view)". For an advisor review, which has no number, use "[View your request](<link>)". Use the recordLink from the result exactly as returned; never build a link yourself.
+  ```
+
+- The "never use internal words" rule gets an exception: "the link from a request result is the only place an
+  Id may appear."
+
+**Example reply:** "Done, I've placed a travel notice for Portugal, January 10 to 24. Your reference is case
+00014345.
+[View case 00014345](/lightning/r/Case/500am…/view)"
+
+A real customer couldn't open a Lightning page. The link is there for the presenter.
+
+### AFD360 changes that go with this
+
+- `startSession` takes the customer's account Id and first name and sends the two variables.
+- The Memory tab starts a session when a conversation begins: on New conversation or Reset, and when a customer is
+  picked. It then sends `[conversation started]` and shows the agent's reply as the first bubble. The customer's
+  first message no longer needs the "Individual ID" prefix.
+- These belong with the Memory tab follow-up design (KPIs, side bars, reset, blank start) and get built together.
+
+### Risk
+
+- **A planner habit:** the model may call a check or the note on the greeting turn. The rule says not to, and
+  preview checks it.
+- **Variables need a published version:** `sf agent preview` can't set session variables, so the preview below uses
+  the prefix fallback. The variables path can only be confirmed through the Agent API after publishing v16.
+- **Rollback, only if the user asks:** `sf agent activate --json -o jdo-gj9q5q --api-name Customer_Context_Agent
+  --version 15`.
+
+### Verification
+
+1. Deploy `AgentCustomerRequest` with its test; tests pass. Then
+   `sf agent validate authoring-bundle --json -o jdo-gj9q5q --api-name Customer_Context_Agent` is clean.
+2. Live preview with `--use-live-actions --authoring-bundle` on Nigel (`001am00000qvjsGAAQ`), signed in with the
+   prefix:
+   - `[conversation started]`: the reply is the greeting only. The trace shows the default load and no other tool.
+   - Paycheck, then yes, then confirm yes: `update_case` runs and the reply has "case 00001690" and its `/lightning/r/Case/…` link.
+   - Retirement, then yes: `request_advisor_review` runs and the reply has the "View your request" Task link.
+   - Regression: the five v15 routing rows still match.
+3. After the user approves: publish v16 and activate it. Then from the Memory tab at 5173, start a conversation for
+   Nigel. Check that the start body in All calls carries both variables, the first bubble greets Nigel, and a travel
+   notice gives a case link that opens in the org.
+
+### As built (v16)
+
+Apex: the test class asserts the link for every request type, and that it is blank on failures. RED was a compile
+error ("Variable does not exist: recordLink", 7 sites) against the old class. GREEN: `AgentCustomerRequestTest` passed
+6 of 6. `validate authoring-bundle` is clean.
+
+Live preview on Nigel turned up three findings that changed the success sentence:
+
+- **Markdown links don't reach the client.** The model wrote `[View case 00001690](/lightning/r/Case/…/view)`,
+  but the planner's response step kept only the link text ("View case 00001690"). This happens with relative and
+  absolute targets alike, including `https://salesforce.rel/…`. Only a bare address survives.
+- **The platform prefixes relative links.** The platform's own system prompt says "For relative URLs, you may use
+  https://salesforce.rel as a prefix", and the model did so even when asked to give the link exactly as returned.
+  The sentence now asks for that prefix every time, so the output is predictable.
+- **A link was invented without an action.** In one run, "Yes please" called no action. The reply said the case
+  was updated and linked to a case Id taken from the `check_cases` result: another of Nigel's cases, the dispute
+  for the Dec 24 hotel charge. Now only an action called in the same turn gives a link or a reference, and an Id is
+  never taken from a check result. The three runs after that fix all called the action before replying.
+
+As built, the success sentence reads:
+
+```text
+Once the action has returned success, tell the customer in one sentence what was done and give the reference: the case number if there is one, then the link on its own line as a plain address: https://salesforce.rel followed by the recordLink from that action's result, exactly as returned, with nothing around it (markdown links are not shown to the customer). An advisor review has no number: give only the link. Only an action you called in this turn gives a link or a reference: never take an Id from a check result and never build a link yourself.
+```
+
+The AFD360 change that goes with it: the widget only rewrites markdown `<a>` hrefs today
+(`web/src/chat/MessageView.tsx`). It has to linkify a bare `https://salesforce.rel/...` address and point it at
+the org's My Domain.
+
+Live preview (`--use-live-actions`, prefix sign-in), last run:
+
+| Utterance | Tools after the default load | Reply (excerpt) |
+|---|---|---|
+| `Individual ID … [conversation started]` | none | "Hi, welcome to Cumulus Bank. How can I help today?" (no name: preview can't set variables) |
+| "My paycheck didn't come in, can you check?" | `check_cases`, `check_accounts` | open deposit case, last deposit Oct 17, offers the case update |
+| "Yes please", confirmation "yes" | `update_case` (00001690), then `record_customer_note` | "…under case 00001690…" + `https://salesforce.rel/lightning/r/Case/500am00000poBvmAAE/view` |
+| "Am I on track to retire?" | `check_retirement_plan` | 87% chance, offers an advisor review |
+| "Yes", confirmation "yes" | `request_advisor_review`, then `record_customer_note` | "…follow up with you by January 4" + `https://salesforce.rel/lightning/r/Task/00Tiw000003EPZVEA4/view` |
+| "My card got declined at dinner" | `check_cases`, `check_transactions` | mentions Lisbon on Jan 10, offers a travel notice |
+| "No thanks" | nothing | acknowledges, no action |
+| "Where do my alerts go?" | `check_contact_details` | email on file, offers a change |
+| Small talk ("happy new year") | nothing | brief reply |
+| "I'm going to Tokyo from February 3 to 14." | `record_customer_note` | noted, offers a travel notice as a question |
+
+Not yet verified: the `customer_first_name` greeting and session-start variables. That needs a published v16 and the
+Agent API.
+
+Verified after activation (2026-12-31), through the Agent API with `individual_id` and `customer_first_name` in the start
+body: `[conversation started]` came back as "Hi Nigel, welcome to Cumulus Bank. How can I help today?". AFD360 turns the
+bare `https://salesforce.rel/lightning/r/...` link into a My Domain link (`shared/orgLink.ts`).

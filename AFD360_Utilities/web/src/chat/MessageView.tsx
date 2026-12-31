@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import type { Components } from "react-markdown";
 import { Check, CheckCircle2, Copy, Loader2, Search, X, Zap } from "lucide-react";
+import { orgHref } from "../../../shared/orgLink";
 import type { Message, Part, Tool } from "../../../shared/types";
 import { ApprovalCard, type ConfirmDecision } from "./ApprovalCard";
 import { CardHead } from "./CardHead";
@@ -208,12 +209,15 @@ function Markdown({ text, myDomain }: { text: string; myDomain: string }) {
       <LazyMarkdown
         text={text}
         components={{
-          // Agent links are org-relative (/lightning/r/...): point them at the org, open in a new tab.
-          a: ({ href, children }) => (
-            <a href={href?.startsWith("/") ? `${myDomain}${href}` : href} target="_blank" rel="noreferrer">
-              {children}
-            </a>
-          ),
+          // Agent record links open on the org, in a new tab; a bare salesforce.rel address shows the real one.
+          a: ({ href, children }) => {
+            const to = orgHref(href, myDomain);
+            return (
+              <a href={to} target="_blank" rel="noreferrer">
+                {to !== href && children === href ? to : children}
+              </a>
+            );
+          },
           table: ({ children }) => (
             <div className="overflow-x-auto">
               <table>{children}</table>
