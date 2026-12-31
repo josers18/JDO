@@ -31,6 +31,8 @@ Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [
 
 ### Added
 
+- **AFD360_Utilities** `Customer_Context_Agent` v17 is Active (v16 is the rollback). After a request succeeds, the reply gives the reference as a named link instead of a bare web address: "Your reference is [case 00014374](/lightning/r/Case/…/view)", or "[advisor review request](…)" for the advisor task, which has no number. The number and link come only from the action that ran in that turn, are cleared at the start of each turn, and are never built from a lookup result. Verified live in finsdc3 on the Memory tab: a travel notice approved for Nigel E Morris replied with "case 00014374" as a link that opens the case on My Domain in a new tab. To roll back: `sf agent activate --json -o jdo-gj9q5q --api-name Customer_Context_Agent --version 16`.
+
 - **AFD360_Utilities** Memory tab redesigned as a Messenger-style surface that shows the whole loop.
   - **Agent v15:** `Customer_Context_Agent` v15 is Active (v14 is the rollback). It reads each context pack through its own action: cases, accounts, transactions, contact details, retirement plan and goals. Each action has a progress message in the customer's words, so the tab can name the pack it read. v15 also limits the paycheck rule to cases and accounts, and saves a new trip as a note before offering a travel notice.
   - **Live view:** the customer widget (what the customer sees) sits beside **Behind the scenes**, which has three tabs.
