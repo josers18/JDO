@@ -10,6 +10,16 @@ export interface SuggestDeps {
   readPack(pack: string): Promise<ContextItem[]>;
   generate(corpus: string): Promise<string>;
   now(): Date;
+  readTimeoutMs?: number;
+}
+
+// Past this a profile read counts as failed, so one stuck pack can't hold the Suggest button for minutes.
+export const READ_TIMEOUT_MS = 45_000;
+
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`no reply in ${Math.round(ms / 1000)} s`)), ms); });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
 
 const USABLE = new Set(["SUCCESS", "TRIMMED"]);
@@ -18,8 +28,9 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export async function suggestScenarios(input: { orgId: string; customerId: string; customerName: string }, deps: SuggestDeps): Promise<SuggestionSet> {
   // Memories first: the first Agent Memory call signs in, and the 9 parallel pack reads then reuse that sign-in.
-  const [memories] = await Promise.allSettled([deps.readMemories()]);
-  const packs = await Promise.allSettled(CONTEXT_PACKS.map((p) => deps.readPack(p.name)));
+  const ms = deps.readTimeoutMs ?? READ_TIMEOUT_MS;
+  const [memories] = await Promise.allSettled([within(deps.readMemories(), ms)]);
+  const packs = await Promise.allSettled(CONTEXT_PACKS.map((p) => within(deps.readPack(p.name), ms)));
   const reads: PackRead[] = packs.map((r, i) => {
     const pack = CONTEXT_PACKS[i].name;
     if (r.status === "rejected") return { pack, status: "failed", items: [], error: String((r.reason as Error)?.message ?? r.reason) };

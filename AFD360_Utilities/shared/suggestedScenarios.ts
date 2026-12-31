@@ -164,20 +164,52 @@ function readRef(v: unknown, corpus: Corpus): EvidenceRef | undefined {
   return { kind: "pack", pack, record, label: str(r.label) || record };
 }
 
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+// "ssot__CaseNumber__c", "CaseNumber" and "Case number" all name the same column.
+const fieldKey = (s: string) => s.toLowerCase().replace(/^ssot__/, "").replace(/__c$/, "").replace(/[\s_]/g, "");
+
+type Row = { text: string; fields: Set<string>; cells: string[] };
+
+// Data rows with the field names they can be cited by: the table header's columns for a TOON table, the keys for a
+// JSON item. Header lines aren't rows, so field names alone never match.
+function dataRows(text: string): Row[] {
+  const rows: Row[] = [];
+  let columns: Set<string> | null = null;
+  for (const line of text.split("\n")) {
+    const t = line.trim();
+    if (!t) { columns = null; continue; }
+    if (TABLE_HEADER.test(t)) {
+      columns = new Set((t.match(/\{([^}]*)\}/)?.[1] ?? "").split(",").map(fieldKey));
+      continue;
+    }
+    const fields = columns ?? new Set([...t.matchAll(/"([^"]+)"\s*:/g)].map((m) => fieldKey(m[1])));
+    const cells = t.split(columns ? "," : /[,{}:]/).map((c) => norm(c.replace(/^"|"$/g, ""))).filter(Boolean);
+    rows.push({ text: norm(t), fields, cells });
+  }
+  return rows;
+}
+
+// Whether one cited part holds in this row: as written; as "field: value" when the field is one of the row's columns;
+// or as one leading word of letters ("Case 00001688") in front of a whole cell. Any other prefix stays part of the claim, so a
+// made-up "Case 00009999: Lost Credit Card" doesn't pass on its real subject.
+function partHolds(part: string, row: Row): boolean {
+  if (row.text.includes(part)) return true;
+  const field = part.match(/^([^:]+):\s*(.+)$/);
+  if (field && row.fields.has(fieldKey(field[1])) && row.text.includes(field[2].trim())) return true;
+  const lead = part.match(/^[a-z]+:?\s+(.+)$/);
+  return !!lead && row.cells.includes(lead[1].trim());
+}
+
 // A record is found when it appears in one data row as written, or when every value it names does: models often
-// cite "field__c: value" pairs or a few columns of a row rather than one identifier. Header lines don't count,
-// so field names alone never match.
+// cite "field__c: value" pairs or a few columns of a row rather than one identifier.
 function inOneRow(record: string, text: string): boolean {
-  const rows = text.toLowerCase().split("\n").filter((line) => !TABLE_HEADER.test(line.trim()));
-  const whole = record.toLowerCase();
-  if (rows.some((row) => row.includes(whole))) return true;
-  const values = whole
-    .split(/[,;]/)
-    .map((part) => part.trim().match(/^[a-z_][\w .]*?:\s+(.+)$/)?.[1] ?? part.trim())
-    .map((v) => v.trim())
-    .filter((v) => v && !v.endsWith(":"));
-  if (!values.some((v) => v.length >= 3)) return false;
-  return rows.some((row) => values.every((v) => row.includes(v)));
+  const rows = dataRows(text);
+  const whole = norm(record);
+  if (rows.some((row) => row.text.includes(whole))) return true;
+  const parts = whole.split(/[,;]/).map((p) => p.trim()).filter((p) => p && !p.endsWith(":"));
+  const value = (p: string) => p.match(/^[^:]+:\s*(.+)$/)?.[1] ?? p;
+  if (!parts.some((p) => value(p).length >= 3)) return false;
+  return rows.some((row) => parts.every((p) => partHolds(p, row)));
 }
 
 function readCommon(v: unknown, corpus: Corpus) {

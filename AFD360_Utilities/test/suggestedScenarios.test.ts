@@ -219,6 +219,38 @@ describe("checkEvidence", () => {
     });
   });
 
+  describe("records cited loosely", () => {
+    const keep = (record: string) => check([customerRaw({ evidence: [{ memoryId: "m-1", label: "x" }, { pack: "Service_Case_Context", record, label: "y" }] })]).customer;
+
+    it("rejects a made-up identifier in front of a colon", () => {
+      expect(keep("Case 00009999: Lost Credit Card")).toHaveLength(0);
+      expect(keep("INC-1: Lost Credit Card")).toHaveLength(0);
+    });
+
+    it("matches a record cited with extra spaces", () => {
+      expect(keep(" Lost  Credit   Card")).toHaveLength(1);
+    });
+
+    it("matches a leading word in front of an exact cell", () => {
+      expect(keep("Case 00001688")).toHaveLength(1);
+      expect(keep("Case: 00001688")).toHaveLength(1);
+      expect(keep("Case 0000168")).toHaveLength(0);
+    });
+
+    it("strips a field name that matches a column, written plainly", () => {
+      expect(keep("Case number: 00001688")).toHaveLength(1);
+      expect(keep("Subject: Lost Credit Card, CaseNumber: 00001688")).toHaveLength(1);
+    });
+
+    it("strips a key of a JSON row", () => {
+      const json: PackRead = { pack: "Contact_Points_Context", status: "ok", items: [{ sourceType: "x", text: '{"City":"San Jose","Tier":"Gold"}' }] };
+      const c = buildCorpus({ ...base, memories: [memory("m-1", "2026-12-28T10:00:00Z")], packs: [json] });
+      const ev = (record: string) => [{ memoryId: "m-1", label: "x" }, { pack: "Contact_Points_Context", record, label: "y" }];
+      expect(checkEvidence({ customer: [customerRaw({ evidence: ev("City: San Jose") })], banker: [] }, c).customer).toHaveLength(1);
+      expect(checkEvidence({ customer: [customerRaw({ evidence: ev("Branch 12: San Jose") })], banker: [] }, c).customer).toHaveLength(0);
+    });
+  });
+
   it("drops a customer scenario that cites or relies on a banker pack", () => {
     const ev = [{ memoryId: "m-1", label: "x" }, { pack: "Interaction_History_Context", record: "INT-77", label: "y" }];
     expect(check([customerRaw({ evidence: ev })]).customer).toHaveLength(0);

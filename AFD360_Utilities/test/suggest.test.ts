@@ -50,6 +50,16 @@ describe("suggestScenarios", () => {
     expect(set.gaps).toHaveLength(8);
   });
 
+  // A stuck read must not hold the Suggest button for minutes: past the limit it counts as a failed source.
+  it("gives up on a read that hangs and names it as a gap", async () => {
+    const hang = () => new Promise<never>(() => undefined);
+    const d = deps({ readTimeoutMs: 20, readPack: async (pack) => (pack === "Client_Goals_Context" ? hang() : deps().readPack(pack)) });
+    const set = await suggestScenarios(input, d);
+    expect(set.gaps).toContain("Client_Goals_Context didn't respond");
+    const stuckMemories = deps({ readTimeoutMs: 20, readMemories: hang });
+    await expect(suggestScenarios(input, stuckMemories)).rejects.toThrow("Nothing in the profile supports a scenario.");
+  });
+
   // The first Agent Memory call signs in; reading memories first lets the 9 pack reads reuse that sign-in.
   it("reads memories before the packs", async () => {
     const order: string[] = [];
