@@ -1,10 +1,11 @@
 // Invocable action behind Customer_Context_Agent's request actions: performs what the customer approved (travel notice,
-// dispute, alerts change, case update, advisor review) on the signed-in person account only, and reports what it did.
+// dispute, alerts change, service case, case update, advisor review) on the signed-in person account only, and reports what it did.
 public with sharing class AgentCustomerRequest {
 
     private static final Integer MAX_DETAILS = 2000;
+    private static final Integer MAX_SUBJECT = 80;
 
-    @InvocableMethod(label='Customer Request' description='Performs a request the customer approved: TRAVEL_NOTICE, DISPUTE or ALERTS open a case, CASE_UPDATE comments on an open case, ADVISOR_REVIEW creates an advisor task')
+    @InvocableMethod(label='Customer Request' description='Performs a request the customer approved: TRAVEL_NOTICE, DISPUTE, ALERTS or SERVICE_CASE open a case, CASE_UPDATE comments on an open case, ADVISOR_REVIEW creates an advisor task')
     public static List<Result> perform(List<Request> requests) {
         List<Result> results = new List<Result>();
         for (Request req : requests) {
@@ -40,6 +41,9 @@ public with sharing class AgentCustomerRequest {
             when 'DISPUTE' {
                 return openCase(acct, 'FINS_Retail_Banking_Starter_Transaction_Dispute', 'Transaction dispute', details, 'Transaction Dispute');
             }
+            when 'SERVICE_CASE' {
+                return openCase(acct, 'SDO_Service_Case', serviceSubject(req.subject), details, 'General Inquiry');
+            }
             when 'CASE_UPDATE' {
                 return comment(acct, req.caseNumber, details);
             }
@@ -68,6 +72,12 @@ public with sharing class AgentCustomerRequest {
         insert as user c;
         String num = [SELECT CaseNumber FROM Case WHERE Id = :c.Id WITH USER_MODE].CaseNumber;
         return ok(num, link(c.Id), subject + ' opened as case ' + num + '.');
+    }
+
+    // The agent writes the subject; a blank one still gives the case a readable title.
+    private static String serviceSubject(String subject) {
+        String s = String.isBlank(subject) ? '' : subject.normalizeSpace();
+        return String.isBlank(s) ? 'Service request' : s.left(MAX_SUBJECT);
     }
 
     // Only an open case on the same account can be updated, so a typed case number can't reach another customer.
@@ -143,12 +153,14 @@ public with sharing class AgentCustomerRequest {
     public class Request {
         @InvocableVariable(label='Account Id' description='The signed-in person account (001 Id)' required=true)
         public String accountId;
-        @InvocableVariable(label='Request Type' description='TRAVEL_NOTICE, DISPUTE, ALERTS, CASE_UPDATE or ADVISOR_REVIEW' required=true)
+        @InvocableVariable(label='Request Type' description='TRAVEL_NOTICE, DISPUTE, ALERTS, SERVICE_CASE, CASE_UPDATE or ADVISOR_REVIEW' required=true)
         public String requestType;
         @InvocableVariable(label='Details' description='One self-contained sentence describing what the customer asked for' required=true)
         public String details;
         @InvocableVariable(label='Case Number' description='For CASE_UPDATE: the number of the customer\'s open case' required=false)
         public String caseNumber;
+        @InvocableVariable(label='Subject' description='For SERVICE_CASE: a short subject, e.g. Overdraft fee reversal' required=false)
+        public String subject;
     }
 
     public class Result {

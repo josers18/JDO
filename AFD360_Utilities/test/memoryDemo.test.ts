@@ -81,6 +81,8 @@ describe("step kinds", () => {
     expect(actionLabel("Updating your case...")).toBe("Updated your case");
     expect(actionLabel("Changing your alert settings...")).toBe("Changed alert settings");
     expect(actionLabel("Requesting an advisor review...")).toBe("Requested an advisor review");
+    expect(actionLabel("Opening a service case...")).toBe("Opened a service case");
+    expect(stepKind("Opening a service case...")).toBe("action");
     expect(actionLabel("Recording the note...")).toBeUndefined();
     expect(stepKind("Placing a travel notice...")).toBe("action");
     expect(stepKind("Recording the note...")).toBe("write");
