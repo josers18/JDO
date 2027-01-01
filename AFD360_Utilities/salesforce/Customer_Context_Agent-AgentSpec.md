@@ -619,3 +619,10 @@ its number and link.
 Result (2027-01-01): all of the above passed. After publishing, Amber's "monthly maintenance fee" question on the
 published agent got "I can open a service case to have a specialist review it. Would you like me to do that?" The
 offer was not approved, so no case was created.
+
+Reference links and `sf agent preview`: preview replies show "Your reference is case 00014417." without the link, but
+the agent did write the link. In the preview trace, the model's response has
+`[case 00014417](/lightning/r/Case/…/view)`, and the platform's `PlannerResponseStep` returns it without the link. The
+Agent API, which the Memory tab uses (streaming with `Text` and `LightningChunk` chunks), keeps it: the same request on the
+published v19 replied "Your reference is [case 00014419](/lightning/r/Case/500iw00000AnxsPAAR/view)." Check links on the
+Memory tab or through the Agent API, not in preview. The test case 00014419 and its memories were deleted.
