@@ -14,6 +14,10 @@ private class AgentMemoryTest {
         String memoryBody = '{"memories":[],"totalCount":0}';
         List<String> paths = new List<String>();
         String contextRequestBody;
+        // Per-category List answers (key: category, or category + ':2' for the page after a page_token), for the deleted-memory filter.
+        Map<String, String> categoryBodies = new Map<String, String>();
+        Map<String, Integer> categoryStatus = new Map<String, Integer>();
+        List<String> categories = new List<String>();
 
         public HttpResponse respond(HttpRequest req) {
             HttpResponse res = new HttpResponse();
@@ -30,8 +34,11 @@ private class AgentMemoryTest {
                 res.setBody(contextBody);
             } else if (url.contains('/api/v1/agentic/memory?')) {
                 paths.add('memory');
-                res.setStatusCode(memoryStatus);
-                res.setBody(memoryBody);
+                String category = url.substringAfter('category=').substringBefore('&');
+                String key = category + (url.contains('page_token=') ? ':2' : '');
+                categories.add(key);
+                res.setStatusCode(categoryStatus.containsKey(category) ? categoryStatus.get(category) : memoryStatus);
+                res.setBody(categoryBodies.containsKey(key) ? categoryBodies.get(key) : memoryBody);
             } else if (url.endsWith('/entries')) {
                 paths.add('entries');
                 if (entriesFailures > 0) {
@@ -115,6 +122,91 @@ private class AgentMemoryTest {
         System.assertEquals('OK', out[0].status);
         System.assert(out[0].contextText.contains('summary: Prefers email.'), out[0].contextText);
         System.assert(!out[0].contextText.contains('Recorded notes:'), out[0].contextText);
+    }
+
+    // Get Context keeps serving a deleted fact or preference (a platform indexing bug), so each line must still be in the List API.
+    private static final String GHOST_CONTEXT = '{"userContext":['
+        + '{"sourceType":"facts","status":"SUCCESS","entry":"SYS_PROFILE_FACT[2]{CREATED,VALUE}\\n  2026-12-01T10:00:00.000Z,The user lives in Denver.\\n  2027-01-01T18:55:41.709Z,The user plans to travel to Tokyo.\\n"},'
+        + '{"sourceType":"preferences","status":"SUCCESS","entry":"SYS_PROFILE_PREFERENCES[1]{CREATED,VALUE}\\n  2027-01-01T18:50:28.746Z,Maya Patel prefers email.\\n"},'
+        + '{"sourceType":"conversationSummary","status":"SUCCESS"}]}';
+
+    @IsTest
+    static void contextDropsDeletedFactsAndPreferences() {
+        BeaconMock mock = arm();
+        mock.contextBody = GHOST_CONTEXT;
+        mock.categoryBodies.put('sys_PROFILE_FACT', '{"memories":[{"memoryId":"f1","content":"The user lives in Denver."}],"totalCount":1}');
+        mock.categoryBodies.put('sys_PROFILE_PREFERENCES', '{"memories":[],"totalCount":0}');
+        Test.startTest();
+        List<AgentMemoryContext.Result> out = AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ ctxRequest(null) });
+        Test.stopTest();
+        String text = out[0].contextText;
+        System.assertEquals('OK', out[0].status);
+        System.assert(text.contains('SYS_PROFILE_FACT[1]{CREATED,VALUE}'), text);
+        System.assert(text.contains('The user lives in Denver.'), text);
+        System.assert(!text.contains('Tokyo'), text);
+        System.assert(!text.contains('Maya Patel'), text);
+        System.assert(!text.contains('preferences:'), text);
+    }
+
+    @IsTest
+    static void contextEmptyWhenOnlyDeletedMemoriesRemain() {
+        BeaconMock mock = arm();
+        mock.contextBody = GHOST_CONTEXT;
+        mock.categoryBodies.put('sys_PROFILE_FACT', '{"memories":[],"totalCount":0}');
+        mock.categoryBodies.put('sys_PROFILE_PREFERENCES', '{"memories":[],"totalCount":0}');
+        Test.startTest();
+        List<AgentMemoryContext.Result> out = AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ ctxRequest(null) });
+        Test.stopTest();
+        System.assertEquals('EMPTY', out[0].status, out[0].contextText);
+    }
+
+    @IsTest
+    static void contextKeepsLinesWhenListFails() {
+        BeaconMock mock = arm();
+        mock.contextBody = GHOST_CONTEXT;
+        mock.categoryStatus.put('sys_PROFILE_FACT', 500);
+        mock.categoryBodies.put('sys_PROFILE_PREFERENCES', '{"memories":[],"totalCount":0}');
+        Test.startTest();
+        List<AgentMemoryContext.Result> out = AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ ctxRequest(null) });
+        Test.stopTest();
+        System.assert(out[0].contextText.contains('Tokyo'), out[0].contextText);
+        System.assert(!out[0].contextText.contains('Maya Patel'), out[0].contextText);
+    }
+
+    @IsTest
+    static void contextReadsEveryListPage() {
+        BeaconMock mock = arm();
+        mock.contextBody = GHOST_CONTEXT;
+        mock.categoryBodies.put('sys_PROFILE_FACT', '{"memories":[{"memoryId":"f1","content":"The user lives in Denver."}],"totalCount":2,"nextPageToken":"p2"}');
+        mock.categoryBodies.put('sys_PROFILE_FACT:2', '{"memories":[{"memoryId":"f2","content":"The user plans to travel to Tokyo."}],"totalCount":0}');
+        mock.categoryBodies.put('sys_PROFILE_PREFERENCES', '{"memories":[],"totalCount":0}');
+        Test.startTest();
+        List<AgentMemoryContext.Result> out = AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ ctxRequest(null) });
+        Test.stopTest();
+        System.assert(mock.categories.contains('sys_PROFILE_FACT:2'), String.valueOf(mock.categories));
+        System.assert(out[0].contextText.contains('SYS_PROFILE_FACT[2]'), out[0].contextText);
+        System.assert(out[0].contextText.contains('Tokyo'), out[0].contextText);
+    }
+
+    @IsTest
+    static void contextSkipsListWithoutFactsOrPreferences() {
+        BeaconMock mock = arm();
+        Test.startTest();
+        AgentMemoryContext.getContext(new List<AgentMemoryContext.Request>{ ctxRequest(null) });
+        Test.stopTest();
+        System.assert(!mock.categories.contains('sys_PROFILE_FACT'), String.valueOf(mock.categories));
+        System.assert(!mock.categories.contains('sys_PROFILE_PREFERENCES'), String.valueOf(mock.categories));
+    }
+
+    @IsTest
+    static void pruneMatchesQuotedValuesAndSpacing() {
+        String entry = 'SYS_PROFILE_FACT[3]{CREATED,VALUE}\n  2026-12-01T10:00:00.000Z,"Lives at 780 Mission St., CA"\n  2026-12-02T10:00:00.000Z,Likes  jazz.\n  2026-12-03T10:00:00.000Z,Gone.\n';
+        String pruned = AgentMemoryContext.prune(entry, new Set<String>{ 'Lives at 780 Mission St., CA', 'Likes jazz.' });
+        System.assert(pruned.startsWith('SYS_PROFILE_FACT[2]{CREATED,VALUE}'), pruned);
+        System.assert(pruned.contains('780 Mission'), pruned);
+        System.assert(pruned.contains('jazz'), pruned);
+        System.assert(!pruned.contains('Gone.'), pruned);
+        System.assertEquals('', AgentMemoryContext.prune('SYS_PROFILE_FACT[1]{CREATED,VALUE}\n  2026-12-03T10:00:00.000Z,Gone.\n', new Set<String>()));
     }
 
     @IsTest

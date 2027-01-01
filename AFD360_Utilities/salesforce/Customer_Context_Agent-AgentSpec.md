@@ -532,3 +532,90 @@ Never paste a web address on its own. Any link you give is a markdown link with 
 3. After the user approves: publish v17 and activate it. Check with `--api-name` that a request reply has the
    markdown link. Then in the Memory tab, confirm that "case 000143xx" shows as a link that opens the case on My
    Domain in a new tab, and that no bare address appears.
+
+## v19: open a service case
+
+Status: **Published and Active (2027-01-01).** v18 is the rollback. The Apex is deployed, the bundle validates, and
+the behavior was checked in a live preview and again on the published agent. The preview test cases (00014417 on
+Amber, 00014418 on Nigel) and their memories were deleted.
+
+**Why:** on 2027-01-01 Amber K Garcia (`001am00002A9fNOAAZ`, no open cases) asked for an update on her $35 overdraft
+fee reversal. Her earlier notes say she asked for a case, but none exists. v18 says plainly that it doesn't see an
+open case, then offers loose things it can't do ("ask the team to open a case"), because the agent has no action
+for a general service request. v19 adds one, so the offer becomes real: "Would you like me to open a service case
+for the $35 overdraft fee reversal?"
+
+### Found while drafting
+
+- **Apex already does almost all of it.** `AgentCustomerRequest.openCase()` creates a case on the signed-in person
+  account (Account and PersonContact, Origin `Chat`, Status `New`, Type `Account Support`, Priority `Medium`) and
+  returns `recordNumber`, `recordLink`, `message` and `noteText`. TRAVEL_NOTICE and ALERTS already use it with record
+  type `SDO_Service_Case`. v19 adds one `requestType` value, `SERVICE_CASE`, to the switch.
+- **`Reason` values in use on `SDO_Service_Case`:** General Inquiry (853), New problem (794), Existing problem (683),
+  Fraud Concern (668), Card Reorder (703), Mail delivery issue (646), and other IT-style values. There is no "fee"
+  value.
+- **The reference sentence, note and approval card come for free.** The v17 `record_number`/`record_link` capture,
+  the v18 note guard and `require_user_confirmation` all work the same way for a sixth action.
+- **AFD360 needs one line.** `shared/memoryDemo.ts` `ACTIONS` maps each progress message to a step label. It needs
+  `[/service case/i, "Opened a service case"]`, or the step shows the raw message.
+
+### Changes
+
+**Apex (`AgentCustomerRequest.cls`):**
+
+```apex
+when 'SERVICE_CASE' {
+    return openCase(acct, 'SDO_Service_Case', serviceSubject(req.subject), details, 'General Inquiry');
+}
+```
+
+The `@InvocableMethod` description and the `requestType` description list `SERVICE_CASE`. Test: a SERVICE_CASE
+request opens one case on the customer's account with the expected record type, subject and reason, and returns
+its number and link.
+
+**`.agent`:**
+
+- A new definition `open_service_case` (label "Open Service Case", `require_user_confirmation: True`, progress
+  message "Opening a service case..."), with the same inputs and outputs as `open_dispute`.
+- A reasoning tool `service_case: @actions.open_service_case` bound like `dispute`: `accountId =
+  @variables.individual_id`, `requestType = "SERVICE_CASE"`, `details = ...`, `caseNumber = ""`, capturing
+  `request_note`, `record_number` and `record_link`.
+- An offer bullet: `- Service case: {!@actions.service_case}, e.g. "Customer asks us to reverse the $35 overdraft
+  fee charged last week."`
+- The v18 no-open-case rule changes from "make no offer about a case in that reply" to offering a service case
+  (decision 1). "Only offer what you can do" stays.
+
+**AFD360:** the `ACTIONS` step label above, with a test.
+
+### Decisions (owner, 2027-01-01)
+
+1. **When it's offered:** when the customer asks for something or reports a problem, the cases check shows no open
+   case that covers it, and no other action (travel notice, dispute, alerts, advisor review) fits. If an open case
+   matches, the case update is offered instead.
+2. **Subject:** written by the agent from the request, e.g. "Overdraft fee reversal". A new optional `subject`
+   input on the Apex request; Apex trims it to 80 characters and uses "Service request" when it's blank.
+3. **Reason:** always `General Inquiry`.
+4. **Overlap:** the five existing actions stay as they are. The service case covers only requests none of them fits.
+
+### Risk
+
+- **Duplicate cases.** A customer who asks twice could get two cases. The "check cases first" rule and "update an
+  open case when one matches" reduce this; nothing in Apex blocks it.
+- **Over-offering.** The agent may offer a service case for questions that need none (a balance question). The
+  offer rule limits it to requests or problems.
+- **Rollback, only if the user asks:** `sf agent activate --json -o jdo-gj9q5q --api-name Customer_Context_Agent --version 18`.
+
+### Verification
+
+1. Apex test red, then green; deploy `AgentCustomerRequest` and its test.
+2. `sf agent validate authoring-bundle --json -o jdo-gj9q5q --api-name Customer_Context_Agent` is clean.
+3. Live preview with `--use-live-actions --authoring-bundle`. This creates real records, which get listed for cleanup.
+   - Amber: "any update on my overdraft fee reversal?" gets "I don't see an open case…" plus one service-case offer.
+     After yes and approval, `open_service_case` runs and the reply ends "Your reference is [case 000144xx](…)."
+   - Nigel: the paycheck question still offers `update_case` on 00001690, not a new case.
+   - Regression: a dispute still goes through `open_dispute`, "No thanks" calls nothing, and small talk calls nothing.
+4. After the owner approves: publish v19, activate it, and re-check Amber through `--api-name` and the Memory tab.
+
+Result (2027-01-01): all of the above passed. After publishing, Amber's "monthly maintenance fee" question on the
+published agent got "I can open a service case to have a specialist review it. Would you like me to do that?" The
+offer was not approved, so no case was created.

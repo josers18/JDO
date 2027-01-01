@@ -111,6 +111,39 @@ export function contextItems(raw: unknown): ContextItem[] {
   });
 }
 
+// Get Context keeps serving facts and preferences after they are deleted (its index re-adds the deleted text), so the
+// default context is checked against the List API. Source type -> the category that lists it.
+export const LISTED_SOURCES: Record<string, string> = { facts: "sys_PROFILE_FACT", preferences: "sys_PROFILE_PREFERENCES" };
+
+const HEADER = /^\S+\[\d+\]\{.*\}$/;
+
+// Keeps the rows of a "NAME[n]{CREATED,VALUE}" entry whose value is in live (spacing normalized) and recounts the header.
+// Returns "" when no row is left, and the entry unchanged when it is not in that shape.
+export function pruneEntry(entry: string, live: Set<string>): string {
+  const lines = entry.split("\n");
+  if (!HEADER.test(lines[0]?.trim() ?? "")) return entry;
+  const kept = lines.slice(1).filter((line) => {
+    if (!line.trim()) return false;
+    let value = line.trim().slice(line.trim().indexOf(",") + 1);
+    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1).replace(/\\(["\\])/g, "$1");
+    return live.has(normalizeSpace(value));
+  });
+  if (!kept.length) return "";
+  return `${lines[0].trim().replace(/\[\d+\]/, `[${kept.length}]`)}\n${kept.join("\n")}\n`;
+}
+
+export const normalizeSpace = (s: string) => s.replace(/\s+/g, " ").trim();
+
+// Prunes each source that has a live list; a source left with no rows is dropped. Sources without a list stay as sent.
+export function pruneContextItems(items: ContextItem[], live: Record<string, Set<string>>): ContextItem[] {
+  return items.flatMap((item) => {
+    const set = live[item.sourceType];
+    if (!set || !item.text.trim()) return [item];
+    const text = pruneEntry(item.text, set);
+    return text ? [{ ...item, text }] : [];
+  });
+}
+
 export function memoryItems(raw: unknown): { memories: MemoryItem[]; totalCount: number; nextPageToken?: string } {
   const r = (raw ?? {}) as { memories?: unknown; totalCount?: unknown; nextPageToken?: unknown };
   const memories = (Array.isArray(r.memories) ? r.memories : []).map((m) => {

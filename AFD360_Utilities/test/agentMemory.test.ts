@@ -10,6 +10,8 @@ import {
   entriesBody,
   memoryItems,
   personAccountSoql,
+  pruneContextItems,
+  pruneEntry,
   sessionBody,
 } from "../shared/agentMemory.ts";
 import { jwtAssertion } from "../server/agentMemory.ts";
@@ -159,5 +161,36 @@ describe("customer search SOQL", () => {
     const soql = personAccountSoql("  a   b c d e f g  ", 5);
     expect(soql.match(/Name LIKE/g)).toHaveLength(5);
     expect(soql.endsWith("LIMIT 5")).toBe(true);
+  });
+});
+
+// Get Context keeps serving deleted facts and preferences (a platform indexing bug); the List API is the truth.
+describe("pruneEntry", () => {
+  const entry = "SYS_PROFILE_FACT[3]{CREATED,VALUE}\n  2026-12-01T10:00:00.000Z,\"Lives at 780 Mission St., CA\"\n  2026-12-02T10:00:00.000Z,Likes  jazz.\n  2026-12-03T10:00:00.000Z,Gone.\n";
+
+  it("keeps listed rows, matches quoted values and spacing, and recounts the header", () => {
+    const out = pruneEntry(entry, new Set(["Lives at 780 Mission St., CA", "Likes jazz."]));
+    expect(out).toBe("SYS_PROFILE_FACT[2]{CREATED,VALUE}\n  2026-12-01T10:00:00.000Z,\"Lives at 780 Mission St., CA\"\n  2026-12-02T10:00:00.000Z,Likes  jazz.\n");
+  });
+
+  it("returns empty when no row is listed, and leaves other shapes alone", () => {
+    expect(pruneEntry("SYS_PROFILE_FACT[1]{CREATED,VALUE}\n  2026-12-03T10:00:00.000Z,Gone.\n", new Set())).toBe("");
+    expect(pruneEntry("Free text summary", new Set())).toBe("Free text summary");
+  });
+});
+
+describe("pruneContextItems", () => {
+  const items = [
+    { sourceType: "facts", status: "SUCCESS", text: "SYS_PROFILE_FACT[2]{CREATED,VALUE}\n  t1,Kept.\n  t2,Deleted.\n" },
+    { sourceType: "preferences", status: "SUCCESS", text: "SYS_PROFILE_PREFERENCES[1]{CREATED,VALUE}\n  t3,Deleted pref.\n" },
+    { sourceType: "conversationSummary", status: "SUCCESS", text: "" },
+  ];
+
+  it("prunes only the sources it has a list for and drops a source left empty", () => {
+    expect(pruneContextItems(items, { facts: new Set(["Kept."]), preferences: new Set() })).toEqual([
+      { sourceType: "facts", status: "SUCCESS", text: "SYS_PROFILE_FACT[1]{CREATED,VALUE}\n  t1,Kept.\n" },
+      { sourceType: "conversationSummary", status: "SUCCESS", text: "" },
+    ]);
+    expect(pruneContextItems(items, { facts: new Set(["Kept."]) })[1]).toEqual(items[1]);
   });
 });

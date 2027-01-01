@@ -264,6 +264,7 @@ const ACTIONS: [RegExp, string][] = [
   [/updating your case/i, "Updated your case"],
   [/alert settings/i, "Changed alert settings"],
   [/advisor review/i, "Requested an advisor review"],
+  [/service case/i, "Opened a service case"],
 ];
 export const actionLabel = (label: string) => ACTIONS.find(([re]) => re.test(label))?.[1];
 

@@ -10,6 +10,9 @@ import {
   agentParticipantBody,
   contextBody,
   contextItems,
+  LISTED_SOURCES,
+  pruneContextItems,
+  normalizeSpace,
   conversationBody,
   entriesBody,
   memoryItems,
@@ -18,6 +21,7 @@ import {
   type MemoryItem,
   type Turn,
 } from "../shared/agentMemory.ts";
+import type { ContextItem } from "../shared/agentMemory.ts";
 import type { WireEntry } from "../shared/types.ts";
 import { suggestScenarios } from "./suggest.ts";
 import { loadSuggestions, saveSuggestions } from "./suggestionStore.ts";
@@ -96,8 +100,38 @@ agentMemoryApi.post("/context", route(async ({ orgId, ownerId, conversationId, p
     owner, plane: "context", label: named ? `Context: ${named}` : "Context", method: "POST", path: "/context",
     body: contextBody({ conversationId: conversationId ? id(conversationId, "Conversation ID") : newConversationId(), ownerId: owner, agentId: agent, pack: named, params: values }),
   }, wire);
-  return { items: contextItems(raw), raw };
+  const items = contextItems(raw);
+  return { items: named ? items : pruneContextItems(items, await liveMemories(orgId, owner, items, wire)), raw };
 }));
+
+const MAX_LIST_PAGES = 5;
+
+// Current memory text for each listed source (facts, preferences) the context has text for. A source whose list fails is
+// left out, so Get Context's lines for it stay as sent.
+async function liveMemories(orgId: string, owner: string, items: ContextItem[], wire: WireSink): Promise<Record<string, Set<string>>> {
+  const sources = [...new Set(items.filter((i) => LISTED_SOURCES[i.sourceType] && i.text.trim()).map((i) => i.sourceType))];
+  const live: Record<string, Set<string>> = {};
+  for (const source of sources) {
+    const category = LISTED_SOURCES[source];
+    try {
+      const set = new Set<string>();
+      let token: string | undefined;
+      for (let page = 0; page < MAX_LIST_PAGES; page++) {
+        const list = memoryItems(await beacon(orgId, {
+          owner, plane: "read", label: `Context check: ${category}`, method: "GET", path: "/memory",
+          query: { profile_id: owner, profile_type: OWNER_TYPE, category, is_unified: "false", page_size: "200", ...(token ? { page_token: token } : {}) },
+        }, wire));
+        for (const m of list.memories) if (m.content.trim()) set.add(normalizeSpace(m.content));
+        token = list.nextPageToken;
+        if (!token) break;
+      }
+      live[source] = set;
+    } catch {
+      // Unfiltered beats hiding live memories.
+    }
+  }
+  return live;
+}
 
 // Starts a conversation and its session when none is given, then adds the messages. The SDK uses one id for both.
 agentMemoryApi.post("/send", route(async (body, wire) => {

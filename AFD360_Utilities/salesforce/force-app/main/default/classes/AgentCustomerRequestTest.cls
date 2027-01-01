@@ -82,6 +82,39 @@ private class AgentCustomerRequestTest {
         System.assertEquals(1, [SELECT COUNT() FROM CaseComment WHERE ParentId = :mine.Id]);
     }
 
+    private static AgentCustomerRequest.Result serviceCase(String accountId, String subject, String details) {
+        AgentCustomerRequest.Request req = new AgentCustomerRequest.Request();
+        req.accountId = accountId;
+        req.requestType = 'SERVICE_CASE';
+        req.subject = subject;
+        req.details = details;
+        return AgentCustomerRequest.perform(new List<AgentCustomerRequest.Request>{ req })[0];
+    }
+
+    @IsTest
+    static void serviceCaseOpensGeneralInquiry() {
+        Account a = person('Fee');
+        AgentCustomerRequest.Result r = serviceCase(a.Id, '  Overdraft fee reversal  ', 'Customer asks us to reverse the $35 overdraft fee charged last week.');
+        System.assert(r.success, r.message);
+        Case c = [SELECT Id, Subject, Reason, CaseNumber, Origin, RecordType.DeveloperName FROM Case WHERE AccountId = :a.Id];
+        System.assertEquals('Overdraft fee reversal', c.Subject);
+        System.assertEquals('General Inquiry', c.Reason);
+        System.assertEquals('SDO_Service_Case', c.RecordType.DeveloperName);
+        System.assertEquals('Chat', c.Origin);
+        System.assertEquals(c.CaseNumber, r.recordNumber);
+        System.assertEquals('/lightning/r/Case/' + c.Id + '/view', r.recordLink);
+    }
+
+    @IsTest
+    static void serviceCaseSubjectFallsBackAndIsCapped() {
+        Account a = person('Subjects');
+        System.assert(serviceCase(a.Id, '   ', 'Customer asks about a fee.').success);
+        System.assert(serviceCase(a.Id, 'x'.repeat(120), 'Customer asks about a statement.').success);
+        String capped = 'x'.repeat(80);
+        System.assertEquals(1, [SELECT COUNT() FROM Case WHERE AccountId = :a.Id AND Subject = 'Service request']);
+        System.assertEquals(1, [SELECT COUNT() FROM Case WHERE AccountId = :a.Id AND Subject = :capped]);
+    }
+
     @IsTest
     static void advisorReviewCreatesTask() {
         Account a = person('Retiree');
