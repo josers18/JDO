@@ -236,6 +236,9 @@ async function runTurn(res: Response, c: Conversation, request: Record<string, u
     }
     c.messages.push(final);
     send({ type: "final", message: final });
+    // A Failure event ends the turn without reply text; keep the agent's own error so the chat says what happened.
+    const failed = normalizer.failure();
+    if (failed) c.messages.push(message("error", [{ kind: "text", markdown: `The agent stopped with an error: ${failed}` }], turn));
   } catch (e) {
     if (controller.signal.aborted) {
       const partial = normalizer.finalParts();

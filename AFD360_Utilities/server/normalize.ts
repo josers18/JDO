@@ -85,6 +85,7 @@ export class TurnNormalizer {
   private informResult: Part[] | null = null;
   private informMessage = "";
   private confirm: { messageId: string; items: ConfirmItem[] } | null = null;
+  private failed: string | null = null;
   // Per tool id, every step it reported; the final Inform only carries the last state, so the trail lives here.
   private trails = new Map<string, ToolStep[]>();
 
@@ -133,10 +134,17 @@ export class TurnNormalizer {
         break;
       default:
         if (/error|fail/i.test(String(m.type ?? ev.event))) {
-          out.push({ type: "error", message: String(m.message ?? m.errorMessage ?? JSON.stringify(ev.data)) });
+          const text = String(m.message ?? m.errorMessage ?? JSON.stringify(ev.data));
+          this.failed = m.code ? `${text} (${String(m.code)})` : text;
+          out.push({ type: "error", message: text });
         }
     }
     return out;
+  }
+
+  /** The agent's failure text (with its code) if the turn ended in a Failure; the final parts don't carry it. */
+  failure(): string | null {
+    return this.failed;
   }
 
   /** Approval request from a Confirm message, if this turn ended with one. */

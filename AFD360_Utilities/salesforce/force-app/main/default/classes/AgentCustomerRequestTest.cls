@@ -65,6 +65,23 @@ private class AgentCustomerRequestTest {
         System.assertEquals(0, [SELECT COUNT() FROM CaseComment WHERE ParentId = :theirs.Id]);
     }
 
+    // The model once passed the pack header "openCases[0]"; its digits must not match a case that merely ends in them.
+    @IsTest
+    static void caseUpdateNeedsTheWholeCaseNumber() {
+        Account a = person('Owner');
+        Case mine = new Case(AccountId = a.Id, Subject = 'Direct deposit missing', Status = 'New');
+        insert mine;
+        String mineNum = [SELECT CaseNumber FROM Case WHERE Id = :mine.Id].CaseNumber;
+
+        AgentCustomerRequest.Result partial = call(a.Id, 'CASE_UPDATE', 'Should not land.', 'openCases[' + mineNum.right(1) + ']');
+        System.assert(!partial.success, 'a trailing digit matched case ' + mineNum);
+        System.assertEquals(0, [SELECT COUNT() FROM CaseComment WHERE ParentId = :mine.Id]);
+
+        AgentCustomerRequest.Result noZeros = call(a.Id, 'CASE_UPDATE', 'Customer expects pay on the 15th.', String.valueOf(Integer.valueOf(mineNum)));
+        System.assert(noZeros.success, noZeros.message);
+        System.assertEquals(1, [SELECT COUNT() FROM CaseComment WHERE ParentId = :mine.Id]);
+    }
+
     @IsTest
     static void advisorReviewCreatesTask() {
         Account a = person('Retiree');

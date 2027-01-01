@@ -125,6 +125,26 @@ describe("TurnNormalizer — action outputs (Text stream)", () => {
   });
 });
 
+describe("TurnNormalizer — Failure", () => {
+  // Real shape from a Customer_Context_Agent turn whose post-approval note action failed (2027-01-01).
+  const msg = (message: Record<string, unknown>) => ({ event: String(message.type).toUpperCase(), data: { message } });
+
+  it("keeps the agent's failure text and code so the turn doesn't end silently", () => {
+    const n = new TurnNormalizer();
+    n.push(msg({ type: "ProgressIndicator", message: "Updating your case..." }));
+    n.push(msg({ type: "ProgressIndicator", message: "Recording the note..." }));
+    n.push(msg({ type: "Failure", code: "ACTION_FAILED", message: "I apologize, but I encountered an unexpected error.", errors: [] }));
+    n.push(msg({ type: "EndOfTurn" }));
+    expect(n.failure()).toBe("I apologize, but I encountered an unexpected error. (ACTION_FAILED)");
+  });
+
+  it("reports no failure for a normal turn", () => {
+    const n = new TurnNormalizer();
+    n.push(msg({ type: "Inform", message: "Done." }));
+    expect(n.failure()).toBeNull();
+  });
+});
+
 describe("TurnNormalizer — Text stream", () => {
   it("turns ProgressIndicator into progress events and final progress parts", async () => {
     const { events, final } = await run("stream-text.sse");
