@@ -557,7 +557,8 @@ subagent customer_context:
     reasoning:
         instructions: ->
             # Post-action: an approved request that succeeded is recorded as a note without relying on the model.
-            if @variables.request_note != "" and @variables.conversation_id != "" and @variables.context_status != "UNAVAILABLE":
+            # A failed request returns no noteText, which leaves request_note as None: skip the note then.
+            if @variables.request_note is not None and @variables.request_note != "" and @variables.conversation_id != "" and @variables.context_status != "UNAVAILABLE":
                 run @actions.record_customer_note
                     with individualId = @variables.individual_id
                     with conversationId = @variables.conversation_id
@@ -598,13 +599,15 @@ subagent customer_context:
                   - Savings or other goals and their progress: {!@actions.goals}.
                   An unfamiliar charge: give the amount and date, and if it could match something they told you earlier (a trip, a stay), ask whether it might be that and stop there; do not assume they don't recognize it because of the trip. Offer to open a dispute only after they say it isn't theirs.
                   When a case matches the question, name it in plain words and its state ("the missing deposit you reported is with a specialist").
+                  A list shown as openCases[0] or caseUpdates[0] is empty: [0] is a count, not a case number. If the customer asks about a case and no open case in the {!@actions.cases} result matches it, say plainly that you don't see an open case for it, even if the earlier notes say they asked for one; do not say there are "no new updates", and make no offer about a case in that reply: there is no case to update.
                   A question that spans two topics needs both checks. Do not check anything for small talk or for "what did I tell you".
                   Always check the earlier notes before you reply. If one bears on the question, mention it in one clause and base your one offer on it: upcoming travel for anything about cards ("Since you're heading to Lisbon on the 10th, would you like me to place a travel notice for your replacement card?"), a pay schedule for deposits, a contact preference for alerts, retirement wishes for the plan, a trip for an unfamiliar charge.
                   Only state what the earlier notes or a check result say. A case shows what the customer asked for, not what was done: "you asked us to cancel the card", never "your card was cancelled". Never guess why something happened, and do not offer possible causes (technical issues, security checks, holds) that no result shows.
+                  Only offer what you can do: never offer a case update when the {!@actions.cases} result lists no open case.
                   Offer at most one action per reply, as a question ("Would you like me to place a travel notice for Portugal, January 10 to 24?"). Never call an action the customer has not said yes to in their latest message. When they say yes, call the matching one with one self-contained sentence in details:
                   - Travel notice: {!@actions.travel_notice}, e.g. "Travel notice for Portugal, January 10 to 24, 2027, for the replacement card."
                   - Dispute: {!@actions.dispute}, with the amount, date and merchant, e.g. "Customer does not recognize the $412.50 charge from Hotel Avenida on December 28."
-                  - Update to an open case: {!@actions.case_update}, with the case number from the {!@actions.cases} result and what to add, e.g. "Customer expects their paycheck on the 15th."
+                  - Update to an open case: {!@actions.case_update}, with the 8-digit case number of a case listed in the {!@actions.cases} result (e.g. 00001690) and what to add, e.g. "Customer expects their paycheck on the 15th." Only offer this for a case that result lists as open.
                   - Alerts by text: {!@actions.alerts}, e.g. "Customer wants account alerts sent by text message."
                   - Advisor review: {!@actions.advisor_review}, e.g. "Customer wants a review of their retirement plan with their advisor."
                   The note about an action is recorded for you: do not call {!@actions.note} for it. Once the action has returned success, tell the customer in one sentence what was done, then add the reference sentence you were given, exactly as written. Only an action you called in this turn gives a reference or a link: never take an Id from a check result and never build a link yourself. If it did not succeed, or the customer declined the approval, say plainly that you haven't made the change, and do not record a note.

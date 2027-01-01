@@ -71,15 +71,18 @@ public with sharing class AgentCustomerRequest {
     }
 
     // Only an open case on the same account can be updated, so a typed case number can't reach another customer.
+    // The whole number must match (leading zeros aside): a stray digit such as the "0" in "openCases[0]" matches nothing.
     private static Result comment(Account acct, String caseNumber, String details) {
-        String num = caseNumber == null ? '' : caseNumber.replaceAll('[^0-9]', '');
-        List<Case> cases = String.isBlank(num) ? new List<Case>() : [
-            SELECT Id, CaseNumber FROM Case WHERE AccountId = :acct.Id AND IsClosed = false AND CaseNumber LIKE :('%' + num)
-            WITH USER_MODE LIMIT 2
-        ];
-        if (cases.size() != 1) return fail('No open case ' + num + ' was found for this customer.');
-        insert as user new CaseComment(ParentId = cases[0].Id, CommentBody = details, IsPublished = false);
-        return ok(cases[0].CaseNumber, link(cases[0].Id), 'Case ' + cases[0].CaseNumber + ' updated.');
+        String num = caseNumber == null ? '' : caseNumber.replaceFirst('(?i)^\\s*(case)?\\s*#?\\s*', '').trim().replaceFirst('^0+', '');
+        Case match = null;
+        if (num.isNumeric()) {
+            for (Case c : [SELECT Id, CaseNumber FROM Case WHERE AccountId = :acct.Id AND IsClosed = false WITH USER_MODE LIMIT 200]) {
+                if (c.CaseNumber.replaceFirst('^0+', '') == num) match = c;
+            }
+        }
+        if (match == null) return fail('No open case ' + caseNumber + ' was found for this customer.');
+        insert as user new CaseComment(ParentId = match.Id, CommentBody = details, IsPublished = false);
+        return ok(match.CaseNumber, link(match.Id), 'Case ' + match.CaseNumber + ' updated.');
     }
 
     private static Result advisorTask(Account acct, String details) {

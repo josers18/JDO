@@ -23,11 +23,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version
 
 > **December 2026** — **ACE_Context_Packs** is new: 19 Agentic Context Engine packs are Active in `jdo-gj9q5q`, with a guide to creating, testing and updating them. All 19 packs are now associated with the registered Enterprise Agent `Customer_Context_Agent`, which has memory generation on. **Cumulus_Assistant** now answers from Data 360 search. A new `Data360Search` subagent searches 8 indexes: client conversations, meeting notes, CSAT comments, KYC forms, product sheets, brochures, bank documents and 10-Q filings (#238). Answers are written as briefings, since the QueryCustomerData table card was removed from the repo and from `jdo-gj9q5q` (#237). Three agent versions tightened product answers. In v66, document and process questions always search the knowledge articles (#254). In v67, the agent stopped asking which product when one is already named (#255). In v68, `Product_Questions` replies end with the brochure's closing line, never a question (#256). v68 is live and passed the done bar in 3 Testing Center runs, with 29 fives and one 4. **AFD360_Utilities** can now attach a document to Document AI Connect API calls, pick an IDP configuration from the org, and show extraction output as a readable field list with confidence scores (#224).
 
-Jump to: [December 2026](#december-2026) · [November 2026](#november-2026) · [October 2026](#october-2026) · [June 2026](#june-2026) · [May 2026](#may-2026) · [April 2026](#april-2026) · [March 2026](#march-2026)
+Jump to: [January 2027](#january-2027) · [December 2026](#december-2026) · [November 2026](#november-2026) · [October 2026](#october-2026) · [June 2026](#june-2026) · [May 2026](#may-2026) · [April 2026](#april-2026) · [March 2026](#march-2026)
 
 ---
 
-## [December 2026] — 2026-12-01 → present
+## [January 2027] — 2027-01-01 → present
+
+### Fixed
+
+- **AFD360_Utilities** A failed case update on the Memory tab now says what happened instead of ending with no reply. The bug: for Amber K Garcia, who has no open case, the agent read the context pack's empty list `openCases[0]` as case number "0". The update found no case and failed (Apex matched on trailing digits, so on an account with open cases a "0" could have hit the wrong one), and the memory note that runs after the update crashed on the empty result (`ACTION_FAILED`). The app dropped that Failure, so the chat showed no reference and no confirmation. Three fixes. The app now keeps the agent's Failure text and saves it as an error message in the conversation ("The agent stopped with an error: … (ACTION_FAILED)"). `AgentCustomerRequest` matches a case update on the whole case number (leading zeros optional) among the customer's own open cases, so a stray digit matches nothing. `Customer_Context_Agent` v18 is Active (v17 is the rollback): it skips the memory note when the request failed, reads `openCases[0]` as an empty list, says plainly when there is no open case for what the customer asks about, and never offers a case update when there is no open case. Verified in finsdc3: on Amber, v18 replies "I don't see an open case for your overdraft fee reversal request" and makes no update call; on Nigel E Morris, an approved update to case 00001690 added the comment, recorded the memory note and replied with the case reference. The test comment and test memories were deleted afterwards. 294/294 tests pass, typecheck is clean, and `AgentCustomerRequestTest` passes 7/7 with 98% coverage. To roll back: `sf agent activate --json -o jdo-gj9q5q --api-name Customer_Context_Agent --version 17`.
+
+## [December 2026] — 2026-12-01 → 2026-12-31
 
 ### Added
 
